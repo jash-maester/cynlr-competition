@@ -1,0 +1,23 @@
+# proprietary binaries & extracted content — never commit or share
+Chasing_the_Dot_pkg*
+re/extracted/
+*.exe
+*.vi
+*.ctl
+*.llb
+*.nipkg
+*.dll
+
+# python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# experiments
+runs/
+*.pt
+*.pth
+*.parquet
+reports/figures/*.png
