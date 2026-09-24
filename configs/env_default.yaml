@@ -1,0 +1,22 @@
+# ChaseEnv defaults (chase/envs/chase_env.py). One env step = one packet received; one 'P' per step.
+env:
+  n_envs: 32
+  profile: nominal          # configs/sim_profiles.yaml entry
+  speed: 200                # scalar, or a list of choices sampled per env at reset (the env knows what it set)
+  size: 50                  # scalar, or a list of choices
+  mode: testing             # testing (random paths) | learning (ping-pong on one path; seeds_file optional)
+  seeds_file: null
+  K: 8                      # distinct green snapshots in the observation
+  M: 6                      # recent commands in the observation
+  lam: 0.1                  # shaping weight lambda in -1[flag] - lam * ((dx/2T)^2 + (dy/2T)^2)
+  action_mode: pure         # pure | residual | gate
+  reward_mode: aligned      # aligned | proxy  (which collector to use)
+  window: 16                # running-median / mean window (snapshot distances, intervals)
+  flag_window: 10           # packets in the flagged-fraction feature
+  max_delay_ticks: 14       # pure-mode action scale = max_delay_ticks * v_per_tick + 2T (SPEC 8: 8-14 ticks)
+  nominal_tick_ms: 5.5      # v_per_tick = v_ref / (inter-snapshot interval / nominal_tick_ms)
+  min_isi_ms: 28            # a green change sooner than this after the last snapshot is packet noise (refresh >= 30 ms)
+  jump_factor: 4.0          # junction: snapshot jump > jump_factor * v_ref ...
+  turn_cos: 0.5             # ... or a turn with cos(angle) < turn_cos (> 60 deg)
+  spec_path: configs/spec.yaml
+  profiles_path: configs/sim_profiles.yaml
