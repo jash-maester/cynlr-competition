@@ -1,0 +1,21 @@
+# 1-D toy-lead sanity run: overrides on top of sac_default.yaml
+env:
+  v_max: 0.2            # per-episode velocity = u * v_max, u ~ U[-1, 1]
+  horizon: 30           # steps per episode (truncation, never termination)
+  delay: 1              # command takes effect d steps later
+  p0_range: 0.5         # initial target position ~ U[-p0_range, p0_range]
+  bound: 1.0            # target bounces off +-bound
+train:
+  total_steps: 30000
+  n_envs: 8
+  warmup_steps: 1000
+  utd: 1.0
+  batch_size: 256
+  buffer_size: 100000
+  gamma: 0.9
+  eval_every: 2000
+  eval_episodes: 16
+  log_every: 1000
+  log_dir: runs/sanity_toylead
+  eval_info_keys: [abs_error]
+  seed: 0

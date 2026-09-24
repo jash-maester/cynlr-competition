@@ -1,0 +1,38 @@
+# Default SAC hyperparameters (plans/04-sac.md). gamma is 0.99 here for the Pendulum sanity run;
+# the Chase task will use 0.9 (short horizon) via its own config.
+sac:
+  hidden: [256, 256]
+  activation: relu
+  critic_layer_norm: true      # LayerNorm on the critic steadies it at high UTD
+  actor_layer_norm: false
+  actor_last_layer_zero_init: false   # true for residual policies
+  lr_actor: 0.0003
+  lr_critic: 0.0003
+  lr_alpha: 0.0003
+  tau: 0.005
+  init_alpha: 1.0
+  target_entropy: null         # null -> -act_dim
+  auto_alpha: true
+  max_grad_norm: null
+
+train:
+  total_steps: 30000
+  n_envs: 32
+  warmup_steps: 10000
+  utd: 1.0
+  batch_size: 256
+  buffer_size: 1000000
+  gamma: 0.99
+  n_step: 1
+  obs_norm: true
+  obs_norm_clip: 10.0
+  eval_every: 2000
+  eval_episodes: 4
+  checkpoint_every: 10000
+  log_every: 500
+  log_dir: runs/sac
+  tensorboard: false
+  seed: 0
+  device: cpu                  # cpu | mps | cuda | auto
+  eval_info_keys: []
+  eval_seed: 100000
