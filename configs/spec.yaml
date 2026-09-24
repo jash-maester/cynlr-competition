@@ -2,8 +2,8 @@
 geometry:
   pane_w: {value: 1506, tag: inferred, range: [1400, 1600]}
   pane_h: {value: 1159, tag: inferred, range: [1050, 1250]}
-  blue_size: {value: 24, tag: confirmed}
-  green_size_default: {value: 36, tag: confirmed}
+  blue_size: {value: 20, tag: confirmed}
+  green_size_per_pct: {value: 0.56, tag: confirmed}      # Sg = 0.56 * Size%
   clamp_margin: {value: 28, tag: confirmed}          # blue command clamp box inset per side
 
 protocol:
@@ -37,10 +37,17 @@ timing_ms:
   stall_prob: {value: 0.0, tag: unknown, range: [0.0, 0.005]}
   stall_ms: {value: [10, 60], tag: unknown}
 
-path:   # pending re/traces/L2.md
-  n_seeds: {value: 4, tag: inferred}
+path:   # re/traces/L2.md
+  n_seeds: {value: 4, tag: confirmed}                 # first seed = previous end point ((0,0) for the very first path)
+  seed_inset: {value: 28, tag: confirmed}
+  samples_per_segment_is_speed: {value: true, tag: confirmed}   # 3 segments -> 3N points, first dropped -> 3N-1
   spline_degree: {value: 3, tag: confirmed}
-  samples_per_path_is_speed: {value: true, tag: inferred}
+  spline_param: {value: centripetal, tag: confirmed}
+  spline_n_ctrl: {value: 10, tag: inferred, range: [8, 12]}
+  drop_first_point: {value: true, tag: confirmed}
+  end_test_strict: {value: true, tag: unknown}        # idx > last  vs  idx >= last
+  tcp_speed_regenerates_path: {value: false, tag: unknown}
+  learning_mode_pingpong: {value: true, tag: confirmed}
   speed_range: {value: [100, 500], tag: confirmed}
   size_range: {value: [10, 100], tag: confirmed}
   speed_default: {value: 200, tag: confirmed}

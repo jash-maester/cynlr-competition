@@ -65,7 +65,7 @@ PRIMS = {
     479: "Obtain Queue",                 # OK (name, "max queue size (-1, unlimited)", element type)
     480: "Release Queue",                # P  3 in / 3 out, errors merged
     481: "Get Queue Status",             # OK "return elements? (F)" -> elements -> All Paths Traced
-    483: "Enqueue Element",              # OK (queue, element, error) -> queue out, error out
+    483: "Lossy Enqueue Element",        # P  (queue, element, error) on a 5-deep queue with no consumer -> must be lossy (plain Enqueue would block)
 }
 # prim with no primIndex (primResID 1113, uid 1736): 1 in / 1 out, index -> boolean into Compound Arithmetic
 #   most likely "Equal To 0?" (idx == 0 for the backward end-of-path test).

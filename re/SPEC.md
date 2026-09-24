@@ -24,20 +24,44 @@ DEAD: whileLoop[16257] ("graph_compute" copy, inside a disabled diagram frame) �
 |---|---|
 | Play area (`Pane 2` content rect) | ≈ **1506 × 1159 px** (FPHb bounds (0,538,1159,2044)); actual size read once at start-up 🟡 (depends on window size on Windows) |
 | Coordinates | pane pixels, origin top-left, y down; `Position` = **top-left corner** of a control |
-| Green dot `Boolean` | default Button Size 36×36; **Button Size scaled by Object Size %** (formula: §2, pending) |
-| Blue dot `Boolean 2` | Button Size **24×24, fixed** |
+| Green dot `Boolean` | Button Size **Sg = 56 · Size% / 100** (set at init and on every Size change; 5.6 … 56 px) ✅ |
+| Blue dot `Boolean 2` | Button Size **Sb = 20×20, fixed** ✅ (the 36/24 in the front-panel file are stale defaults) |
 | Blue command clamp box | `[Left+28, Right−28] × [Top+28, Bottom−28]` of the content rect (constant (56,56)/2), computed once at init |
+| Green clip box `Ball_Bounds` | same inset-28 rectangle (updated to ± current size/2 on a pane resize) ✅ |
+| Seed range `Bounds` | `W = R−L−56, H = B−T−56` (fixed at start-up) ✅ |
 
-## 2. Path generation and green animation (🟡 pending `re/traces/L2.md`)
+## 2. Path generation and green animation ✅ (`re/traces/L2.md`)
 
-Known so far:
-- Seeds: `Random Number (0-1)` scaled by the **Pane 2 bounds** (no literal multipliers) ✅; a for-loop with N=3 plus a `Position (0,0)` seed → 4 seed points 🟡; Load/Save files hold 4 points ✅.
-- Curve: `1D B-Spline Fit.vi` with **degree 3**, parameter selection ring = 2 ✅(value)/❓(meaning); `Interpolate 1D.vi` method ring = 3, ntimes = 1 ✅(values)/❓(meaning); `Ramp Pattern by Samples.vi` generates the parameter ramp 🟡.
-- Speed: `Object Speed (Samples/s)` ∈ [100, 500], default 200. Hypothesis: **N = samples per path**, one sample advanced per UI tick → path duration ≈ N × tick 🟡 (slider labels: 100 = Fastest, 500 = Slowest, consistent).
-- Tick: the Event Structure timeout is **5 ms** ✅; the timeout case runs only when no other UI event arrived, and the case body (several property nodes) adds execution time → **green tick period ≈ 5–8 ms** 🟡 → randomise `T_tick ∈ [5, 9] ms`, jitter σ ≤ 1 ms.
-- State cluster: `Timer` (init 500, const 1), `Incrementer` (1), `Forward` (True), `index` ✅ values / ❓ semantics (Forward suggests the path may be traversed forward and backward 🟡).
-- Junction (end of path → new path), P₀' = last point?, pause?, Err_cnt reset per path? → ❓ pending L2.
-- `~Converter.vi` (degrees→radians) exists; its use in seed generation ❓ pending L2.
+```
+# graph_compute (new path)
+seeds = [Last Position] + 3 × { L+28 + U[0,1)·W , T+28 + U[0,1)·H }   → rounded to i32      # 4 seeds; first = previous end
+                                                                                          # very first path: Last Position = (0,0)
+N = Object Speed                                    # "Samples/s" is really SAMPLES PER SEGMENT
+poly = concat_i RampPatternBySamples(N, seeds[i] → seeds[i+1])   for i = 0..2    # 3N points, linear, joints duplicated
+fit  = 1D_BSpline_Fit(poly, degree=3, parameterisation=centripetal, n_control_points=10 🟡, weights=1)   # least-squares, 3N points out
+path = fit[1:]                                      # 3N−1 points; Total Counts = 3N−1
+idx = 1, Forward = True, Err_cnt = 0, ticks = 0
+
+# every UI tick (Event-Structure timeout 5 ms; runs only when no UI event is pending)
+last = 3N−2
+end  = (Forward ∧ idx > last (or ≥ ❓)) ∨ (¬Forward ∧ idx == 0)
+if not end:
+    ticks += 1
+    Pg = clamp(round(path[idx]), Ball_Bounds)        # green Position (top-left)
+    Last Position = Pg
+    idx += Forward ? +1 : −1
+    score (§3)
+else:                                                # end-of-path tick: nothing drawn
+    Err_cnt = 0 ; ticks = 0
+    if Auto? ∧ path exists:  Forward = ¬Forward      # LEARNING mode: replay the same path forwards/backwards for ever
+    else:                    → graph_compute         # TESTING mode: new random seeds starting from Last Position
+```
+- Path duration ≈ (3N−1) ticks ≈ **1.5 s (N=100) … 7.5 s (N=500)** at a 5 ms tick 🟡(tick period).
+- Junction: no pause except the end tick + spline-fit time (a few ms) ❓; the new path starts from the last drawn point, so position is continuous but **velocity is not**.
+- Speed changes: the slider event registered for Speed is a mouse-type event (0x40000008) 🟡, so **a TCP 'C' speed change may only change the tolerance, not N of the current/next path** ❗🟡 → Windows sysid. Size changes via TCP do apply (Value Change) ✅.
+- `Interpolate 1D` and `~Converter` are dead code; no angles anywhere ✅.
+- Load (Learning mode only): loaded seeds are used as-is (first seed not replaced) → ping-pong over that path ✅. `aaa`/`bbb` are such seed files ✅.
+- Default of `Auto?` (which mode the app starts in) ❓ (see note below).
 
 ## 3. Scoring (per UI tick, in the 5 ms timeout case) ✅ structure / 🟡 strictness
 
@@ -47,10 +71,11 @@ b' = (Pb + Sb) / 2        # Pb = blue Position, Sb = 24
 D  = | g' − b' |          # per axis (prim#37 = Absolute Value 🟡)
 T  = ( 0.1 · Size% + 56 · (1 − (Speed − 100) / 400) ) / 2.5      # per axis, same T for x and y ✅ constants, 🟡 algebra order
 eX = D.x ?? T ;  eY = D.y ?? T           # ?? = '>' or '≥' ❓
-Position Error LED = eX ∨ eY ;  Err_cnt += (eX ∨ eY) ;  Error % = 100 · Err_cnt / Total Counts
+Position Error LED = eX ∨ eY ;  Err_cnt += (eX ∨ eY) ;  Error % = 100 · Err_cnt / ticks_since_path_start   (red if > 1 %)
 ```
+Sizes: Sg = 56·Size%/100, Sb = 20 ✅. Err_cnt and ticks reset at every path end (and at every reversal in Learning mode) ✅.
 Consequences (derived):
-- Condition for "inside" per axis: `| (Pg − Pb) + (Sg − Sb) | < 2T`  → the **target blue top-left is `Pb* = Pg + (Sg − Sb)`** with tolerance **±2T** on Pb.
+- Condition for "inside" per axis: `| (Pg − Pb) + (Sg − Sb) | < 2T`  → the **target blue top-left is `Pb* = Pg + Sg − 20`** (+36 px at Size 100, −14 px at Size 10) with tolerance **±2T** on Pb.
 - Tolerance table (2T on Pb, px):
 
 | Speed \ Size | 10 | 50 | 100 |
@@ -62,7 +87,6 @@ Consequences (derived):
 
   So difficulty has two regimes: **fast motion with a wide box** (speed 100) and **slow motion with a (sub-)pixel box** (speed 500). Both must be covered by the eval grid.
 - Scoring uses the **fresh** green and blue positions on the UI thread; it is not affected by the stale packet green (§5).
-- When Total Counts resets (per path? per run?) ❓ pending L2.
 
 ## 4. TCP receive (commands) ✅
 
@@ -101,4 +125,5 @@ Consequences (derived):
 4. Green Button Size vs Object Size %; pane content size on the test machine.
 5. Idle 30 ms behaviour (stop sending for 100 ms, watch blue).
 6. Partial-frame behaviour and the 0x0D0A-in-payload desync.
-7. Path: N samples per path?, junction behaviour, Total Counts reset, Forward/backward traversal.
+7. Path: confirm 3N−1 points per path, junction pause, and whether a TCP 'C' speed change regenerates the path (N) or only the tolerance.
+8. Default of `Auto?` at launch; the manual's "Testing Mode" button = Auto? (True = replay/Learning, False = random/Testing).
