@@ -132,10 +132,10 @@ When done: run `uv run pytest tests/<area> -q`, summarise results + deviations i
 
 | WF | State | Notes |
 |---|---|---|
-| WF-0 bootstrap | ☐ not started | awaiting decisions in `plans/09` |
-| WF-1 RE → SPEC | ◐ partial (exploration done in scratchpad; tools not yet in repo) | see `plans/00` + `plans/10 §A` |
+| WF-0 bootstrap | ✅ done 2026-09-24 | uv/py3.12/torch 2.14, git, layout, protocol codec |
+| WF-1 RE → SPEC | ◐ SPEC drafted (`re/SPEC.md`), review agent running | traces L2/L3/L4 + constants done |
 | WF-2 sim | ☐ | |
-| WF-3 classical ∥ SAC | ☐ | |
+| WF-3 classical ∥ SAC | ◐ RL-1/RL-2 done (SAC core, sanity passed) | classical tier waits for the sim |
 | WF-4 residual / delay-aware | ☐ | |
 | WF-5 eval + report | ☐ | |
 | WF-6 Windows | ☐ blocked | no hardware yet (2026-09-24) |

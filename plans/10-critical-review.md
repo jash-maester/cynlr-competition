@@ -24,6 +24,8 @@ Consequences:
   structure-exploiting predictor (A7 below) the primary weapon, not the Kalman filter.
 
 ### A2. Where the error is scored, and what an "attempt" is
+> **Corrected by the full trace (re/SPEC.md §3):** the flags and Err_cnt are computed in the UI loop's 5 ms timeout case, i.e. **once per green tick**, and Error % resets at every path end. The transmit loop only *copies* the current flags into the packet. The rest of this section is kept for the record.
+
 `Error X`, `Error Y`, `Diff Value` live in **L4 (the transmit loop)**; `Err_cnt` / `Total Counts` / `Error %` in the UI
 loop. So the pass/fail test is evaluated **at each send instant on L4's timer**, not once per green tick.
 - Every packet you receive *is* a scoring sample: **Error % = flagged packets / packets, per path**. We can

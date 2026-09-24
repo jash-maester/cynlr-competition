@@ -2,7 +2,7 @@
 
 Source of truth for the simulator. Every statement carries a tag:
 ✅ read directly from the wiring/constants · 🟡 inferred (unlabeled primitive, semantics from context/NI docs) · ❓ unresolved → simulator randomisation range + Windows sysid item.
-Evidence: `re/traces/constants.md`, `re/traces/L3.md`, `re/traces/L4.md`, `re/traces/L2.md` (pending), tools in `re/tools/`.
+Evidence: `re/traces/constants.md`, `re/traces/L3.md`, `re/traces/L4.md`, `re/traces/L2.md`, tools in `re/tools/`.
 Numbers are mirrored in `configs/spec.yaml`.
 
 ## 0. Architecture (live code only)
@@ -10,7 +10,7 @@ Numbers are mirrored in `configs/spec.yaml`.
 ```
 [UI]  whileLoop[169]  state machine {init, event, graph_compute, Exit, Error}
         event state = Event Structure [217] with a 5 ms TIMEOUT case            ← the green tick + SCORING
-        graph_compute state = path generation (seeds → cubic B-spline → N samples)  (details: §2, pending L2 trace)
+        graph_compute state = path generation (4 seeds → 3 linear ramps of N samples → cubic B-spline fit)  (§2)
 [RX]  whileLoop[2370] {init, Wait, Receive}: reads commands, writes Boolean 2.Position (blue)
 [TX]  whileLoop[2200] {Init, TCP_Connect, TCP_Send, Error, Exit}: owns listener + accept, sends 20-byte packets
 [MSG] whileLoop[14629]: log display only
@@ -61,13 +61,13 @@ else:                                                # end-of-path tick: nothing
 - Speed changes: the slider event registered for Speed is a mouse-type event (0x40000008) 🟡, so **a TCP 'C' speed change may only change the tolerance, not N of the current/next path** ❗🟡 → Windows sysid. Size changes via TCP do apply (Value Change) ✅.
 - `Interpolate 1D` and `~Converter` are dead code; no angles anywhere ✅.
 - Load (Learning mode only): loaded seeds are used as-is (first seed not replaced) → ping-pong over that path ✅. `aaa`/`bbb` are such seed files ✅.
-- Default of `Auto?` (which mode the app starts in) ❓ (see note below).
+- Default of `Auto?` at launch ❓ (not found in the default data; the manual's screenshot shows the button reading "Testing Mode").
 
 ## 3. Scoring (per UI tick, in the 5 ms timeout case) ✅ structure / 🟡 strictness
 
 ```
 g' = (Pg + Sg) / 2        # Pg = green Position (top-left), Sg = green Button Size (per axis)
-b' = (Pb + Sb) / 2        # Pb = blue Position, Sb = 24
+b' = (Pb + Sb) / 2        # Pb = blue Position, Sb = 20
 D  = | g' − b' |          # per axis (prim#37 = Absolute Value 🟡)
 T  = ( 0.1 · Size% + 56 · (1 − (Speed − 100) / 400) ) / 2.5      # per axis, same T for x and y ✅ constants, 🟡 algebra order
 eX = D.x ?? T ;  eY = D.y ?? T           # ?? = '>' or '≥' ❓
