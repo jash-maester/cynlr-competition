@@ -32,29 +32,39 @@
         └─────────────────────────────────────────────┘
 ```
 
-## Timing model (the part that matters most)
+## Timing model and noise injection (the part that matters most)
 
-The simulator runs in **continuous time** (events on a microsecond clock), not in fixed "ticks":
+The simulator runs in **continuous time** (event queue on a microsecond clock), not on a fixed global tick. Each of
+the app's clocks is an independent event source with its own period, phase and jitter, and stochastic disturbances are
+injected on top. Numbers follow `re/SPEC.md §8` / `configs/spec.yaml` (nominal → range):
 
-| Event source | Model | Default (❓ until P0/P6) | Randomisation range |
+| Source | What is injected | Nominal | Range (sampled per episode) |
 |---|---|---|---|
-| L2 green tick | period T₂ + jitter | from SPEC | T₂·(1 ± 5 %), jitter σ ∈ [0, 2] ms |
-| L4 obs send | period T₄, independent phase | from SPEC | phase ~ U[0, T₄), jitter σ ∈ [0, 2] ms |
-| L3 cmd read | blocking read; applied when a frame completes | from SPEC | extra wait ∈ [0, T₂] |
-| Network one-way | δ_net | 0.1 ms (localhost) | LogNormal, median ∈ [0.1, 5] ms; VM/LAN profile up to 15 ms |
-| Agent compute | δ_cpu | measured from our policy | ∈ [0.2, 3] ms |
-| Latency spikes | Windows UI thread / GC stalls | — | p ∈ [0, 0.5 %] per tick, 10–60 ms |
-| Packet effects | dropped obs, duplicated obs, dropped cmd | 0 | each ∈ [0, 1 %] |
-| Obs noise | integer rounding (always) + optional ±1–2 px | rounding | σ ∈ [0, 1] px |
+| UI tick (green step + scoring) | period + Gaussian jitter per tick | 6.0 ms, σ 0.3 | 5–9 ms, σ 0–1 ms |
+| **UI-thread stalls** | at each tick, with prob p the next tick is delayed by a stall of U[10, 60] ms (green freezes, scoring pauses, TX keeps sending stale data) | p = 0.1 %, 10–40 ms | p 0–0.5 %, 10–60 ms |
+| Junction pause | extra ticks after a path end (spline fit time) | 1 tick | 1–3 ticks |
+| TX packet clock | period + jitter, independent phase | 6.5 ms | 5.5–9 ms |
+| TX green snapshot | refresh every 30 000 µs checked once per TX iteration; packet carries the previous snapshot | 36 ms | 30–40 ms |
+| RX command apply | one command per RX iteration, ≥ 5 ms floor, blocking read semantics | 5 ms | 5–8 ms |
+| RX idle | if no header within 30 ms → optional jump of blue to (0,0) | on | on/off |
+| Network one-way | log-normal delay per packet, both directions | 0.1 ms | 0.05–1 ms; `vm` profile 1–15 ms |
+| Client compute | delay between packet arrival and command send (our policy + Python + GC) | 0.3 ms | 0.2–3 ms, plus rare GC spikes 5–20 ms |
+| Packet effects | dropped observation, duplicated observation, dropped command (TCP itself never drops; models desyncs/reconnects) | 0 | each 0–1 % |
+| Observation noise | integer rounding always; optional ±1 px on green | rounding only | σ 0–1 px |
+| Geometry | pane size, hence seed range | 1520×1170 | W 1200–1900, H 800–1200 |
+| Semantics toggles | strict vs ≥ comparison; end-test strictness; bytes 8–15 = |diff| vs blue position; TCP-C-changes-N | strict / strict / |diff| / no | each randomised 50/50 |
 
-The **effective delay d** (in green ticks) is therefore random, non-integer and varies over time, which is
-what delay-aware methods are for. Timing profiles:
+All of this makes the **effective control delay d random, non-integer and time-varying** (≈ 8–14 ticks nominal, with
+stall-driven outliers), which is what the delay estimator and the delay-aware SAC are for. Every disturbance is seeded, so a
+run is reproducible from `(config hash, seed)`.
 
-- `ideal`: no jitter, d = 1
-- `nominal`: best guess from SPEC + localhost
-- `vm`: extra network latency and jitter (a Windows VM talking to the Mac host)
-- `harsh`: upper ranges + spikes
-- `ood`: beyond the training ranges (tests generalisation)
+Timing profiles (`configs/sim_profiles.yaml`):
+
+- `ideal`: no jitter, no stalls, fixed phases, d ≈ constant → for unit tests and the oracle
+- `nominal`: the SPEC §8 nominal column, small jitter, stalls at p = 0.1 %
+- `vm`: nominal + 1–15 ms network latency and heavier jitter (Windows VM ↔ Mac host)
+- `harsh`: upper ends of every range, stalls at p = 0.5 % up to 60 ms, packet effects at 1 %
+- `ood`: beyond the training ranges (tick 10 ms, stalls 80 ms, d up to 20 ticks) → generalisation check only
 
 ## Domain randomisation schedule
 - Per episode, sample: timing profile parameters, N ∈ [100, 500] (weighted towards 100), size ∈ [10, 100]
