@@ -126,6 +126,37 @@ class RecordingTwin(VecTwin):
         self.last_pkt_snap_tick = self.pq_snap[self._ar, self.pq_head].copy()
         return super().next_packet()  # its own _advance is then a no-op
 
+    def packets_until(self, t_us) -> list[tuple[np.ndarray, Packet]]:
+        """Command-clock driver: advance every env to ``t_us`` (all UI/RX/TX events with time <= t_us, via
+        ``VecTwin.advance_to``) and pop every packet that arrived at or before it, in arrival order.
+
+        Returns a list of ``(mask, packet)`` batches: batch r holds the r-th packet of every env that received at
+        least r + 1 packets (``mask`` bool[B]; packet arrays are full length, values outside ``mask`` are 0).
+        ``last_pkt_snap_tick`` is updated for the masked envs at each batch.  Packets arriving later stay queued.
+        """
+        t = np.broadcast_to(np.asarray(t_us, np.int64), (self.B,))
+        self.advance_to(t)
+        ar = self._ar
+        out: list[tuple[np.ndarray, Packet]] = []
+        while True:
+            slot = self.pq_head
+            has = (self.pq_count > 0) & (self.pq_t[ar, slot] <= t)
+            if not has.any():
+                break
+            e = np.flatnonzero(has)
+            s = slot[e]
+            self.last_pkt_snap_tick[e] = self.pq_snap[e, s]
+            tt = np.zeros(self.B, np.int64)
+            f = np.zeros((self.B, 4), np.int32)
+            fl = np.zeros((self.B, 2), bool)
+            tt[e] = self.pq_t[e, s]
+            f[e] = self.pq_f[e, s]
+            fl[e] = self.pq_e[e, s]
+            self.pq_head[e] = (s + 1) % self.PQ
+            self.pq_count[e] -= 1
+            out.append((has, Packet(tt, f[:, 0], f[:, 1], f[:, 2], f[:, 3], fl[:, 0], fl[:, 1])))
+        return out
+
     def drain_tick_log(self) -> list[np.ndarray]:
         out, self.tick_log = self.tick_log, []
         return out
@@ -161,6 +192,10 @@ class SimBackend:
     def next_packet(self) -> Packet:
         return self._tw().next_packet()
 
+    def packets_until(self, t_us) -> list[tuple[np.ndarray, Packet]]:
+        """Advance to ``t_us`` and pop the packets that arrived at or before it (see ``RecordingTwin``)."""
+        return self._tw().packets_until(t_us)
+
     def client_delay_us(self) -> np.ndarray:
         return self._tw().client_delay_us()
 
@@ -188,6 +223,10 @@ class SimBackend:
 
     def error_pct(self) -> np.ndarray:
         return self._tw().error_pct()
+
+    def pending_cmds(self) -> np.ndarray:
+        """Commands sent but not yet applied by the app's RX loop, per env (queue backlog; ground truth)."""
+        return self._tw().cq_count.copy()
 
     def ui_period_us(self) -> np.ndarray:
         return (self._tw().tp["ui_tick"] * MS).astype(np.int64)

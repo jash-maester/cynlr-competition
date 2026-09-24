@@ -1,5 +1,12 @@
-# ChaseEnv defaults (chase/envs/chase_env.py). One env step = one packet received; one 'P' per step.
+# ChaseEnv defaults (chase/envs/chase_env.py). One env step = one packet received (or one command-clock slot
+# when command_clock_ms is set); exactly one 'P' per step either way.
 env:
+  command_clock_ms: null    # null = packet-driven steps; a period (ms) = one step per client clock slot
+                            # (5.5 = one command per nominal UI tick; below the 5 ms RX apply floor the app's
+                            # command queue backs up - see chase/envs/NOTES_env.md)
+  command_clock_jitter_ms: 0.0   # Gaussian sigma on each slot instant (non-accumulating)
+  diag_keys: []             # controller.diagnostics() keys appended to the observation (controller modes)
+  controller_kw: {}         # extra ControllerConfig fields (pane_w_guess, tick_ms_guess, ...)
   n_envs: 32
   profile: nominal          # configs/sim_profiles.yaml entry
   speed: 200                # scalar, or a list of choices sampled per env at reset (the env knows what it set)

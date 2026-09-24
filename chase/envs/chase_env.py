@@ -1,20 +1,33 @@
 """ChaseEnv: batched Gymnasium-style environment over the digital twin (design items 1, 2, 4, 6).
 
-Step semantics
-    one env step = one packet received by the client (~150 Hz).  The policy's action becomes exactly one 'P'
-    command sent at ``t_send = t_arrival + client_compute`` (drawn from the twin's timing profile; no sleeps),
-    then the env advances to the next packet.  Paths run continuously (the app's Testing mode): the env never
-    resets mid-stream; ``truncated`` is True on the first step after a path boundary (episode bookkeeping),
-    ``terminated`` is always False, ``done_bootstrap`` for SAC is always False.  ``reset(seed)`` rebuilds the
-    twin, sends the 'C' (speed, size) the client would send on connect and returns the first observation.
+Step semantics (``command_clock_ms``)
+    packet-driven (``None``, default): one env step = one packet received by the client (~150 Hz).  The
+    policy's action becomes exactly one 'P' sent at ``t_send = t_arrival + client_compute`` (drawn from the
+    twin's timing profile; no sleeps), then the env advances to the next packet.
+    command clock (a period in ms): one env step = one command slot on the client's own clock,
+    ``t_k = t_0 + k * period`` (+ optional Gaussian jitter ``command_clock_jitter_ms``, non-accumulating),
+    ``t_0`` = arrival of the first packet after connect.  ``step(a)`` sends exactly one 'P' at
+    ``t_k + client_compute``, then moves the client to ``t_{k+1}``: the twin advances to that instant and
+    every packet that arrived at or before it is ingested in arrival order (0, 1 or 2 per env), so the
+    returned observation reflects the newest packet and the time since it (``t_now`` = the slot).
+    Paths run continuously (the app's Testing mode): the env never resets mid-stream; ``truncated`` is True
+    on the first step after a path boundary (episode bookkeeping), ``terminated`` is always False,
+    ``done_bootstrap`` for SAC is always False.  ``reset(seed)`` rebuilds the twin, sends the 'C' (speed,
+    size) the client would send on connect and returns the first observation.
 
 Action (``action_mode``)
     a in [-1, 1]^2 (^3 for ``gate``); ``cmd = round(base + a * scale)`` clipped to the inset box.
-    pure:     base = newest snapshot green + (Sg - 20), scale = max_delay_ticks * v_tick + 2T with
-              v_tick = v_ref / (inter-snapshot interval / nominal_tick_ms)  (the client cannot know the true
-              tick period; 5.5 ms is the SPEC nominal — a classical T-hat estimate can replace it later);
-    residual: base = base_fn(state) (default: the pure base), scale = 2T;
-    gate:     third component g: g < 0 re-sends the previous command (still sends: SPEC section 4 idle rule).
+    pure:       base = newest snapshot green + (Sg - 20), scale = max_delay_ticks * v_tick + 2T with
+                v_tick = v_ref / (inter-snapshot interval / nominal_tick_ms) (the client cannot know the true
+                tick period; 5.5 ms is the SPEC nominal — a classical T-hat estimate can replace it later);
+    residual:   base = base_fn(state) (default: the pure base), scale = 2T.  ``base_fn`` may be
+                ``controllers.residual_base_from_controllers(...)``: the env then adopts those controllers;
+    gate:       third component g: g < 0 re-sends the previous command (still sends: SPEC section 4 idle rule);
+    controller: ``controllers=`` (one ``chase.classical.base.Controller`` per env, or a zero-arg factory)
+                decide the command: the env calls ``observe`` on every ingested packet (arrival time,
+                ``abs_diff`` semantics whatever the wire uses) and ``command(t_send)`` at each send instant;
+                the action passed to ``step`` is ignored (``None`` is fine).  ``diag_keys`` appends
+                ``controller.diagnostics()`` values (fixed key order, missing -> 0) to the observation.
 
 Reward
     ``step`` returns the immediate proxy (current packet flags + |diff|, see ``reward.proxy_reward``); the
@@ -33,15 +46,16 @@ import numpy as np
 import yaml
 
 from chase.envs.backends.sim import SimBackend
+from chase.envs.controllers import ControllerBank
 from chase.envs.obs import EnvState, ObsBuilder
 from chase.envs.reward import PathStats, RewardAligner, proxy_reward
 from chase.sim import bounds
-from chase.sim.core import load_spec, spec_values
+from chase.sim.core import MS, load_spec, spec_values
 from chase.sim.timing import load_profiles
 
 __all__ = ["ACTION_MODES", "ChaseEnv", "EnvConfig", "load_env_config"]
 
-ACTION_MODES = ("pure", "residual", "gate")
+ACTION_MODES = ("pure", "residual", "gate", "controller")
 REWARD_MODES = ("aligned", "proxy")
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "env_default.yaml"
 
@@ -66,6 +80,10 @@ class EnvConfig:
     min_isi_ms: float = 28.0
     jump_factor: float = 4.0
     turn_cos: float = 0.5
+    command_clock_ms: float | None = None      # None = packet-driven; else one step per client clock slot
+    command_clock_jitter_ms: float = 0.0       # Gaussian sigma on each slot instant (non-accumulating)
+    diag_keys: list = field(default_factory=list)  # controller.diagnostics() keys appended to the obs
+    controller_kw: dict = field(default_factory=dict)  # extra ControllerConfig fields (pane guesses ...)
     spec_path: str = "configs/spec.yaml"
     profiles_path: str = "configs/sim_profiles.yaml"
     extra: dict = field(default_factory=dict)
@@ -99,6 +117,7 @@ class ChaseEnv:
         base_fn: Callable[[EnvState], np.ndarray] | None = None,
         extra_features: Callable[[EnvState], np.ndarray] | None = None,
         extra_dim: int = 0,
+        controllers=None,
         spec_dict: dict | None = None,
         profile_dict: dict | None = None,
         **overrides,
@@ -113,6 +132,8 @@ class ChaseEnv:
             raise ValueError(f"action_mode must be one of {ACTION_MODES}, got {cfg.action_mode!r}")
         if cfg.reward_mode not in REWARD_MODES:
             raise ValueError(f"reward_mode must be one of {REWARD_MODES}, got {cfg.reward_mode!r}")
+        if cfg.command_clock_ms is not None and float(cfg.command_clock_ms) <= 0:
+            raise ValueError("command_clock_ms must be > 0 (or None for packet-driven steps)")
         self.cfg = cfg
         self.num_envs = self.B = int(cfg.n_envs)
         self.spec = spec_dict if spec_dict is not None else load_spec(cfg.spec_path)
@@ -127,6 +148,20 @@ class ChaseEnv:
         self.reward_mode = cfg.reward_mode
         self.base_fn = base_fn
         self.act_dim = 3 if cfg.action_mode == "gate" else 2
+        # command clock
+        self.clock_us: int | None = None if cfg.command_clock_ms is None else int(round(float(cfg.command_clock_ms) * MS))
+        self.clock_jitter_us = float(cfg.command_clock_jitter_ms) * MS
+        # controllers (controller mode, or adopted from a residual base built from controllers)
+        if controllers is None and base_fn is not None and hasattr(base_fn, "bank"):
+            controllers = base_fn.bank
+        self.bank: ControllerBank | None = None
+        if controllers is not None:
+            self.bank = ControllerBank(controllers, self.B, config_kw=cfg.controller_kw)
+        elif cfg.action_mode == "controller":
+            raise ValueError("action_mode='controller' needs controllers= (a list of B controllers or a factory)")
+        self.diag_keys = [str(k) for k in (cfg.diag_keys or [])]
+        if self.bank is not None and self.diag_keys:
+            extra_features, extra_dim = self._with_diagnostics(extra_features, extra_dim)
         self.backend = SimBackend(self.B, self.spec, self.profile, mode=cfg.mode, seeds_file=cfg.seeds_file)
         self.obs_builder = ObsBuilder(self.B, cfg.K, cfg.M, window=cfg.window, flag_window=cfg.flag_window,
                                       extra_features=extra_features, extra_dim=extra_dim, inset=self.inset,
@@ -140,6 +175,11 @@ class ChaseEnv:
         self.step_id = np.zeros(self.B, np.int64)
         self.prev_path_id = np.zeros(self.B, np.int64)
         self.t_send_next = np.zeros(self.B, np.int64)
+        self.t_send_used = np.zeros(self.B, np.int64)
+        self.t0 = np.zeros(self.B, np.int64)          # command clock origin (first packet arrival)
+        self.t_step = np.zeros(self.B, np.int64)      # current slot instant
+        self.k_step = 0
+        self.n_pkt_step = np.zeros(self.B, np.int64)  # packets ingested in the last step
         self.snap_tick = np.zeros(self.B, np.int64)
         self.last_cmd = np.zeros((self.B, 2), np.int32)
         self.last_base = np.zeros((self.B, 2))
@@ -150,6 +190,25 @@ class ChaseEnv:
         self.seed: int | None = None
 
     # ------------------------------------------------------------------------------------------ helpers
+    def _with_diagnostics(self, user_fn, user_dim: int):
+        """Append the controllers' diagnostics block after the user's extra features."""
+        keys, bank_of = self.diag_keys, self
+
+        def ef(st: EnvState) -> np.ndarray:
+            assert bank_of.bank is not None
+            d = bank_of.bank.diagnostics(keys)
+            if user_fn is None:
+                return d
+            return np.concatenate([np.asarray(user_fn(st), np.float64).reshape(d.shape[0], -1), d], axis=1)
+
+        return ef, int(user_dim) + len(keys)
+
+    def feature_names(self) -> list[str]:
+        names = self.obs_builder.feature_names()
+        if self.diag_keys:
+            names[len(names) - len(self.diag_keys):] = [f"diag_{k}" for k in self.diag_keys]
+        return names
+
     def _choose(self, v, n: int, dtype):
         v = np.asarray(v)
         if v.ndim == 0:
@@ -163,12 +222,54 @@ class ChaseEnv:
         self.two_t = 2.0 * np.asarray(bounds.tolerance(self.speed.astype(np.float64), self.size, self.scoring),
                                       np.float64).reshape(self.B)
 
-    def _ingest(self, pkt) -> None:
-        self.obs_builder.on_packet(pkt.t_us, pkt.gx, pkt.gy, pkt.f8, pkt.f9, pkt.ex, pkt.ey)
-        self.snap_tick = self.backend.last_pkt_snap_tick.copy()
-        self.t_send_next = pkt.t_us + self.backend.client_delay_us()
+    def _ingest_packet(self, pkt, mask) -> None:
+        """One packet per (masked) env: observation builder, snapshot tick bookkeeping, controllers."""
+        self.obs_builder.on_packet(pkt.t_us, pkt.gx, pkt.gy, pkt.f8, pkt.f9, pkt.ex, pkt.ey, mask=mask)
+        snap = self.backend.last_pkt_snap_tick
+        if mask is None:
+            self.snap_tick = snap.copy()
+            self.n_pkt_step += 1
+        else:
+            self.snap_tick[mask] = snap[mask]
+            self.n_pkt_step += mask
+        if self.bank is not None:
+            diff = self.obs_builder.abs_diff(pkt.gx, pkt.gy, pkt.f8, pkt.f9, mask)
+            self.bank.observe(pkt.t_us, pkt.gx, pkt.gy, diff, pkt.ex, pkt.ey, mask)
+
+    def _next_slot(self) -> np.ndarray:
+        assert self.clock_us is not None
+        self.k_step += 1
+        t = self.t0 + self.k_step * self.clock_us
+        if self.clock_jitter_us > 0:
+            t = t + np.rint(self.rng.normal(size=self.B) * self.clock_jitter_us).astype(np.int64)
+        t = np.maximum(t, np.maximum(self.t_step, self.t_send_used) + 1)  # the client stays causal
+        self.t_step = t
+        return t
+
+    def _advance(self, first: bool = False) -> tuple[list[np.ndarray], list[np.ndarray]]:
+        """Move the client to its next observation instant; returns the twin's (tick, apply) records."""
+        self.obs_builder.clear_step_flags()
+        self.n_pkt_step[:] = 0
+        if first or self.clock_us is None:
+            pkt = self.backend.next_packet()
+            ticks, applies = self.backend.drain()  # ticks before the first packet still count for the path stats
+            self._ingest_packet(pkt, None)
+            t_now = pkt.t_us
+            if first:
+                self.t0 = t_now.copy()
+                self.t_step = t_now.copy()
+                self.k_step = 0
+        else:
+            t_now = self._next_slot()
+            batches = self.backend.packets_until(t_now)
+            ticks, applies = self.backend.drain()
+            for mask, pkt in batches:
+                self._ingest_packet(pkt, mask)
+            self.obs_builder.set_now(t_now)
+        self.t_send_next = t_now + self.backend.client_delay_us()
         self.state = self.obs_builder.state(self.t_send_next, self.sg, self.two_t, self.speed, self.size,
                                             backend=self.backend)
+        return ticks, applies
 
     def _obs(self) -> np.ndarray:
         assert self.state is not None
@@ -180,6 +281,9 @@ class ChaseEnv:
         st = self.state
         assert st is not None
         pure_base = st.green.astype(np.float64) + (st.sg - self.sb)[:, None]
+        if self.action_mode == "controller":
+            assert self.bank is not None
+            return self.bank.command(st.t_send).astype(np.float64), st.two_t.copy()
         if self.action_mode == "residual" and self.base_fn is not None:
             base = np.asarray(self.base_fn(st), np.float64).reshape(self.B, 2)
         else:
@@ -192,8 +296,11 @@ class ChaseEnv:
         return base, scale
 
     def command_from_action(self, action) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-        """-> (cmd int32 (B, 2), base, scale, gated bool (B,))."""
-        a = np.clip(np.asarray(action, np.float64).reshape(self.B, self.act_dim), -1.0, 1.0)
+        """-> (cmd int32 (B, 2), base, scale, gated bool (B,)).  ``action`` is ignored in controller mode."""
+        if action is None or self.action_mode == "controller":
+            a = np.zeros((self.B, self.act_dim))
+        else:
+            a = np.clip(np.asarray(action, np.float64).reshape(self.B, self.act_dim), -1.0, 1.0)
         base, scale = self.base_scale()
         cmd = np.rint(base + a[:, :2] * scale[:, None]).astype(np.int64)
         cmd = np.clip(cmd, self.box_lo, self.box_hi).astype(np.int32)
@@ -220,22 +327,23 @@ class ChaseEnv:
         self._config_tolerance()
         twin = self.backend.reset(int(self.rng.integers(0, 2**31)), self.speed, self.size)
         self.obs_builder.reset()
+        if self.bank is not None:
+            self.bank.reset(self.speed, self.size)
         self.aligner = RewardAligner(self.B, cfg.lam, self.two_t)
         self.path_stats = PathStats(self.B)
         self.step_id[:] = 0
         self.last_cmd[:] = 0
+        self.t_send_used[:] = 0
         # the client's 'C' on connect (the twin is already configured; this mirrors the wire traffic)
         self.backend.send_config(self.speed, self.size, twin.t_now + self.backend.client_delay_us())
-        pkt = self.backend.next_packet()
-        ticks, applies = self.backend.drain()  # ticks before the first packet still count for the path stats
+        ticks, applies = self._advance(first=True)  # the first packet: t_0 of the command clock
         self.aligner.update(ticks, applies)
         self.path_stats.update(ticks)
-        self._ingest(pkt)
         self.prev_path_id = twin.path_id.copy()
         obs = self._obs()
         return obs, self._info(np.zeros(self.B, bool), [], [], np.zeros(self.B, np.float32), np.zeros(self.B, bool))
 
-    def step(self, action) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
+    def step(self, action=None) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
         assert self.aligner is not None and self.path_stats is not None, "call reset() first"
         cmd, base, scale, gated = self.command_from_action(action)
         t_send = self.t_send_next
@@ -244,11 +352,10 @@ class ChaseEnv:
         self.aligner.register(seq, ids, self.snap_tick)
         self.obs_builder.on_command(t_send, cmd)
         self.last_cmd, self.last_base, self.last_scale = cmd, base, scale
-        pkt = self.backend.next_packet()
-        ticks, applies = self.backend.drain()
+        self.t_send_used = t_send
+        ticks, applies = self._advance()
         aligned = self.aligner.update(ticks, applies)
         path_done = self.path_stats.update(ticks)
-        self._ingest(pkt)
         st = self.state
         assert st is not None
         r = proxy_reward(st.ex, st.ey, st.diff, st.sg, self.sb, st.two_t, self.cfg.lam)
@@ -264,7 +371,7 @@ class ChaseEnv:
 
     def _info(self, trunc, aligned, path_done, r, gated, ids=None) -> dict[str, Any]:
         twin = self.backend.twin
-        assert twin is not None and self.aligner is not None
+        assert twin is not None and self.aligner is not None and self.state is not None
         return {
             "step_id": self.step_id.copy() if ids is None else ids,
             "aligned": aligned,
@@ -285,6 +392,11 @@ class ChaseEnv:
             "gated": gated,
             "v_ref": self.obs_builder.v_ref.copy(),
             "obs_mode_blue": self.obs_builder.mode_blue.copy(),
+            "t_now": self.state.t_now.copy(),           # client time of this observation (us)
+            "t_send": self.t_send_used.copy(),          # send instant of the command of this step (us)
+            "t_send_next": self.t_send_next.copy(),     # send instant the next step's command will use (us)
+            "n_pkt_step": self.n_pkt_step.copy(),       # packets ingested in this step (always 1 packet-driven)
+            "pending_cmds": self.backend.pending_cmds(),  # commands sent but not yet applied (ground truth)
         }
 
     def close(self) -> None:

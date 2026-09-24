@@ -40,7 +40,7 @@ US_PER_10MS = 10_000.0
 class EnvState:
     """Everything a base-function / extra-feature hook or a policy may need, all per env (length B)."""
 
-    t_now: np.ndarray       # int64: arrival time of the newest packet (client clock, us)
+    t_now: np.ndarray       # int64: client time of the observation (newest packet arrival, or the command-clock slot)
     t_send: np.ndarray      # int64: planned send time of the next command (t_now + client compute)
     green: np.ndarray       # int32 (B, 2): newest distinct snapshot green (top-left)
     v_ref: np.ndarray       # float64: px per snapshot
@@ -137,26 +137,41 @@ class ObsBuilder:
         ring[rows, 0] = value
 
     # ------------------------------------------------------------------------------------------ updates
-    def on_packet(self, t, gx, gy, f8, f9, ex, ey) -> None:
-        t = np.asarray(t, np.int64)
-        g = np.stack([np.asarray(gx), np.asarray(gy)], axis=1).astype(np.int32)
-        f = np.stack([np.asarray(f8), np.asarray(f9)], axis=1).astype(np.int32)
-        ex = np.asarray(ex, bool)
-        ey = np.asarray(ey, bool)
-        self.steps_since_junction += 1
+    def clear_step_flags(self) -> None:
+        """Start of an env step: ``junction_detected`` then reports detections on any packet of this step."""
         self.junction_detected[:] = False
-        first = self.n_snap == 0
+
+    def set_now(self, t) -> None:
+        """Client time of the observation (ages in ``build`` are relative to it).  ``on_packet`` sets it to
+        the packet's arrival; a command clock sets it to the step instant after ingesting the packets."""
+        self.t_now = np.asarray(t, np.int64).reshape(self.B).copy()
+
+    def on_packet(self, t, gx, gy, f8, f9, ex, ey, mask=None) -> None:
+        """Ingest one packet per env; ``mask`` (bool[B]) restricts it to the envs that received one.  Inputs
+        are full-length arrays (values outside ``mask`` are ignored)."""
+        e = np.arange(self.B) if mask is None else np.flatnonzero(np.asarray(mask, bool))
+        if e.size == 0:
+            return
+        t = np.asarray(t, np.int64).reshape(-1)[e]
+        g = np.stack([np.asarray(gx).reshape(-1)[e], np.asarray(gy).reshape(-1)[e]], axis=1).astype(np.int32)
+        f = np.stack([np.asarray(f8).reshape(-1)[e], np.asarray(f9).reshape(-1)[e]], axis=1).astype(np.int32)
+        ex = np.asarray(ex, bool).reshape(-1)[e]
+        ey = np.asarray(ey, bool).reshape(-1)[e]
+        self.steps_since_junction[e] += 1
+        first = self.n_snap[e] == 0
         # a green change < min_isi after the last accepted snapshot cannot be a new snapshot (the app refreshes
         # every >= 30 ms, SPEC section 5): it is per-packet noise on the same snapshot and is ignored
-        fresh = (t - self.snap_t[:, 0]) >= self.min_isi_us
-        changed = first | ((g != self.snap_xy[:, 0]).any(axis=1) & fresh)
-        c = np.flatnonzero(changed)
-        if c.size:
-            had = c[~first[c]]
+        fresh = (t - self.snap_t[e, 0]) >= self.min_isi_us
+        changed = first | ((g != self.snap_xy[e, 0]).any(axis=1) & fresh)
+        cl = np.flatnonzero(changed)  # local (within e) indices
+        if cl.size:
+            c = e[cl]
+            hadl = cl[~first[cl]]
+            had = e[hadl]
             if had.size:
-                delta = (g[had] - self.snap_xy[had, 0]).astype(np.float64)
+                delta = (g[hadl] - self.snap_xy[had, 0]).astype(np.float64)
                 d = np.sqrt((delta * delta).sum(axis=1))
-                dt = (t[had] - self.snap_t[had, 0]) / US_PER_MS
+                dt = (t[hadl] - self.snap_t[had, 0]) / US_PER_MS
                 jump = d > self.jump_factor * self.v_ref[had]
                 prev = (self.snap_xy[had, 0] - self.snap_xy[had, 1]).astype(np.float64)
                 dp = np.sqrt((prev * prev).sum(axis=1))
@@ -169,36 +184,50 @@ class ObsBuilder:
                 self._push(self.iring, had, dt)
                 self.v_ref[had] = np.maximum(np.nanmedian(self.dring[had], axis=1), 1.0)
                 self.isi_ms[had] = np.nanmean(self.iring[had], axis=1)
-            self._push(self.snap_xy, c, g[c])
-            self._push(self.snap_t, c, t[c])
-            fc = c[first[c]]
+            self._push(self.snap_xy, c, g[cl])
+            self._push(self.snap_t, c, t[cl])
+            fcl = cl[first[cl]]
+            fc = e[fcl]
             if fc.size:  # pad the whole ring with the first snapshot
-                self.snap_xy[fc] = g[fc][:, None]
-                self.snap_t[fc] = t[fc][:, None]
+                self.snap_xy[fc] = g[fcl][:, None]
+                self.snap_t[fc] = t[fcl][:, None]
                 self.steps_since_junction[fc] = 0
                 self.junction_detected[fc] = True
             self.n_snap[c] += 1
-        hadp = np.flatnonzero(self.n_pkt > 0)
+        hadpl = np.flatnonzero(self.n_pkt[e] > 0)
+        hadp = e[hadpl]
         if hadp.size:
-            self._push(self.pring, hadp, (t[hadp] - self.t_last_pkt[hadp]) / US_PER_MS)
+            self._push(self.pring, hadp, (t[hadpl] - self.t_last_pkt[hadp]) / US_PER_MS)
             self.pkt_ms[hadp] = np.nanmean(self.pring[hadp], axis=1)
-        self.t_last_pkt = t
-        self.n_pkt += 1
-        self.t_now = t
-        self._push(self.fring, np.arange(self.B), ex | ey)
-        self.ex, self.ey = ex, ey
-        self.gmax = np.maximum(self.gmax, g)
+        self.t_last_pkt[e] = t
+        self.n_pkt[e] += 1
+        self.t_now[e] = t
+        self._push(self.fring, e, ex | ey)
+        self.ex[e] = ex
+        self.ey[e] = ey
+        self.gmax[e] = np.maximum(self.gmax[e], g)
         # bytes 8-15 semantics: vote like TcpBackend._classify
-        hc = self.n_cmd > 0
+        hc = self.n_cmd[e] > 0
         if hc.any():
-            eq_blue = (self.cmd_xy == f[:, None]).all(axis=2).any(axis=1) & hc
-            eq_diff = (np.abs(g[:, None] - self.cmd_xy) == f[:, None]).all(axis=2).any(axis=1) & hc
-            self.votes_blue += eq_blue & ~eq_diff
-            self.votes_diff += eq_diff & ~eq_blue
-            vb, vd, V = self.votes_blue, self.votes_diff, self.detect_votes
-            self.mode_blue = np.where((vb >= V) & (vb >= 3 * vd), True,
-                                      np.where((vd >= V) & (vd >= 3 * vb), False, self.mode_blue))
-        self.diff = np.where(self.mode_blue[:, None], np.abs(g - f), f).astype(np.int32)
+            cmd = self.cmd_xy[e]
+            eq_blue = (cmd == f[:, None]).all(axis=2).any(axis=1) & hc
+            eq_diff = (np.abs(g[:, None] - cmd) == f[:, None]).all(axis=2).any(axis=1) & hc
+            self.votes_blue[e] += eq_blue & ~eq_diff
+            self.votes_diff[e] += eq_diff & ~eq_blue
+            vb, vd, V = self.votes_blue[e], self.votes_diff[e], self.detect_votes
+            self.mode_blue[e] = np.where((vb >= V) & (vb >= 3 * vd), True,
+                                         np.where((vd >= V) & (vd >= 3 * vb), False, self.mode_blue[e]))
+        self.diff[e] = np.where(self.mode_blue[e][:, None], np.abs(g - f), f).astype(np.int32)
+
+    def abs_diff(self, gx, gy, f8, f9, mask=None) -> np.ndarray:
+        """Bytes 8-15 of a packet converted to |green - blue| per the current per-env mode vote ((B, 2) int32;
+        rows outside ``mask`` are 0).  Used to hand controllers ``abs_diff`` semantics regardless of the wire."""
+        g = np.stack([np.asarray(gx).reshape(-1), np.asarray(gy).reshape(-1)], axis=1).astype(np.int32)
+        f = np.stack([np.asarray(f8).reshape(-1), np.asarray(f9).reshape(-1)], axis=1).astype(np.int32)
+        out = np.where(self.mode_blue[:, None], np.abs(g - f), f).astype(np.int32)
+        if mask is not None:
+            out[~np.asarray(mask, bool)] = 0
+        return out
 
     def on_command(self, t_send, xy) -> None:
         t_send = np.asarray(t_send, np.int64)

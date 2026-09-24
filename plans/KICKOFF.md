@@ -141,3 +141,9 @@ When done: run `uv run pytest tests/<area> -q`, summarise results + deviations i
 | WF-6 Windows | ☐ blocked | no hardware yet (2026-09-24) |
 
 Update this table at every check-in.
+
+## Overnight plan (2026-09-24 night, authorised by Jash)
+Proceed without check-ins: WF-3a (integrate ENV-2 / CL-A / CL-B → classical grid → `reports/classical.md`, MVS gate) →
+WF-4 (residual SAC on the best classical base + delay-aware SAC; 3 seeds each, background training, registry) →
+WF-5 draft (`scripts/evaluate.py`, `reports/results.md` draft). A cron tick every ~40 min resumes work if a rate limit or
+stall interrupts it. Log every tick in `reports/overnight_log.md`. Morning check-in: results tables + what changed vs plan.
