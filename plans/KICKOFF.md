@@ -134,7 +134,7 @@ When done: run `uv run pytest tests/<area> -q`, summarise results + deviations i
 |---|---|---|
 | WF-0 bootstrap | ✅ done 2026-09-24 | uv/py3.12/torch 2.14, git, layout, protocol codec |
 | WF-1 RE → SPEC | ✅ done 2026-09-24 (`re/SPEC.md`, `re/REVIEW.md`) | awaiting Jash's sign-off → WF-2 |
-| WF-2 sim | ☐ | |
+| WF-2 sim | ✅ core done 2026-09-24 (path, bounds, timing, VecTwin, stub server, TcpBackend, replay); gate passed (echo vs stub) | ChaseEnv + obs/reward/estimators next |
 | WF-3 classical ∥ SAC | ◐ RL-1/RL-2 done (SAC core, sanity passed) | classical tier waits for the sim |
 | WF-4 residual / delay-aware | ☐ | |
 | WF-5 eval + report | ☐ | |
