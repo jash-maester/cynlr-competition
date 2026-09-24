@@ -16,7 +16,8 @@ Numbers are mirrored in `configs/spec.yaml`.
 [MSG] whileLoop[14629]: log display only
 DEAD: whileLoop[16257] ("graph_compute" copy, inside a disabled diagram frame) — ignore.
 ```
-✅ Loop roles. All loops poll their Exit notifier with a 5 ms timeout each iteration (adds ≈5 ms per iteration when idle) ✅.
+✅ Loop roles. RX/TX/MSG poll their Exit notifier with a 5 ms timeout each iteration (adds ≈5 ms per iteration when idle) ✅; the UI loop does **not** (its tick = 5 ms event timeout + case body) ✅(review).
+Independent review: `re/REVIEW.md` — claims 1–5 confirmed (with Sb = 20, per-segment N, and the corrections folded in below).
 
 ## 1. Geometry and coordinates ✅
 
@@ -73,7 +74,7 @@ T  = ( 0.1 · Size% + 56 · (1 − (Speed − 100) / 400) ) / 2.5      # per axi
 eX = D.x ?? T ;  eY = D.y ?? T           # ?? = '>' or '≥' ❓
 Position Error LED = eX ∨ eY ;  Err_cnt += (eX ∨ eY) ;  Error % = 100 · Err_cnt / ticks_since_path_start   (red if > 1 %)
 ```
-Sizes: Sg = 56·Size%/100, Sb = 20 ✅. Err_cnt and ticks reset at every path end (and at every reversal in Learning mode) ✅.
+Sizes: Sg = 56·Size%/100, Sb = 20 ✅. Err_cnt and ticks reset at every path end (and at every reversal in Learning mode) ✅, but **not** when a path is regenerated mid-way by the Speed slider or Load ✅(review).
 Consequences (derived):
 - Condition for "inside" per axis: `| (Pg − Pb) + (Sg − Sb) | < 2T`  → the **target blue top-left is `Pb* = Pg + Sg − 20`** (+36 px at Size 100, −14 px at Size 10) with tolerance **±2T** on Pb.
 - Tolerance table (2T on Pb, px):
@@ -136,7 +137,7 @@ LabVIEW/Windows behaviour, not from measurements. `configs/spec.yaml` mirrors th
 
 | # | Item | Nominal | Range (train) | Rationale |
 |---|---|---|---|---|
-| 1 | UI tick period | 6.0 ms | 5.0 – 9.0 ms | Event-Structure timeout 5 ms + ~10 property-node writes on the UI thread (≈0.1 ms each). LabVIEW raises the Windows timer to 1 ms, so the floor is 5 ms, not 15.6 |
+| 1 | UI tick period | 5.5 ms | 5.0 – 9.0 ms | Event-Structure timeout 5 ms + ~10 property-node writes on the UI thread (≈0.05–0.1 ms each); no notifier poll in this loop. LabVIEW raises the Windows timer to 1 ms, so the floor is 5 ms, not 15.6 |
 | 1 | UI tick jitter | σ 0.3 ms | 0 – 1.0 ms | 1 ms Windows timer granularity; UI events pre-empt the timeout occasionally |
 | 1 | UI stalls | p = 0.1 %/tick, 10–40 ms | p 0 – 0.5 %, 10 – 60 ms | Windows desktop / LabVIEW front-panel redraw hiccups |
 | 2 | Packet period | 6.5 ms | 5.5 – 9.0 ms | TCP Write (≪1 ms) + Wait 1 ms (the "3 ms" branch requires bytes-written > length, which never happens) + 5 ms notifier poll |
@@ -146,7 +147,7 @@ LabVIEW/Windows behaviour, not from measurements. `configs/spec.yaml` mirrors th
 | 3 | Comparison strictness | `>` (strict) | both | prim#113 is most plausibly "Greater?"; on the boundary the difference is one integer pixel, and the sim evaluates both |
 | 3 | Tolerance formula | as §3 | fixed | all constants ✅ |
 | 4 | Green Button Size | round-half-even(0.56·Size%) | fixed | Button Size is an I32 property |
-| 4 | Pane content size | 1520 × 1170 px | W 1200 – 1900, H 800 – 1200 | the saved seeds reach x = 1479 → W ≥ 1508 when `aaa` was saved; the test laptop may be 1920×1080 (smaller pane) or larger. The client estimates the bounds online from the extremes of observed green positions |
+| 4 | Pane content size | 1520 × 1170 px | W 1200 – 1900, H 800 – 1200 | front-panel part rect suggests 1489 × 1142 (17-px scrollbars), but the saved seeds reach x = 1479 → W ≥ 1508 when `aaa` was saved (window was larger). The test laptop may differ again. The client estimates the bounds online from the extremes of observed green positions |
 | 5 | Idle 30 ms behaviour | jump to (0,0) **enabled** | on / off | pessimistic; harmless because the client streams a command every packet (~150 Hz) and never idles |
 | 6 | Partial frames / 0D0A payloads | never send them | n/a | one `send()` of exactly 13 bytes; the client dithers any coordinate whose big-endian bytes contain `0D 0A` (e.g. 3338) by ±1 px |
 | 7 | Points per path | 3N − 1 | fixed ✅ | |

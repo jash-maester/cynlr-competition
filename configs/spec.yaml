@@ -27,7 +27,7 @@ scoring:
   clock: {value: ui_tick, tag: confirmed}            # scored every UI tick, not per packet
 
 timing_ms:
-  ui_tick: {value: 6.0, tag: assumed, range: [5.0, 9.0], jitter_sigma: 0.3, jitter_sigma_range: [0.0, 1.0]}
+  ui_tick: {value: 5.5, tag: assumed, range: [5.0, 9.0], jitter_sigma: 0.3, jitter_sigma_range: [0.0, 1.0]}
   tx_period: {value: 6.5, tag: assumed, range: [5.5, 9.0]}
   tx_snapshot_refresh: {value: 36.0, tag: assumed, range: [30.0, 40.0]}
   tx_snapshot_lag: {value: 1, tag: confirmed}        # packet carries the previous snapshot
