@@ -1,0 +1,156 @@
+# Timing / noise profiles of the simulator (SIM-4; plans/02-simulator.md table, re/SPEC.md §8).
+# Every key of chase.sim.timing.TimingParams is either a scalar, a [lo, hi] uniform range (sampled per episode,
+# integers for junction_extra_ticks), a bool, or [true, false] (fair coin flip per episode).
+# Units: ms unless noted; obs_noise_sigma in px; *_prob / *_p are per-event probabilities.
+# Extra keys read by VecTwin (not TimingParams): pane_random (bool: pane size uniform in the spec range),
+# fixed_phase (bool: all clocks start at phase 0 instead of a random phase).
+
+ideal:                          # deterministic: no jitter, no stalls, fixed phases -> unit tests and the oracle
+  description: no jitter, no stalls, fixed phases, nominal semantics
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.0
+  stall_prob: 0.0
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.0
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: false           # off so a test can hold the blue dot without streaming commands
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.0
+  client_compute: 0.3
+  client_spike_prob: 0.0
+  client_spike_ms: 10.0
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: true
+
+nominal:                        # SPEC §8 nominal column
+  description: SPEC 8 nominal values, small jitter, stalls at 0.1 %
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+
+vm:                             # nominal + a Windows-VM <-> Mac-host network hop and heavier jitter
+  description: nominal timing with 1-15 ms network latency and heavier jitter
+  ui_tick: [5.0, 7.0]
+  ui_jitter_sigma: [0.3, 1.0]
+  stall_prob: [0.001, 0.003]
+  stall_min: 10.0
+  stall_max: [40.0, 60.0]
+  junction_extra_ticks: [1, 2]
+  tx_period: [6.0, 8.0]
+  tx_jitter_sigma: [0.3, 1.0]
+  tx_snapshot_refresh: [33.0, 40.0]
+  rx_apply_floor: [5.0, 7.0]
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: [1.0, 15.0]
+  net_one_way_log_sigma: [0.3, 0.6]
+  client_compute: [0.5, 3.0]
+  client_spike_prob: [0.001, 0.005]
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: [0.0, 0.005]
+  obs_dup_p: [0.0, 0.005]
+  cmd_drop_p: [0.0, 0.005]
+  obs_noise_sigma: [0.0, 0.5]
+  strict_cmp: [true, false]
+  end_test_strict: [true, false]
+  obs_abs_diff: [true, false]
+  tcp_speed_regenerates: [true, false]
+  pane_random: true
+  fixed_phase: false
+
+harsh:                          # full training ranges; stalls at 0.5 % up to 60 ms; packet effects at 1 %
+  description: full SPEC 8 ranges, stalls 0.5 % up to 60 ms, packet effects 1 %, all semantics randomised
+  ui_tick: [5.0, 9.0]
+  ui_jitter_sigma: [0.0, 1.0]
+  stall_prob: 0.005
+  stall_min: 10.0
+  stall_max: 60.0
+  junction_extra_ticks: [1, 3]
+  tx_period: [5.5, 9.0]
+  tx_jitter_sigma: [0.0, 1.0]
+  tx_snapshot_refresh: [30.0, 40.0]
+  rx_apply_floor: [5.0, 8.0]
+  rx_idle_timeout: 30.0
+  rx_idle_jump: [true, false]
+  net_one_way_median: [0.05, 1.0]
+  net_one_way_log_sigma: [0.2, 0.6]
+  client_compute: [0.2, 3.0]
+  client_spike_prob: 0.005
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.01
+  obs_dup_p: 0.01
+  cmd_drop_p: 0.01
+  obs_noise_sigma: [0.0, 1.0]
+  strict_cmp: [true, false]
+  end_test_strict: [true, false]
+  obs_abs_diff: [true, false]
+  tcp_speed_regenerates: [true, false]
+  pane_random: true
+  fixed_phase: false
+
+ood:                            # beyond the training ranges -> generalisation check only, never train on it
+  description: beyond training ranges (10 ms tick, 80 ms stalls, up to 20 ms network) - evaluation only
+  ui_tick: [9.0, 10.0]
+  ui_jitter_sigma: [1.0, 1.5]
+  stall_prob: 0.01
+  stall_min: 40.0
+  stall_max: 80.0
+  junction_extra_ticks: [3, 5]
+  tx_period: [9.0, 10.0]
+  tx_jitter_sigma: [1.0, 1.5]
+  tx_snapshot_refresh: [40.0, 50.0]
+  rx_apply_floor: [8.0, 10.0]
+  rx_idle_timeout: 30.0
+  rx_idle_jump: [true, false]
+  net_one_way_median: [1.0, 20.0]
+  net_one_way_log_sigma: [0.5, 0.8]
+  client_compute: [3.0, 5.0]
+  client_spike_prob: 0.01
+  client_spike_ms: [20.0, 40.0]
+  obs_drop_p: 0.02
+  obs_dup_p: 0.02
+  cmd_drop_p: 0.02
+  obs_noise_sigma: [1.0, 2.0]
+  strict_cmp: [true, false]
+  end_test_strict: [true, false]
+  obs_abs_diff: [true, false]
+  tcp_speed_regenerates: [true, false]
+  pane_random: true
+  fixed_phase: false
