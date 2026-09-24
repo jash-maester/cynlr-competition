@@ -1,7 +1,7 @@
 # Mirrors re/SPEC.md. Tags: confirmed / inferred / unknown (unknown => the simulator randomises within `range`).
 geometry:
-  pane_w: {value: 1506, tag: inferred, range: [1400, 1600]}
-  pane_h: {value: 1159, tag: inferred, range: [1050, 1250]}
+  pane_w: {value: 1520, tag: assumed, range: [1200, 1900]}
+  pane_h: {value: 1170, tag: assumed, range: [800, 1200]}
   blue_size: {value: 20, tag: confirmed}
   green_size_per_pct: {value: 0.56, tag: confirmed}      # Sg = 0.56 * Size%
   clamp_margin: {value: 28, tag: confirmed}          # blue command clamp box inset per side
@@ -9,7 +9,7 @@ geometry:
 protocol:
   port: {value: 6102, tag: confirmed}
   byte_order: {value: big, tag: confirmed}
-  obs_bytes_8_15: {value: abs_diff, tag: inferred, alternatives: [blue_pos]}
+  obs_bytes_8_15: {value: abs_diff, tag: assumed, alternatives: [blue_pos], client_autodetect: true}
   speed_type: {value: i32, tag: confirmed}
   read_mode: {value: crlf, tag: confirmed}
   read_timeout_ms: {value: 30, tag: confirmed}
@@ -23,19 +23,22 @@ scoring:
   speed_offset: {value: 100, tag: confirmed}
   speed_span: {value: 400, tag: confirmed}
   divisor: {value: 2.5, tag: confirmed}
-  strict: {value: true, tag: unknown}                # '>' (strict) vs '>='
+  strict: {value: true, tag: assumed, randomise: [true, false]}   # '>' (strict) vs '>='
   clock: {value: ui_tick, tag: confirmed}            # scored every UI tick, not per packet
 
 timing_ms:
-  ui_tick: {value: 6.0, tag: inferred, range: [5.0, 9.0], jitter_sigma_range: [0.0, 1.0]}
-  tx_period: {value: 7.0, tag: inferred, range: [5.0, 10.0]}
-  tx_snapshot_refresh: {value: 30.0, tag: inferred, range: [30.0, 40.0]}
+  ui_tick: {value: 6.0, tag: assumed, range: [5.0, 9.0], jitter_sigma: 0.3, jitter_sigma_range: [0.0, 1.0]}
+  tx_period: {value: 6.5, tag: assumed, range: [5.5, 9.0]}
+  tx_snapshot_refresh: {value: 36.0, tag: assumed, range: [30.0, 40.0]}
   tx_snapshot_lag: {value: 1, tag: confirmed}        # packet carries the previous snapshot
   rx_apply_floor: {value: 5.0, tag: confirmed, range: [5.0, 8.0]}
   rx_idle_timeout: {value: 30.0, tag: confirmed}
-  rx_idle_jump_to_origin: {value: true, tag: unknown}
-  stall_prob: {value: 0.0, tag: unknown, range: [0.0, 0.005]}
-  stall_ms: {value: [10, 60], tag: unknown}
+  rx_idle_jump_to_origin: {value: true, tag: assumed, randomise: [true, false]}
+  stall_prob: {value: 0.001, tag: assumed, range: [0.0, 0.005]}
+  stall_ms: {value: [10, 40], tag: assumed, range: [10, 60]}
+  junction_extra_ticks: {value: 1, tag: assumed, range: [1, 3]}
+  net_one_way: {value: 0.1, tag: assumed, range: [0.05, 1.0], vm_range: [1.0, 15.0]}
+  client_compute: {value: 0.3, tag: assumed, range: [0.2, 3.0]}
 
 path:   # re/traces/L2.md
   n_seeds: {value: 4, tag: confirmed}                 # first seed = previous end point ((0,0) for the very first path)
@@ -45,8 +48,9 @@ path:   # re/traces/L2.md
   spline_param: {value: centripetal, tag: confirmed}
   spline_n_ctrl: {value: 10, tag: inferred, range: [8, 12]}
   drop_first_point: {value: true, tag: confirmed}
-  end_test_strict: {value: true, tag: unknown}        # idx > last  vs  idx >= last
-  tcp_speed_regenerates_path: {value: false, tag: unknown}
+  end_test_strict: {value: true, tag: assumed, randomise: [true, false]}
+  tcp_speed_regenerates_path: {value: false, tag: assumed, randomise: [true, false]}
+  auto_default: {value: false, tag: assumed}          # False = Testing (random paths); evaluate both modes
   learning_mode_pingpong: {value: true, tag: confirmed}
   speed_range: {value: [100, 500], tag: confirmed}
   size_range: {value: [10, 100], tag: confirmed}

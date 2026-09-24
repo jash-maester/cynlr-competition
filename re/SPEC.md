@@ -127,3 +127,37 @@ Consequences (derived):
 6. Partial-frame behaviour and the 0x0D0A-in-payload desync.
 7. Path: confirm 3N−1 points per path, junction pause, and whether a TCP 'C' speed change regenerates the path (N) or only the tolerance.
 8. Default of `Auto?` at launch; the manual's "Testing Mode" button = Auto? (True = replay/Learning, False = random/Testing).
+
+## 8. Working assumptions until Windows validation (adopted 2026-09-24)
+
+No Windows machine is available yet, so every ❓/🟡 item gets a **nominal value** (used by the `nominal` profile) and a
+**randomisation range** (used in training; the `harsh`/`ood` profiles push to and beyond the edges). Rationale is from
+LabVIEW/Windows behaviour, not from measurements. `configs/spec.yaml` mirrors these numbers.
+
+| # | Item | Nominal | Range (train) | Rationale |
+|---|---|---|---|---|
+| 1 | UI tick period | 6.0 ms | 5.0 – 9.0 ms | Event-Structure timeout 5 ms + ~10 property-node writes on the UI thread (≈0.1 ms each). LabVIEW raises the Windows timer to 1 ms, so the floor is 5 ms, not 15.6 |
+| 1 | UI tick jitter | σ 0.3 ms | 0 – 1.0 ms | 1 ms Windows timer granularity; UI events pre-empt the timeout occasionally |
+| 1 | UI stalls | p = 0.1 %/tick, 10–40 ms | p 0 – 0.5 %, 10 – 60 ms | Windows desktop / LabVIEW front-panel redraw hiccups |
+| 2 | Packet period | 6.5 ms | 5.5 – 9.0 ms | TCP Write (≪1 ms) + Wait 1 ms (the "3 ms" branch requires bytes-written > length, which never happens) + 5 ms notifier poll |
+| 2 | Snapshot refresh | 36 ms | 30 – 40 ms | 30 000 µs threshold checked once per 6.5 ms iteration |
+| 2 | Green age in packet | previous snapshot → U[36, 72] ms | derived | packet carries the snapshot before the current one |
+| 2 | Bytes 8–15 | \|diff\| | client auto-detects: if the field equals our last command it is a position, else a diff | wiring evidence is strong; auto-detect costs nothing |
+| 3 | Comparison strictness | `>` (strict) | both | prim#113 is most plausibly "Greater?"; on the boundary the difference is one integer pixel, and the sim evaluates both |
+| 3 | Tolerance formula | as §3 | fixed | all constants ✅ |
+| 4 | Green Button Size | round-half-even(0.56·Size%) | fixed | Button Size is an I32 property |
+| 4 | Pane content size | 1520 × 1170 px | W 1200 – 1900, H 800 – 1200 | the saved seeds reach x = 1479 → W ≥ 1508 when `aaa` was saved; the test laptop may be 1920×1080 (smaller pane) or larger. The client estimates the bounds online from the extremes of observed green positions |
+| 5 | Idle 30 ms behaviour | jump to (0,0) **enabled** | on / off | pessimistic; harmless because the client streams a command every packet (~150 Hz) and never idles |
+| 6 | Partial frames / 0D0A payloads | never send them | n/a | one `send()` of exactly 13 bytes; the client dithers any coordinate whose big-endian bytes contain `0D 0A` (e.g. 3338) by ±1 px |
+| 7 | Points per path | 3N − 1 | fixed ✅ | |
+| 7 | Junction pause | 1 extra tick (fit ≈ 2 ms + 5 ms) | 1 – 3 ticks | least-squares fit of 3N ≤ 1500 points with 10 control points is a few ms |
+| 7 | TCP `C` speed changes N? | **no** (tolerance only) | both | wiring says the Speed slider reacts to a mouse event; the sim randomises so the policy is correct either way. Consequence: Speed is set on the GUI by the evaluator; the client must **infer N** from the observed path (samples between junctions) rather than assume it |
+| 7 | TCP `C` size changes Sg? | yes | fixed ✅ | Value-Change event registered |
+| 8 | `Auto?` at launch | False = **Testing** (random paths) | evaluate both modes | the manual's screenshot shows the button captioned "Testing Mode", which for a LabVIEW Boolean is the caption of its current state |
+| — | Network one-way latency (client on the same machine) | 0.1 ms | 0.05 – 1 ms; `vm` profile 1 – 15 ms | localhost vs. a VM/LAN hop |
+| — | Client compute + Python jitter | 0.3 ms | 0.2 – 3 ms | measured actor latency 0.014 ms; the rest is socket handling and GC |
+
+Design consequences adopted:
+- **The policy observes estimates, not settings:** N̂ (samples per segment, from junction spacing), Ŝg (from Size we set ourselves via `C`), pane bounds (from observed extremes), tick period T̂ and the packet→tick phase (from the timing of green changes in the packet stream), and the delay d̂. All are randomised in training.
+- **The client always streams** one `P` per received packet (≈150 Hz), independent of whether the green changed.
+- The **effective control delay** = green age in packet (36–72 ms) + client + network + RX apply floor (5 ms) ≈ **45–85 ms ≈ 8–14 UI ticks**. At N=100 that is 8–14 % of a segment; at Speed 500 with a ±0.8 px box it demands exact path reconstruction and phase alignment. Both regimes are in the eval grid.
