@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable, Sequence
 from numbers import Real
 from typing import Any
@@ -23,10 +24,10 @@ __all__ = ["ControllerBank", "diagnostics_features", "make_controllers", "residu
 
 
 def make_controllers(spec, B: int) -> list[Controller]:
-    """A list of B controllers, or a zero-arg factory called B times -> list of B controllers."""
+    """A list of B controllers, or a zero-arg factory (a class or a function) called B times -> B controllers."""
     if isinstance(spec, ControllerBank):
         ctrls = list(spec.controllers)
-    elif callable(spec) and not hasattr(spec, "command"):
+    elif inspect.isclass(spec) or (callable(spec) and not hasattr(spec, "command")):
         ctrls = [spec() for _ in range(B)]
     else:
         ctrls = list(spec)
@@ -104,7 +105,7 @@ class ControllerBank:
         out = np.zeros((self.B, 2), np.int64)
         for b, c in enumerate(self.controllers):
             x, y = c.command(int(t_send[b]))
-            out[b] = (int(round(float(x))), int(round(float(y))))
+            out[b] = (round(float(x)), round(float(y)))
             self.n_command += 1
         self._memo_t, self._memo_cmd = t_send.copy(), out
         return out.copy()
@@ -133,7 +134,7 @@ def residual_base_from_controllers(controllers, B: int | None = None) -> Callabl
         bank = controllers
     else:
         if B is None:
-            if callable(controllers) and not hasattr(controllers, "command"):
+            if inspect.isclass(controllers) or (callable(controllers) and not hasattr(controllers, "command")):
                 raise ValueError("residual_base_from_controllers: pass B for a factory")
             B = len(list(controllers))
         bank = ControllerBank(controllers, B)

@@ -1,50 +1,70 @@
-# NOTES — chase/envs (SIM-5 env layer: ChaseEnv, obs, reward alignment, collectors, policies)
+# NOTES — chase/envs (SIM-5 env layer: ChaseEnv, obs, reward alignment, collectors, policies; ENV-2 command clock + controllers)
 
 ## What is where
 - `backends/sim.py` `RecordingTwin(VecTwin)` wraps `_ui_tick/_rx_step/_tx_step/_pq_push/next_packet` to record one record
   per **scored UI tick** (env, active 'P' seq, path_id, ticks, flag, true centre dx/dy), the global tick at which every
-  'P' was applied and the snapshot tick of every packet; `chase/sim/*` untouched. `SimBackend` = reset / next_packet /
-  send_position / send_config / client_delay_us / drain (+ read-only ground truth).
-- `obs.py` `ObsBuilder` (56 features, `feature_names()`) · `chase_env.py` `ChaseEnv`, `EnvConfig` (`configs/env_default.yaml`)
-  · `reward.py` aligner/path stats/proxy · `collector.py` · `policies.py` · `scripts/eval_policy.py` (`--table` = table below).
+  'P' was applied and the snapshot tick of every packet; `chase/sim/*` untouched. `packets_until(t)` = `VecTwin.advance_to(t)`
+  + pop every queued packet with arrival ≤ t as `(mask, Packet)` batches in arrival order (later ones stay queued).
+  `SimBackend` = reset / next_packet / packets_until / send_position / send_config / client_delay_us / drain / pending_cmds.
+- `obs.py` `ObsBuilder` (56 features + extras, `feature_names()`) · `chase_env.py` `ChaseEnv`, `EnvConfig` (`configs/env_default.yaml`)
+  · `controllers.py` `ControllerBank`, `residual_base_from_controllers`, `diagnostics_features` · `reward.py` · `collector.py`
+  · `policies.py` · `scripts/eval_policy.py` (`--table`, `--command-clock [MS]`, `--controller NAME`).
 
-## Design as built (deviations from the task text in bold)
-- One step = one packet; exactly one 'P' per step at `t_send = t_arrival + client_delay_us()` (profile draw, no sleeps).
-  `truncated` = path_id changed since the previous step, `terminated` = False, never resets mid-stream. `reset(seed)`
-  rebuilds the twin (seed None → previous + 1, reproducible) and sends the client's 'C'.
-- Credit alignment uses **recorded per-tick truth** (no reconstruction): reward of command k = mean over ticks whose active
-  seq is k (a tick at exactly t_apply is scored before it: UI < RX tie rule); final once a later 'P' is applied, i.e.
-  **1–2 steps after sending** (client→apply < 1 ms; the 8–14 ticks are snapshot age: `info["d_true_ticks"]` = apply tick −
-  snapshot tick of the packet the command used, median 11). Zero-tick commands (superseded before a tick, or dropped)
-  inherit the next scored command's reward with `n_ticks = 0` as the never_active flag (0.16 % ideal, 0.8 % nominal).
-- Proxy reward: `-1[ex|ey] - lam·((|f8|-|Sg-20|)² + (|f9|-|Sg-20|)²)/(2T)²` — **the known top-left offset of a perfect
-  blue is removed** (otherwise the term is a constant ≈ 2 at size 100 / speed 500).
-- Distinct snapshots: a green change counts only if ≥ `min_isi_ms` (28) after the previous one (refresh ≥ 30 ms in every
-  profile); faster changes are per-packet noise (`obs_noise_sigma`) — without this harsh/ood saw a "snapshot" per packet
-  and v_ref collapsed. Junction rule: jump > 4·v_ref **or turn > 60° (cos < 0.5)** instead of a strict reversal (ideal
-  (100,50): 45/72 boundaries caught vs 36/72, ≈ 3–4 % false positives from spline hairpins either way). A new path leaving
-  in the old direction is invisible from snapshots; the classical tier's N̂/phase goes through `extra_features`.
-- Commands clipped to the spec pane box; CRLF dither is a wire concern (TcpBackend). `speed`/`size` may be lists →
-  sampled per env at reset. Bytes 8–15 auto-detected per env with the TcpBackend vote rule.
-- `AlignedCollector` (default `batched=True`) pushes one transition per env at a time in step order (ReplayBuffer needs a
-  leading dim = n_envs and per-stream n-step windows) → buffer holds `B × min_b(finalised_b)`; `batched=False` pushes
-  singles. `ProxyCollector` pushes every step. `done` is always 0.
+## Step semantics
+- Packet-driven (`command_clock_ms: null`, default): one step = one packet; one 'P' at `t_send = t_arrival + client_delay_us()`.
+- **Command clock** (`command_clock_ms = period`): one step = one slot `t_k = t_0 + k·period` (+ Gaussian `command_clock_jitter_ms`,
+  non-accumulating, kept causal: `t_k > max(t_{k-1}, t_send_{k-1})`), `t_0` = arrival of the first packet after connect.
+  `step(a)` sends exactly one 'P' at `t_k + client_compute`, then `packets_until(t_{k+1})` ingests every packet that arrived
+  at or before the next slot in arrival order (0, 1 or 2 per env at 6.5 ms TX / 5.5 ms slots; `info["n_pkt_step"]`); the obs
+  reflects the newest packet and ages are relative to the slot (`ObsBuilder.set_now`). Steps are still lock-step over B envs.
+- `truncated` = path_id changed, `terminated` = False, no mid-stream resets; `reset(seed)` rebuilds the twin and sends the 'C'.
+- **Controller mode** (`action_mode="controller"`, `controllers=` a list of B `chase.classical.base.Controller`, a class or a
+  zero-arg factory): `ControllerBank.reset(ControllerConfig(speed, size, **controller_kw))` at reset, `observe(t_arr, gx, gy,
+  |dx|, |dy|, ex, ey)` on every ingested packet (bytes 8–15 converted to `abs_diff` semantics by the obs builder's vote),
+  `command(t_send)` once per send instant (memoised, so `base_scale()` may be re-queried); the step action is ignored.
+  `residual_base_from_controllers(ctrls | bank | factory, B)` → `base_fn` for `action_mode="residual"` whose `.bank` the env
+  adopts (same object, so it keeps feeding `observe`): residual SAC around any controller with scale 2T. `diag_keys` appends
+  `controller.diagnostics()[key]` (missing / non-numeric / NaN → 0) after the user's `extra_features`; `feature_names()` = `diag_<key>`.
+- Credit alignment: reward of command k = mean over ticks whose active seq is k (UI < RX tie rule), final once a later 'P' is
+  applied; zero-tick commands inherit the next scored command's reward with `n_ticks = 0`. Proxy reward removes the known
+  top-left offset of a perfect blue. Distinct snapshots need ≥ `min_isi_ms` (28); junction = jump > 4·v_ref or turn > 60°.
 - Oracle: `oracle_base(state)` = `twin.oracle_target` at the first tick strictly after `max(t_rx_free, t_send + net_median)`;
-  exact via `action_mode="residual", base_fn=oracle_base` (a = 0), which `eval_policy.py --policy oracle` sets up.
+  exact via `action_mode="residual", base_fn=oracle_base` (a = 0) — `eval_policy.py --policy oracle`.
 
-## Eval (`scripts/eval_policy.py --table --paths 32 --n-envs 8`, seed 100000, per-path Error % = the app's metric)
+## Command-clock measurements: oracle at (500, 10), 32 paths / 8 envs, seed 100000 (`pending` = app RX queue backlog per env,
+## ground truth `info["pending_cmds"]`, mean over the second half of the run / max over the run)
+| profile | clock | mean % | p95 % | pass | pending mean / max |
+|---|---|---|---|---|---|
+| ideal | packet (6.5 ms) | 13.69 | 18.22 | 0 % | 0 / 0 |
+| ideal | 5.0 ms | 1.07 | 6.04 | 72 % | 0 / 0 |
+| ideal | **5.5 ms** | **1.07** | 6.04 | 72 % | 0 / 0 |
+| ideal | 6.0 ms | 7.95 | 12.95 | 0 % | 0 / 0 |
+| nominal | packet | 15.72 | 22.19 | 0 % | 0.01 / 3 |
+| nominal | 5.0 ms | 72.76 | 99.21 | 3 % | **2.30 / 4** |
+| nominal | 5.2 / 5.3 ms | 5.50 / 4.39 | 13.6 / 13.2 | 6 / 9 % | 0.05 / 0.02 |
+| nominal | **5.5 ms** | **4.88** | 12.15 | 0 % | 0.03 / 3 |
+| nominal | 5.8 / 6.0 ms | 7.18 / 9.65 | 14.2 / 15.8 | 0 % | 0.02 / 0.01 |
+- Ideal 5.5 ms: the remaining 1.07 % is entirely **app-side clamp**: every env's first path starts at the pane corner (green held
+  at (28, 28) for ~90 ticks) and some paths run through the 14-px band next to the left/top edge, where the on-target blue
+  top-left (green + Sg − Sb = green − 14) is below the clamp margin and no policy can reach it (dx, dy = −7 constant in the
+  tick log); outside those bands the residual is 0.03 % (one unknowable first tick per path, 1/1498). Median later path = 0.00 %.
+- 5.0 ms is *at* the 5 ms RX apply floor: in nominal the backlog random-walks to 2–4 pending commands and every command is applied
+  2–4 slots late (73 %); 4.0 ms grows it without bound (test). ≥ 6 ms skips one tick in 12 (8 %). **Default pick: 5.5 ms** (one
+  command per nominal tick, queue empty, `SAFE_COMMAND_CLOCK_MS` in `eval_policy.py`); 5.3 ms is marginally better in nominal
+  (4.4 %) but sits 0.3 ms from the floor. The nominal residual (≈ 5 %) is tick jitter σ 0.3 ms + net log-σ 0.3 + 0.1 % stalls
+  moving ticks across the fixed slot phase — a phase-locked / adaptive clock is a classical-tier item.
+- Throughput (B = 8, oracle): 17k steps/s ideal / 10k nominal on the clock vs 16k / 11k packet-driven (a 5.5 ms slot ≈ 0.85 packets).
+
+## Eval on the 5.5 ms clock (`eval_policy.py --table --command-clock`, 32 paths / 8 envs; packet-driven table in git history)
 | profile | speed | size | echo mean | echo p95 | echo pass | oracle mean | oracle p95 | oracle pass |
 |---|---|---|---|---|---|---|---|---|
-| ideal | 100 | 10 | 59.61 | 89.19 | 0 % | 0.00 | 0.00 | 100 % |
-| ideal | 200 | 50 | 33.12 | 61.95 | 6 % | 0.00 | 0.00 | 100 % |
-| ideal | 500 | 10 | 99.61 | 100.00 | 0 % | 13.69 | 18.22 | 0 % |
-| nominal | 100 | 10 | 69.18 | 91.21 | 0 % | 0.00 | 0.00 | 100 % |
-| nominal | 200 | 50 | 42.40 | 71.43 | 0 % | 0.00 | 0.00 | 100 % |
-| nominal | 500 | 10 | 99.92 | 100.00 | 0 % | 15.72 | 22.19 | 0 % |
-- Oracle = 0.00 % on the wide boxes in ideal **and** nominal (random delay handled by reading `t_rx_free`): the timing /
-  credit chain is validated. At (500, 10) the box is ±0.8 px on a ~1 px/tick target and one 'P' per 6.5 ms packet cannot
-  move the blue for every 5.5 ms tick (≈ 15 % of ticks are a command's second tick) → **oracle floor ≈ 14–16 %** with one
-  command per packet; < 1 % there needs > 1 command per packet (RX floor ≤ 190 cmd/s) — a policy design item.
-- Harsh: `rx_apply_floor` (5–8 ms) can exceed `tx_period` → commands back up (SPEC §4; ≈ 86 pending/env after 2000 steps): the `gate` action's job.
-## Throughput (Apple M2, B = 32, echo, env steps/s): ideal 60k · nominal 37k · harsh 26k
-Bare twin at B = 32 nominal: 88k (SIM-5's 1e5 is unmet at B = 32 even by the twin). Step profile: twin 50 %, obs 25 %, aligner 12 %.
+| ideal | 100 | 10 | 62.02 | 90.39 | 0 % | 0.00 | 0.00 | 100 % |
+| ideal | 200 | 50 | 36.59 | 67.60 | 6 % | 0.00 | 0.00 | 100 % |
+| ideal | 500 | 10 | 99.65 | 100.00 | 0 % | 1.07 | 6.04 | 72 % |
+| nominal | 100 | 10 | 70.86 | 92.37 | 0 % | 0.00 | 0.00 | 100 % |
+| nominal | 200 | 50 | 45.35 | 74.02 | 0 % | 0.00 | 0.00 | 100 % |
+| nominal | 500 | 10 | 99.92 | 100.00 | 0 % | 4.88 | 12.15 | 0 % |
+- Packet-driven (git history): oracle 0.00 % on the wide cells, 13.69 / 15.72 % at (500, 10) — the one-'P'-per-6.5-ms floor
+  the command clock removes. `--controller echo` reproduces the echo column bit-for-bit (test).
+- Harsh: `rx_apply_floor` 5–8 ms can exceed the TX period → the queue backs up (≈ 86 pending after 2000 packet steps): the
+  `gate` action's / a slower command clock's job. Throughput packet-driven (M2, B = 32, echo): ideal 60k · nominal 37k · harsh 26k.

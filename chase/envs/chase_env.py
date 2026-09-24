@@ -149,13 +149,19 @@ class ChaseEnv:
         self.base_fn = base_fn
         self.act_dim = 3 if cfg.action_mode == "gate" else 2
         # command clock
-        self.clock_us: int | None = None if cfg.command_clock_ms is None else int(round(float(cfg.command_clock_ms) * MS))
+        self.clock_us: int | None = None if cfg.command_clock_ms is None else round(float(cfg.command_clock_ms) * MS)
         self.clock_jitter_us = float(cfg.command_clock_jitter_ms) * MS
         # controllers (controller mode, or adopted from a residual base built from controllers)
         if controllers is None and base_fn is not None and hasattr(base_fn, "bank"):
             controllers = base_fn.bank
         self.bank: ControllerBank | None = None
-        if controllers is not None:
+        if isinstance(controllers, ControllerBank):  # adopt it as is (a residual base_fn keeps calling it)
+            if controllers.B != self.B:
+                raise ValueError(f"controller bank has {controllers.B} controllers, the env has {self.B} envs")
+            self.bank = controllers
+            if cfg.controller_kw:
+                self.bank.config_kw = dict(cfg.controller_kw)
+        elif controllers is not None:
             self.bank = ControllerBank(controllers, self.B, config_kw=cfg.controller_kw)
         elif cfg.action_mode == "controller":
             raise ValueError("action_mode='controller' needs controllers= (a list of B controllers or a factory)")

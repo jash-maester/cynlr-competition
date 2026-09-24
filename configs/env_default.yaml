@@ -16,7 +16,7 @@ env:
   K: 8                      # distinct green snapshots in the observation
   M: 6                      # recent commands in the observation
   lam: 0.1                  # shaping weight lambda in -1[flag] - lam * ((dx/2T)^2 + (dy/2T)^2)
-  action_mode: pure         # pure | residual | gate
+  action_mode: pure         # pure | residual | gate | controller (needs controllers= at construction)
   reward_mode: aligned      # aligned | proxy  (which collector to use)
   window: 16                # running-median / mean window (snapshot distances, intervals)
   flag_window: 10           # packets in the flagged-fraction feature
