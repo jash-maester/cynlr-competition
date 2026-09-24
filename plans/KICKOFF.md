@@ -13,7 +13,7 @@ the plan docs it references, and continue from the **Status** table at the botto
 | Tests before merge | Each agent task ends with `pytest` green for its area and a short `NOTES.md` explaining any deviation from the plan |
 | Never share the binary | `Chasing_the_Dot_pkg*`, `re/extracted/`, `*.exe`, `*.vi` are gitignored. Nothing extracted is ever pasted into reports |
 | Real-time hygiene | Live client: `TCP_NODELAY`, single `send()` per 13-byte frame, event-driven `recv`, act on newest packet, one `P` per new green, reconnect on desync |
-| Metric | **Error % = flagged packets / packets per path** (matches the app's L4 scoring). Report pass rate (< 1 %), mean, p95. Never report the return |
+| Metric | **Error % = flagged UI ticks / ticks since path start** (app scores once per 5 ms green tick, resets per path — re/SPEC.md §3). The packet flags are samples of that signal. Report pass rate (< 1 %), mean, p95. Never report the return |
 | Determinism | Every sim run is reproducible from `(config hash, seed)`. Eval seeds ≥ 100000 are never used in training |
 | Check-ins | Each workflow ends with a check-in with Jash: what was built, what changed vs. the plan, what's next. No phase starts without the previous gate passed |
 
@@ -54,7 +54,7 @@ Parallel agents, then integration.
 |---|---|---|
 | SIM-1 Protocol | `chase/protocol.py` + tests | Encodes/decodes all three frames; rejects bad CRLF; property-based round-trip test |
 | SIM-2 Path generator | `chase/sim/path.py` | Matches SPEC; renders aaa/bbb; unit test on spline properties (endpoint interpolation, N samples) |
-| SIM-3 Bounds + scoring | `chase/sim/bounds.py` | Exact SPEC test incl. Position convention; Error % computed on the L4 clock |
+| SIM-3 Bounds + scoring | `chase/sim/bounds.py` | Exact SPEC §3 test (Pb* = Pg + Sg − 20, ±2T); Error % on the UI-tick clock, reset per path |
 | SIM-4 Timing model | `chase/sim/timing.py` | Event-time L2/L3/L4 clocks; profiles `ideal/nominal/vm/harsh/ood` in `configs/sim_profiles.yaml`; delay distribution test |
 | SIM-5 VecTwin + Env | `chase/sim/core.py`, `chase/envs/*` | `ChaseEnv(backend="sim")` Gymnasium-compatible, batched; > 1e5 steps/s at B=32; deterministic under seed |
 | SIM-6 Stub server + TCP backend | `chase/sim/server.py`, `chase/envs/backends/tcp.py` | Real client ↔ stub round-trip test; partial-frame test (server stalls like the app); reconnect test |
