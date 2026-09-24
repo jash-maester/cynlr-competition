@@ -15,7 +15,21 @@ import xml.etree.ElementTree as ET
 
 # primIndex -> name.  Filled from labelled/unambiguous nodes while tracing (see re/traces/*.md).
 PRIMS = {
-    483: 'Lossy Enqueue Element?',
+    # Evidence: labelled instances (Add/Multiply/Random/Not), terminal type labels, or semantics
+    # in re/traces/L3.md, L4.md.  '?' = inferred, not label-confirmed.
+    3: 'Equal To 0??', 6: 'Empty String/Path??', 13: 'Not A Refnum??', 14: 'Number To Decimal String?',
+    18: 'Number To Fractional String?', 26: 'String Length?', 29: 'Not', 34: 'Increment?',
+    37: 'Absolute Value??', 55: 'To I16?', 69: 'Boolean To (0,1)?', 94: 'And?', 95: 'Nand??',
+    103: 'Add', 104: 'Subtract (p2 - p1)?', 105: 'Multiply', 106: 'Divide (p2 / p1)?',
+    110: 'Greater? or >=??', 112: 'Not Equal??', 113: 'Greater? or >=??',
+    118: 'In Range and Coerce (p2=lo,p3=x,p4=hi -> p0=in range?,p1=coerced)',
+    119: 'String Subset (p3=str,p2=offset,p1=len -> p0)', 132: 'Get Date/Time In Seconds',
+    135: 'Random Number (0-1)', 136: 'Select (p3=t,p2=s,p1=f -> p0)', 140: 'Get Date/Time String',
+    160: 'Type Cast (p0=x,p1=type -> p2)', 165: 'Wait (ms)', 212: 'Or Array Elements?',
+    313: 'TCP Wait On Listener', 314: 'TCP Close Connection', 315: 'TCP Write', 317: 'TCP Read',
+    318: 'TCP Create Listener', 470: 'Obtain Notifier', 471: 'Release Notifier',
+    473: 'Send Notification', 474: 'Wait On Notification', 479: 'Obtain Queue',
+    481: 'Flush Queue', 483: 'Lossy Enqueue Element?',
 }
 
 STRUCTS = {'whileLoop', 'forLoop', 'select', 'sequence', 'eventStruct', 'timedLoop'}

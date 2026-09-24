@@ -159,14 +159,9 @@ class Model:
             elif c in FEEDBACK_DIR:
                 self.dir[u] = FEEDBACK_DIR[c]
             elif c == "nmxDCO":
-                # Bundle/Unbundle (By Name), Event Data Node.  The aggregate (cluster) dco may own two
-                # terminals (input cluster / output cluster): the output carries term flag 0x8000.
-                agg = owner.find("dcoAgg") if owner is not None else None
-                n_terms = len(dco.find("termList")) if dco.find("termList") is not None else 1
-                if agg is not None and agg.get("uid") == dco.get("uid") and n_terms == 2:
-                    self.dir[u] = 1 if int(t.findtext("objFlags") or 0) & 0x8000 else 0
-                else:
-                    self.dir[u] = 1 if int(dco.findtext("objFlags") or 0) & 1 else 0
+                # Bundle/Unbundle (By Name), Event Data Node: here the TERM flag 0x8000 marks an input
+                # (verified: constants feed the 0x8000 terminals of Bundle By Name; Unbundle elements lack it)
+                self.dir[u] = 0 if int(t.findtext("objFlags") or 0) & 0x8000 else 1
             elif dco is not None:
                 fl = int(dco.findtext("objFlags") or 0)
                 self.dir[u] = 1 if fl & 1 else 0
@@ -307,6 +302,14 @@ class Model:
         if c == "eventDataNode":
             i = dco.findtext("i") or "0"
             return f"data{i}"
+        if c in ("nMux", "mux", "demux") and dco is not None and dco.get("class") in ("nmxDCO", "mxDCO"):
+            # Bundle/Unbundle (By Name): element terminals carry the cluster field index `i`
+            i = dco.findtext("i")
+            agg = node.find("dcoAgg")
+            if agg is not None and agg.get("uid") == dco.get("uid"):
+                return "cluster_in" if self.dir.get(tu) == 0 else "cluster_out"
+            if i is not None:
+                return f"f{i}"
         # generic: order by termBounds
         terms = [x for x in node.find("termList")] if node.find("termList") is not None else []
         ins, outs = [], []
@@ -460,6 +463,7 @@ def main():
     ap.add_argument("--tree", action="store_true")
     ap.add_argument("--frame")
     ap.add_argument("--node")
+    ap.add_argument("--shallow", help="netlist of a frame's direct nodes only (structures shown as a line)")
     ap.add_argument("--consts", action="store_true")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--prims", action="store_true")
@@ -471,6 +475,23 @@ def main():
         print("\n".join(m.frame_netlist(a.frame)))
     if a.node:
         print("\n".join(m.node_lines(m.byuid[a.node])))
+    if a.shallow:
+        frame = m.byuid[a.shallow]
+        for e in frame.iter():
+            if e.get("class") == "sRN" and m.frame_of(e) is frame:
+                for t in e.find("termList"):
+                    w = m.wire_desc(t.get("uid"))
+                    if w:
+                        print(f"{m.term_name(t.get('uid'))} {w}")
+        for e in frame.find("zPlaneList"):
+            if e.get("class") in STRUCTS:
+                print(f"[{e.get('class')} {e.get('uid')}] (not expanded)")
+                for tu in m.node_terms(e):
+                    w = m.wire_desc(tu)
+                    if w:
+                        print(f"    {m.term_name(tu)} {w}")
+            elif e.get("class") in NODES:
+                print("\n".join(m.node_lines(e)))
     if a.consts:
         for e in m.root.iter():
             if e.get("class") == "bDConstDCO":

@@ -1,0 +1,47 @@
+# Mirrors re/SPEC.md. Tags: confirmed / inferred / unknown (unknown => the simulator randomises within `range`).
+geometry:
+  pane_w: {value: 1506, tag: inferred, range: [1400, 1600]}
+  pane_h: {value: 1159, tag: inferred, range: [1050, 1250]}
+  blue_size: {value: 24, tag: confirmed}
+  green_size_default: {value: 36, tag: confirmed}
+  clamp_margin: {value: 28, tag: confirmed}          # blue command clamp box inset per side
+
+protocol:
+  port: {value: 6102, tag: confirmed}
+  byte_order: {value: big, tag: confirmed}
+  obs_bytes_8_15: {value: abs_diff, tag: inferred, alternatives: [blue_pos]}
+  speed_type: {value: i32, tag: confirmed}
+  read_mode: {value: crlf, tag: confirmed}
+  read_timeout_ms: {value: 30, tag: confirmed}
+  header_bytes: {value: 3, tag: confirmed}
+  payload_bytes: {P: 10, C: 14, tag: confirmed}
+
+scoring:
+  # inside per axis iff |(Pg - Pb) + (Sg - Sb)| < 2*T ; T = (0.1*size + 56*(1 - (speed-100)/400)) / 2.5
+  size_coeff: {value: 0.1, tag: confirmed}
+  speed_coeff: {value: 56, tag: confirmed}
+  speed_offset: {value: 100, tag: confirmed}
+  speed_span: {value: 400, tag: confirmed}
+  divisor: {value: 2.5, tag: confirmed}
+  strict: {value: true, tag: unknown}                # '>' (strict) vs '>='
+  clock: {value: ui_tick, tag: confirmed}            # scored every UI tick, not per packet
+
+timing_ms:
+  ui_tick: {value: 6.0, tag: inferred, range: [5.0, 9.0], jitter_sigma_range: [0.0, 1.0]}
+  tx_period: {value: 7.0, tag: inferred, range: [5.0, 10.0]}
+  tx_snapshot_refresh: {value: 30.0, tag: inferred, range: [30.0, 40.0]}
+  tx_snapshot_lag: {value: 1, tag: confirmed}        # packet carries the previous snapshot
+  rx_apply_floor: {value: 5.0, tag: confirmed, range: [5.0, 8.0]}
+  rx_idle_timeout: {value: 30.0, tag: confirmed}
+  rx_idle_jump_to_origin: {value: true, tag: unknown}
+  stall_prob: {value: 0.0, tag: unknown, range: [0.0, 0.005]}
+  stall_ms: {value: [10, 60], tag: unknown}
+
+path:   # pending re/traces/L2.md
+  n_seeds: {value: 4, tag: inferred}
+  spline_degree: {value: 3, tag: confirmed}
+  samples_per_path_is_speed: {value: true, tag: inferred}
+  speed_range: {value: [100, 500], tag: confirmed}
+  size_range: {value: [10, 100], tag: confirmed}
+  speed_default: {value: 200, tag: confirmed}
+  size_default: {value: 50.2556, tag: confirmed}
