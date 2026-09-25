@@ -1,0 +1,99 @@
+# Residual SAC on the deployable junction particle filter `jpf` (chase/classical/junction_pf.py), with the active
+# sensing study's observation additions (reports/active_sensing.md §3), n-step 3 on credit-aligned rewards, no
+# off-centre shaping inside jpf's junction window, and a cell / profile mixture with the in-flight guard on (the
+# wf4b lesson: nominal-only, unguarded SAC is worse than its base in harsh).  chase/rl/NOTES_residual_jpf.md.
+# Control run (same randomisation / features / guard, lead base):  --base lead --tag residual_jpf_ctrl_lead
+# Loaded on top of sac_default.yaml by scripts/train_sac.py; --set section.key=value overrides any key.
+env:
+  profile: nominal            # the env's own profile: the base is tuned for it, and training uses it alone
+  curriculum: null            # for the first profile_mix_start_frac of the steps
+  profile_mix: {nominal: 0.6, harsh: 0.3, vm: 0.1}   # per env at every reset (ResetRandomiser, residual.py)
+  profile_mix_start_frac: 0.15
+  cells: [[200, 50], [100, 10], [300, 25]]           # (speed, size) per env at every reset
+  cell_weights: [0.4, 0.3, 0.3]
+  speed: 200                  # unused while cells is set (kept for tools that read it)
+  size: 50
+  command_clock_ms: 5.5
+  command_clock_jitter_ms: 0.0
+  action_mode: residual
+  base: jpf
+  base_kw: {}
+  base_tuned: true            # lead's nominal knobs inside jpf, in every env (a client does not know its profile)
+  sync_base: true
+  reward_mode: aligned        # credit-aligned per command; n-step composes per env stream (NOTES_residual_jpf.md)
+  lam: 0.1
+  shaping_in_window: false    # lam term = 0 while the base reports jpf_in_window (the -1[flag] term stays)
+  n_envs: 16                  # 3 runs in parallel on the MacBook: ~200 steps/s each with updates (NOTES_residual_jpf.md)
+  reset_every_steps: 160000   # resample cells / profiles every 10k slots per env (55 s: 11-33 paths, jpf clock re-anchors)
+  features:
+    flag_history: 16
+    transitions: true
+    age_clip: 20.0
+    base_diag: [d_hat_ms, d_sigma_ms, horizon_ms, sigma_x, sigma_y, v_hat_x, v_hat_y, junction_age_ms, inflight, d_consistent]
+    base_lead: true
+    flag_blue: 8              # last 8 (ex, ey, scored blue - base target) / 2T  (study §3 (c))
+    flag_blue_clip: 5.0
+    jpf_diag: true            # jpf_* block (12): in_window, ticks to end, p0 - green, target - p0, P(in), sd, ...
+    command_first: true       # diagnostics describe the command about to be sent
+  delay_features:
+    enabled: true
+    tick_ms: null
+    cmd_ages: false
+    clip_ticks: 50.0
+    prior_ms: 3.0
+    prior_sigma_ms: 2.0
+  env_kw:
+    inflight_guard: true      # AckGuard (default with the command clock; explicit here)
+
+residual:
+  scale_mult: 0.5
+  l2_penalty: 0.005
+  warm_noise: 0.3
+  init_std: 0.1
+
+sac:
+  hidden: [256, 256]
+  activation: relu
+  critic_layer_norm: true
+  actor_layer_norm: false
+  actor_last_layer_zero_init: true
+  lr_actor: 0.0001
+  lr_critic: 0.0003
+  lr_alpha: 0.0003
+  tau: 0.005
+  init_alpha: 0.05
+  target_entropy: -4.0
+  auto_alpha: true
+  max_grad_norm: 10.0
+
+train:
+  total_steps: 1000000        # 2 h budget at ~200 steps/s (3 parallel runs, jpf base): ~5.8 ks incl. evals
+  n_envs: 16
+  warmup_steps: 50000
+  warm_mode: base
+  utd: 0.5
+  batch_size: 256
+  buffer_size: 1000000
+  gamma: 0.9
+  n_step: 3                   # aligned rewards: per-env step-ordered pushes, windows dropped at every reset
+  obs_norm: true
+  obs_norm_clip: 10.0
+  eval_every: 100000          # 32 mixed-cell/profile paths, ~25 s each
+  eval_envs: 8
+  eval_paths: 32
+  final_eval_paths: 96
+  eval_seed: 100000
+  eval_max_steps: 20000
+  checkpoint_every: 100000
+  log_every: 2000
+  tensorboard: true
+  seed: 0
+  device: cpu
+  threads: 2
+  wall_budget_s: 6300         # hard stop of the training loop (then final evals): the run ends < 7200 s
+
+run:
+  run_id: null
+  tag: residual_jpf
+  run_dir: runs
+  registry: runs/registry.csv

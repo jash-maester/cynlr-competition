@@ -48,6 +48,9 @@ Reward
     credit-aligned rewards arrive in ``info["aligned"]`` as ``(env, step_id, reward, n_ticks)`` tuples,
     ``n_ticks == 0`` meaning "never active" (see ``reward.RewardAligner``).  ``info["step_id"]`` holds the
     id of the command sent in this step, per env.
+    ``shaping_in_window: false`` (default true = unchanged) zeroes the ``lam`` off-centre term (aligned: for the
+    ticks scored until the next slot; proxy: this step's reward) in envs whose base controller reports
+    ``window_diag_key`` (``jpf_in_window``) > 0.5 when this step's command is chosen; ``-1[flag]`` stays.
 """
 from __future__ import annotations
 
@@ -104,6 +107,8 @@ class EnvConfig:
                                                # has one (as run_live / eval_grid), else the AckGuard's acks;
                                                # auto: the bank controller's own count in every mode; ack: acks
     guard_obs: bool = False                    # append the guard state (2 features) to the observation
+    shaping_in_window: bool = True             # False: no lam term while the base reports window_diag_key > 0.5
+    window_diag_key: str = "jpf_in_window"     # the base controller's diagnostics key for "in the junction window"
     diag_keys: list = field(default_factory=list)  # controller.diagnostics() keys appended to the obs
     controller_kw: dict = field(default_factory=dict)  # extra ControllerConfig fields (pane guesses ...)
     spec_path: str = "configs/spec.yaml"
@@ -412,6 +417,14 @@ class ChaseEnv:
         return self.obs_builder.build(self.state)
 
     # ------------------------------------------------------------------------------------------ action
+    def _lam_scale(self) -> np.ndarray:
+        """Per-env multiplier of ``lam`` for this step (1, or 0 in the base's junction window when
+        ``shaping_in_window`` is off).  Read after ``command_from_action``: the window state of this command."""
+        if self.cfg.shaping_in_window or self.bank is None:
+            return np.ones(self.B)
+        w = self.bank.diagnostics([self.cfg.window_diag_key])[:, 0] > 0.5
+        return np.where(w, 0.0, 1.0)
+
     def base_scale(self) -> tuple[np.ndarray, np.ndarray]:
         """(base (B, 2) float64, scale (B,) float64) for the current state (pure function of the state)."""
         st = self.state
@@ -504,6 +517,8 @@ class ChaseEnv:
                 seq = self.backend.send_position(cmd[:, 0], cmd[:, 1], t_send, mask=send)
                 self.obs_builder.on_command(t_send, cmd, mask=send)
         withheld = ~send
+        lam_scale = self._lam_scale()
+        self.aligner.lam_scale = lam_scale
         ids = self.step_id.copy()
         # a withheld step is credited to the command that stays active (the last one sent)
         self.aligner.register(np.where(send, seq, self.last_seq), ids, self.snap_tick, withheld)
@@ -519,7 +534,7 @@ class ChaseEnv:
         path_done = self.path_stats.update(ticks)
         st = self.state
         assert st is not None
-        r = proxy_reward(st.ex, st.ey, st.diff, st.sg, self.sb, st.two_t, self.cfg.lam)
+        r = proxy_reward(st.ex, st.ey, st.diff, st.sg, self.sb, st.two_t, self.cfg.lam * lam_scale)
         twin = self.backend.twin
         assert twin is not None
         trunc = twin.path_id != self.prev_path_id

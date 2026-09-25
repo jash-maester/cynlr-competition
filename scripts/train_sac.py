@@ -105,6 +105,8 @@ def resolve_config(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _cell(cfg: dict[str, Any]) -> str:
+    if cfg["env"].get("cells"):
+        return "mix"
     sp, sz = cfg["env"]["speed"], cfg["env"]["size"]
     f = lambda v: "x".join(str(x) for x in v) if isinstance(v, list) else str(v)
     return f"{f(sp)},{f(sz)}"
@@ -112,7 +114,7 @@ def _cell(cfg: dict[str, Any]) -> str:
 
 def make_run_id(cfg: dict[str, Any], h: str) -> str:
     e, t = cfg["env"], cfg["train"]
-    prof = "curr" if e.get("curriculum") else e["profile"]
+    prof = "pmix" if e.get("profile_mix") else "curr" if e.get("curriculum") else e["profile"]
     cell = _cell(cfg).replace(",", "z")
     return f"{cfg['run'].get('tag', 'sac')}_{prof}_s{cell}_seed{t['seed']}_{h[:6]}"
 

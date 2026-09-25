@@ -36,11 +36,13 @@ from chase.envs.collector import AlignedCollector, ProxyCollector
 from chase.envs.controllers import residual_base_from_controllers
 from chase.rl.aux_head import AuxConfig, AuxTrainer
 from chase.rl.delay_aware import build_features
+from chase.rl.features import install_diag_cache
 from chase.rl.sac import SAC, SACConfig
 from chase.rl.trainer import TrainConfig, Trainer
 
 __all__ = [
-    "REGISTRY_FIELDS", "ChaseTrainConfig", "ChaseTrainer", "EnvSpec", "PenalisedBuffer", "ResidualConfig",
+    "REGISTRY_FIELDS", "ChaseTrainConfig", "ChaseTrainer", "EnvSpec", "PenalisedBuffer", "ResetRandomiser",
+    "ResidualConfig",
     "append_registry", "build_env", "config_hash", "critic_update", "evaluate_error", "git_commit",
     "sync_base_commands",
 ]
@@ -69,6 +71,11 @@ class EnvSpec:
     features: dict[str, Any] | None = None            # chase.rl.features.FeatureConfig (None = defaults)
     delay_features: dict[str, Any] | bool | None = None  # chase.rl.delay_aware.DelayFeatureConfig (None = off)
     env_kw: dict[str, Any] = field(default_factory=dict)  # any other EnvConfig field (K, M, window, ...)
+    shaping_in_window: bool = True                    # False: no lam term while the base reports jpf_in_window
+    cells: list[list[float]] | None = None            # [[speed, size], ...] sampled per env at every reset
+    cell_weights: list[float] | None = None           # sampling weights of ``cells`` (None = uniform)
+    profile_mix: dict[str, float] | None = None       # {profile: weight} sampled per env at every reset
+    profile_mix_start_frac: float = 0.0               # training: ``profile`` only before this fraction of the steps
 
     @classmethod
     def from_dict(cls, d: dict[str, Any] | None) -> EnvSpec:
@@ -120,6 +127,92 @@ class ChaseTrainConfig(TrainConfig):
 
 
 # ================================================================================================ env
+def _systematic(rng: np.random.Generator, weights, n: int) -> np.ndarray:
+    """``n`` category indices with expected counts ``n * w`` (systematic sampling, then shuffled)."""
+    w = np.asarray(weights, np.float64)
+    w = w / w.sum()
+    pos = (rng.random() + np.arange(n)) / n
+    idx = np.minimum(np.searchsorted(np.cumsum(w), pos, side="right"), w.size - 1)
+    return rng.permutation(idx)
+
+
+class ResetRandomiser:
+    """Per-env (speed, size) cell and timing profile, resampled at every ``env.reset`` (instance hooks only).
+
+    * cells: ``env.cfg.speed`` / ``size`` are set to per-env arrays before the reset (``ChaseEnv._choose`` uses a
+      length-B array as is), so (speed, size) pairs stay pairs (a speed list and a size list are sampled
+      independently by the env).
+    * profiles: ``SimBackend.reset`` builds the twin with the env's profile; the envs drawn for another profile
+      are then re-reset in place with ``twin.profile`` swapped (``VecTwin.reset(mask)`` resamples timing params,
+      pane and clock phases from ``self.profile``; nothing else reads it), deterministically from the twin's rng.
+    * sampling is systematic (expected counts = B * weight) and seeded from the env's reset seed, so an eval env
+      reset with the same seed gets the same cells and profiles every time.
+    ``step`` (the trainer's step, set by :class:`ChaseTrainer`) below ``mix_start`` keeps every env on the env's
+    own profile (training curriculum); ``mix_start = 0`` (eval envs) always mixes.
+    """
+
+    def __init__(self, env: ChaseEnv, spec: EnvSpec, mix_start: int = 0) -> None:
+        from chase.sim.timing import load_profiles
+
+        self.env = env
+        self.cells = [tuple(c) for c in spec.cells] if spec.cells else None
+        self.cell_w = spec.cell_weights or ([1.0] * len(self.cells) if self.cells else None)
+        if self.cells and len(self.cell_w) != len(self.cells):
+            raise ValueError(f"cell_weights has {len(self.cell_w)} entries for {len(self.cells)} cells")
+        self.mix = dict(spec.profile_mix) if spec.profile_mix else None
+        self.mix_start = int(mix_start)
+        self.step = 0
+        self.profiles = load_profiles(env.cfg.profiles_path) if self.mix else {}
+        self.env_profile = str(env.cfg.profile)
+        self.profile_of = np.array([self.env_profile] * env.B, dtype=object)
+        self._orig_reset = env.reset
+        self._orig_backend_reset = env.backend.reset
+        env.reset = self.reset  # type: ignore[method-assign]
+        env.backend.reset = self._backend_reset  # type: ignore[method-assign]
+        env.randomiser = self  # type: ignore[attr-defined]
+
+    def set_step(self, step: int) -> None:
+        self.step = int(step)
+
+    def reset(self, seed: int | None = None):
+        env = self.env
+        s = int(seed) if seed is not None else (0 if env.seed is None else env.seed + 1)  # = ChaseEnv's rule
+        rng = np.random.default_rng([s, 0x5EED])
+        B = env.B
+        if self.cells:
+            k = _systematic(rng, self.cell_w, B)
+            env.cfg.speed = np.array([self.cells[i][0] for i in k], np.int64)
+            env.cfg.size = np.array([self.cells[i][1] for i in k], np.float64)
+        if self.mix and self.step >= self.mix_start:
+            names = list(self.mix)
+            self.profile_of = np.array([names[i] for i in _systematic(rng, [self.mix[n] for n in names], B)],
+                                       dtype=object)
+        else:
+            self.profile_of = np.array([self.env_profile] * B, dtype=object)
+        return self._orig_reset(seed=seed)
+
+    def _backend_reset(self, seed, speed, size):
+        twin = self._orig_backend_reset(seed, speed, size)
+        for name in sorted(set(self.profile_of.tolist()) - {self.env_profile}):
+            own = twin.profile
+            twin.profile = dict(self.profiles[name])
+            try:
+                twin.reset(mask=self.profile_of == name)
+            finally:
+                twin.profile = own
+        return twin
+
+    def counts(self) -> dict[str, Any]:
+        e = self.env
+        cells = {}
+        for sp, sz in zip(np.asarray(e.speed).tolist(), np.asarray(e.size).tolist()):
+            cells[f"{sp}x{sz:g}"] = cells.get(f"{sp}x{sz:g}", 0) + 1
+        profs = {}
+        for p in self.profile_of.tolist():
+            profs[p] = profs.get(p, 0) + 1
+        return {"cells": cells, "profiles": profs}
+
+
 def make_base_factory(spec: EnvSpec, profile: str) -> Callable[[], Any]:
     name, kw, tuned = spec.base, dict(spec.base_kw), spec.base_tuned
 
@@ -129,12 +222,18 @@ def make_base_factory(spec: EnvSpec, profile: str) -> Callable[[], Any]:
     return factory
 
 
-def build_env(spec: EnvSpec, n_envs: int | None = None, profile: str | None = None) -> ChaseEnv:
-    """A ChaseEnv per ``spec`` with the extra features attached (``env.features``); call ``reset`` yourself."""
+def build_env(spec: EnvSpec, n_envs: int | None = None, profile: str | None = None,
+              mix_start: int = 0) -> ChaseEnv:
+    """A ChaseEnv per ``spec`` with the extra features attached (``env.features``); call ``reset`` yourself.
+    ``spec.cells`` / ``profile_mix`` attach a :class:`ResetRandomiser` (``env.randomiser``; profiles mix from
+    trainer step ``mix_start`` on).  The base controller is tuned for ``profile`` (the env's own profile) in every
+    env: a deployed client does not know the profile it runs under."""
     B = int(n_envs or spec.n_envs)
     profile = profile or spec.profile_at(0)
     feat = build_features(B, spec.features, spec.delay_features, M=int(spec.env_kw.get("M", 6)))
     kw: dict[str, Any] = dict(spec.env_kw)
+    if not spec.shaping_in_window:
+        kw["shaping_in_window"] = False
     if spec.action_mode == "residual":
         kw["base_fn"] = residual_base_from_controllers(make_base_factory(spec, profile), B)
     env = ChaseEnv(
@@ -142,10 +241,14 @@ def build_env(spec: EnvSpec, n_envs: int | None = None, profile: str | None = No
         reward_mode=spec.reward_mode, lam=spec.lam, command_clock_ms=spec.command_clock_ms,
         command_clock_jitter_ms=spec.command_clock_jitter_ms, extra_features=feat, extra_dim=feat.dim, **kw,
     )
+    if env.bank is not None:
+        install_diag_cache(env.bank)
     feat.attach(env)
     env.features = feat  # type: ignore[attr-defined]
     if spec.action_mode == "residual" and spec.sync_base:
         sync_base_commands(env)
+    if spec.cells or spec.profile_mix:
+        ResetRandomiser(env, spec, mix_start=mix_start)
     return env
 
 
@@ -296,7 +399,8 @@ class ChaseTrainer(Trainer):
         self.spec = spec
         self.rc = res_cfg or ResidualConfig()
         self.stage_profile = spec.profile_at(0)
-        env = env or build_env(spec, spec.n_envs, self.stage_profile)
+        self.mix_start = int(round(spec.profile_mix_start_frac * train_cfg.total_steps))
+        env = env or build_env(spec, spec.n_envs, self.stage_profile, mix_start=self.mix_start)
         eval_env = eval_env or build_env(spec, train_cfg.eval_envs, self.stage_profile)
         self.stage_index = 0
         super().__init__(env, eval_env, sac_cfg, train_cfg, progress_fn)
@@ -322,7 +426,15 @@ class ChaseTrainer(Trainer):
         return path
 
     # ------------------------------------------------------------------------------------------ helpers
+    def _drop_nstep_windows(self) -> None:
+        """Forget the replay's per-env pending n-step windows (after an env reset / rebuild): a window must not
+        mix transitions of the old and the new stream.  At most n - 1 transitions per env are lost."""
+        inner = getattr(self.buffer, "buffer", self.buffer)
+        for p in getattr(inner, "_pending", ()):
+            p.clear()
+
     def _new_collector(self):
+        self._drop_nstep_windows()
         if self.spec.reward_mode == "aligned":
             return AlignedCollector(self.buffer, self.env.num_envs)
         return ProxyCollector(self.buffer, self.env.num_envs)
@@ -373,7 +485,7 @@ class ChaseTrainer(Trainer):
             return False
         self.stage_profile = prof
         self.stage_index += 1
-        self.env = build_env(self.spec, self.env.num_envs, prof)
+        self.env = build_env(self.spec, self.env.num_envs, prof, mix_start=self.mix_start)
         self.eval_env = build_env(self.spec, self.eval_env.num_envs, prof)
         self.collector = self._new_collector()
         if self.aux is not None:
@@ -432,6 +544,9 @@ class ChaseTrainer(Trainer):
 
             if next_reset is not None and self.step >= next_reset:
                 next_reset += self.spec.reset_every_steps
+                rnd = getattr(self.env, "randomiser", None)
+                if rnd is not None:
+                    rnd.set_step(self.step)
                 obs, _ = self.env.reset()
                 self.collector = self._new_collector()
                 if self.aux is not None:

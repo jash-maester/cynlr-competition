@@ -13,6 +13,11 @@ reward of the next command that *was* scored, with ``n_ticks = 0`` as the ``neve
 command actually sent (``register(..., withheld=mask)``): they inherit the reward of that command once it is
 final (or, if it was never active itself, of the next scored one), again with ``n_ticks = 0``.
 
+Window-aware shaping (``ChaseEnv`` ``shaping_in_window: false``; default true = unchanged): ``lam_scale`` (per env,
+default 1) multiplies ``lam`` for the ticks processed in the next ``update``; the env sets it to 0 while its base
+controller reports ``jpf_in_window``, so only the ``-1[flag]`` term is paid there (active sensing study §3: the
+off-centre term discourages probing inside the junction window).
+
 :func:`proxy_reward` is the immediate stand-in returned by ``env.step`` (current packet flags and |diff|);
 :class:`PathStats` turns the same tick records into the app's per-path Error % (flagged ticks / ticks).
 """
@@ -53,6 +58,7 @@ class RewardAligner:
         self.B = int(B)
         self.lam = float(lam)
         self.two_t = np.asarray(two_t, np.float64)
+        self.lam_scale = np.ones(self.B)  # per-env multiplier of lam for the ticks of the next update()
         self.acc_seq = np.full(self.B, -1, np.int64)
         self.acc_sum = np.zeros(self.B)
         self.acc_n = np.zeros(self.B, np.int64)
@@ -123,7 +129,7 @@ class RewardAligner:
                 self.acc_seq[ec] = s[chg]
                 self.acc_sum[ec] = 0.0
                 self.acc_n[ec] = 0
-            r = tick_reward(c["flag"], c["dx"], c["dy"], self.two_t[e], self.lam)
+            r = tick_reward(c["flag"], c["dx"], c["dy"], self.two_t[e], self.lam * self.lam_scale[e])
             self.acc_sum[e] += r
             self.acc_n[e] += 1
         return out
