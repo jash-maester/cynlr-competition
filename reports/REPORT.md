@@ -349,7 +349,7 @@ The delay-aware layers make no difference beyond seed noise. The proxy reward is
 
 - **Nominal:** the residual on `jpf` is the best method at (300, 25) and (100, 10) (both seeds improve on `jpf`), and slightly worse than `jpf` at (200, 50).
 - **Base matters:** SAC on `jpf` beats SAC on `lead` in every nominal cell.
-- **Harsh:** the learned correction does not generalise to stall-heavy timing; it is worse than its base on every harsh cell. <!-- TODO: guard study (reports/results/guard_*.md) — how much of the harsh gap is the in-flight guard's counting -->
+- **Harsh:** the learned correction does not generalise to stall-heavy timing; it is worse than its base on every harsh cell. This is not a guard artefact: changing how the guard counts in-flight commands moves the SAC by at most a few tenths of a point and never makes it better than its base (`reports/results/guard_{ack,controller,auto}.md`).
 
 ---
 
@@ -362,7 +362,7 @@ The delay-aware layers make no difference beyond seed noise. The proxy reward is
 1. **Classical harness.** Controllers that do not report an in-flight count were never throttled. Their true delay grew to 350–1400 ms, and they scored 90–100 % on the harsh 5.5 ms rows. The fix is a client-side acknowledgement guard (`eval_grid.AckGuard`): bytes 8–15 acknowledge commands; a run of identical commands drains at most one per packet; sends are at least 5 ms apart and at most 20 ms apart. After the fix the true delay was 1–8 ms and, for example, `echo` at harsh (200, 50) went from 99 % to 9.4 % (`chase/classical/NOTES_mvs.md`). The same guard is in the live client.
 2. **RL environment.** `ChaseEnv` sends one command per slot with no guard, so in `harsh` even the oracle scored 98.5 %. The harsh SAC rows in `wf4.md` are therefore **invalid** and marked as such. The fix adds the same `AckGuard` to the environment (on by default with the command clock; withheld steps inherit the reward of the command that stays active). With it the harsh oracle drops from 98.5 / 99.3 / 99.6 % to **4.87 / 2.07 / 1.17 %** at (100, 10) / (200, 50) / (300, 25) (`reports/results/wf4b.md`), and all later training uses the guard.
 
-A third finding came out of the final comparison: under harsh timing the *same* controller scores ≈ 2 pp worse inside the environment than through the deployable client's route (`jpf` 4.10 vs 2.19 % at (200, 50); `lead` 4.40 vs 2.31 %). The main difference is how the guard counts unacknowledged commands: from packet acknowledgements (environment, residual mode) or from the controller's own delay estimator (deployable client). <!-- TODO: guard study result (reports/results/guard_*.md) -->
+A third finding came out of the final comparison: under harsh timing the *same* controller scores ≈ 2 pp worse inside the environment than through the deployable client's route (`jpf` 4.10 vs 2.19 % at (200, 50); `lead` 4.40 vs 2.31 %). We tested the obvious suspects. (1) **Different timing draws:** ruled out, both routes draw identical harsh parameters for the same seed. (2) **How the guard counts unacknowledged commands** (packet acks vs the controller's own estimator vs the base's estimator): ruled out, `jpf` in the environment scores 4.01 / 3.94 % at (200, 50), 3.08 / 2.97 % at (300, 25) and 9.80 / 9.42 % at (100, 10) with ack vs own counting, against 2.19 / 1.93 / 6.34 % through the client route (`reports/results/guard_*.md`). The gap therefore comes from how the environment drives the client under stall-heavy timing; the leading suspects are that packets reach the controller only at the next 5.5 ms slot and that client-compute spikes are drawn per slot. The consequence is conservative: under harsh timing the training environment is ≈ 2 pp *more* pessimistic than the deployable client, and the harsh SAC comparison, made against its own base inside the same environment, is unaffected. Resolving the route gap is an open item.
 
 The lesson is also a result: **the rate at which commands are sent is part of the control problem**. The command clock is tuned against the app's RX floor. A clock at 5.0 ms (exactly the floor) already builds a 2–4 command backlog in `nominal` (`chase/envs/NOTES_env.md`).
 
@@ -406,7 +406,7 @@ The lesson is also a result: **the rate at which commands are sent is part of th
 | Table / figure | Command |
 |---|---|
 | Extraction and constant map (needs the vendor zip; outputs gitignored) | `uv run python re/tools/extract.py` · `uv run python re/tools/constmap.py --write` · `uv run python re/tools/looptrace.py re/extracted/vis/mp <loop>` |
-| Tests (215) | `uv run pytest -q` |
+| Tests (262) | `uv run pytest -q` |
 | Twin throughput | `uv run python scripts/bench_twin.py --B 64 256 --profile ideal nominal harsh` |
 | Path renders | `uv run python scripts/render_paths.py` |
 | Oracle / echo / command-clock tables | `uv run python scripts/eval_policy.py --table --command-clock 5.5` · `--policy oracle --speed 500 --size 10 --command-clock 5.5` |
@@ -441,7 +441,7 @@ Run bookkeeping: `runs/registry.csv` (config hash, seed, commit, final metrics);
 
 ## Appendix C — Test counts
 
-215 tests (`uv run pytest --collect-only -q`, 2026-09-25): sim 56, classical 48, envs 39, rl 30, net 17, eval 14, protocol 11. Key properties tested:
+262 tests (`uv run pytest --collect-only -q`, 2026-09-25 evening): classical 58, sim 56, envs 47, rl 38, net 17, eval 16, live 11, protocol 11, analysis 8. Key properties tested:
 - the exact tolerance table;
 - spline endpoint and sample-count properties;
 - event-time determinism under a seed;
@@ -451,4 +451,7 @@ Run bookkeeping: `runs/registry.csv` (config hash, seed, commit, final metrics);
 - a residual at step 0 equals its base;
 - n-step targets checked by hand;
 - auxiliary-head labels against independent twin truth;
-- the live client's clock rate and guard throttling.
+- the live client's clock rate and guard throttling;
+- live SAC commands identical to the evaluation environment's;
+- the particle filter's posterior concentrating on the true seeds, and the flag likelihood matching the app's scoring rule;
+- an evaluated cell staying pinned when a run was trained on a cell mixture.

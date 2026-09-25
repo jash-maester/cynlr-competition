@@ -1,0 +1,132 @@
+6 methods (jpf, env:jpf, sac:residual_jpf@200x50/seed0, base:residual_jpf@200x50/seed0, sac:residual_jpf@200x50/seed1, base:residual_jpf@200x50/seed1) x 1 profiles x 3 cells = 18 jobs, 96 paths/cell, clock 5.5, workers 4
+[  1/18] harsh    (200, 50.0) jpf                          mean   2.19 p95   5.61 pass  28.1 % [19, 38] (96 paths, 32 s)
+[  2/18] harsh    (200, 50.0) env:jpf                      mean   4.01 p95  11.81 pass  34.4 % [25, 44] (96 paths, 54 s)
+[  3/18] harsh    (200, 50.0) sac:residual_jpf@200x50/seed0 mean   4.26 p95  13.11 pass  18.8 % [11, 27] (96 paths, 81 s)
+[  4/18] harsh    (200, 50.0) base:residual_jpf@200x50/seed0 mean   4.10 p95  13.61 pass  34.4 % [25, 44] (96 paths, 74 s)
+[  5/18] harsh    (200, 50.0) sac:residual_jpf@200x50/seed1 mean   4.40 p95  12.86 pass  13.5 % [7, 21] (96 paths, 81 s)
+[  6/18] harsh    (200, 50.0) base:residual_jpf@200x50/seed1 mean   4.10 p95  13.61 pass  34.4 % [25, 44] (96 paths, 77 s)
+[  7/18] harsh    (100, 10.0) jpf                          mean   6.34 p95  13.51 pass   5.2 % [1, 10] (96 paths, 30 s)
+[  8/18] harsh    (100, 10.0) env:jpf                      mean   9.80 p95  35.57 pass  10.4 % [4, 17] (96 paths, 44 s)
+[  9/18] harsh    (100, 10.0) sac:residual_jpf@200x50/seed0 mean  10.27 p95  38.09 pass   1.0 % [0, 3] (96 paths, 54 s)
+[ 10/18] harsh    (100, 10.0) base:residual_jpf@200x50/seed0 mean   9.38 p95  37.42 pass   6.2 % [2, 11] (96 paths, 53 s)
+[ 11/18] harsh    (100, 10.0) sac:residual_jpf@200x50/seed1 mean  10.57 p95  38.09 pass   5.2 % [1, 10] (96 paths, 61 s)
+[ 12/18] harsh    (100, 10.0) base:residual_jpf@200x50/seed1 mean   9.38 p95  37.42 pass   6.2 % [2, 11] (96 paths, 53 s)
+[ 13/18] harsh    (300, 25.0) jpf                          mean   1.93 p95   4.38 pass  27.1 % [19, 36] (96 paths, 52 s)
+[ 14/18] harsh    (300, 25.0) env:jpf                      mean   3.08 p95  10.65 pass  17.7 % [10, 26] (96 paths, 85 s)
+[ 15/18] harsh    (300, 25.0) sac:residual_jpf@200x50/seed0 mean   5.42 p95  16.64 pass  10.4 % [5, 17] (96 paths, 125 s)
+[ 16/18] harsh    (300, 25.0) base:residual_jpf@200x50/seed0 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 109 s)
+[ 17/18] harsh    (300, 25.0) sac:residual_jpf@200x50/seed1 mean   7.22 p95  16.39 pass   2.1 % [0, 5] (96 paths, 120 s)
+[ 18/18] harsh    (300, 25.0) base:residual_jpf@200x50/seed1 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 93 s)
+Profile **harsh**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:residual_jpf@200x50 | base:residual_jpf@200x50 | env:jpf |
+|---|---|---|---|---|---|
+| 100 | 10 | **jpf** 6.34 (5) | 10.42 ± 0.15 (3 ± 2) [2 seeds] | 9.38 ± 0.00 (6 ± 0) [2 seeds] | 9.80 (10) |
+| 200 | 50 | **jpf** 2.19 (28) | 4.33 ± 0.07 (16 ± 3) [2 seeds] | 4.10 ± 0.00 (34 ± 0) [2 seeds] | 4.01 (34) |
+| 300 | 25 | **jpf** 1.93 (27) | 6.32 ± 0.90 (6 ± 4) [2 seeds] | 3.10 ± 0.00 (19 ± 0) [2 seeds] | 3.08 (18) |
+
+Baseline: **jpf** (paired over path index; negative Δ mean / positive Δ pass = better).
+
+| profile | speed | size | method | n | Δ mean % [95 % CI] | Δ pass % [95 % CI] | win % |
+|---|---|---|---|---|---|---|---|
+| harsh | 100 | 10 | env:jpf | 96 | +3.46 [+1.21, +5.86] | +5 [-2, +12] | 46 |
+| harsh | 100 | 10 | sac:residual_jpf@200x50/seed0 | 96 | +3.93 [+1.58, +6.36] | -4 [-9, +0] | 45 |
+| harsh | 100 | 10 | base:residual_jpf@200x50/seed0 | 96 | +3.04 [+0.74, +5.48] | +1 [-5, +8] | 52 |
+| harsh | 100 | 10 | sac:residual_jpf@200x50/seed1 | 96 | +4.23 [+1.91, +6.64] | +0 [-6, +5] | 42 |
+| harsh | 100 | 10 | base:residual_jpf@200x50/seed1 | 96 | +3.04 [+0.74, +5.48] | +1 [-5, +8] | 52 |
+| harsh | 200 | 50 | env:jpf | 96 | +1.82 [+0.42, +3.69] | +6 [-4, +17] | 49 |
+| harsh | 200 | 50 | sac:residual_jpf@200x50/seed0 | 96 | +2.07 [+0.66, +3.86] | -9 [-19, +0] | 33 |
+| harsh | 200 | 50 | base:residual_jpf@200x50/seed0 | 96 | +1.91 [+0.48, +3.68] | +6 [-5, +19] | 45 |
+| harsh | 200 | 50 | sac:residual_jpf@200x50/seed1 | 96 | +2.21 [+0.79, +4.00] | -15 [-25, -3] | 34 |
+| harsh | 200 | 50 | base:residual_jpf@200x50/seed1 | 96 | +1.91 [+0.48, +3.68] | +6 [-5, +19] | 45 |
+| harsh | 300 | 25 | env:jpf | 96 | +1.15 [+0.45, +1.95] | -9 [-17, -2] | 39 |
+| harsh | 300 | 25 | sac:residual_jpf@200x50/seed0 | 96 | +3.49 [+2.63, +4.48] | -17 [-26, -8] | 14 |
+| harsh | 300 | 25 | base:residual_jpf@200x50/seed0 | 96 | +1.18 [+0.45, +2.02] | -8 [-17, +0] | 36 |
+| harsh | 300 | 25 | sac:residual_jpf@200x50/seed1 | 96 | +5.29 [+4.30, +6.31] | -25 [-34, -16] | 6 |
+| harsh | 300 | 25 | base:residual_jpf@200x50/seed1 | 96 | +1.18 [+0.45, +2.02] | -8 [-17, +0] | 36 |
+
+wrote /Users/jash/Work/CynLR/reports/results/guard_ack.md and /Users/jash/Work/CynLR/reports/results/guard_ack.json (349 s)
+5 methods (env:jpf, sac:residual_jpf@200x50/seed0, base:residual_jpf@200x50/seed0, sac:residual_jpf@200x50/seed1, base:residual_jpf@200x50/seed1) x 1 profiles x 3 cells = 15 jobs, 96 paths/cell, clock 5.5, workers 4
+[  1/15] harsh    (200, 50.0) env:jpf                      mean   3.94 p95  13.19 pass  30.2 % [22, 40] (96 paths, 59 s)
+[  2/15] harsh    (200, 50.0) sac:residual_jpf@200x50/seed0 mean   4.26 p95  13.11 pass  18.8 % [11, 27] (96 paths, 86 s)
+[  3/15] harsh    (200, 50.0) base:residual_jpf@200x50/seed0 mean   4.10 p95  13.61 pass  34.4 % [25, 44] (96 paths, 79 s)
+[  4/15] harsh    (200, 50.0) sac:residual_jpf@200x50/seed1 mean   4.40 p95  12.86 pass  13.5 % [7, 21] (96 paths, 84 s)
+[  5/15] harsh    (200, 50.0) base:residual_jpf@200x50/seed1 mean   4.10 p95  13.61 pass  34.4 % [25, 44] (96 paths, 81 s)
+[  6/15] harsh    (100, 10.0) env:jpf                      mean   9.42 p95  39.68 pass  16.7 % [9, 25] (96 paths, 44 s)
+[  7/15] harsh    (100, 10.0) sac:residual_jpf@200x50/seed0 mean  10.27 p95  38.09 pass   1.0 % [0, 3] (96 paths, 56 s)
+[  8/15] harsh    (100, 10.0) base:residual_jpf@200x50/seed0 mean   9.38 p95  37.42 pass   6.2 % [2, 11] (96 paths, 54 s)
+[  9/15] harsh    (100, 10.0) sac:residual_jpf@200x50/seed1 mean  10.57 p95  38.09 pass   5.2 % [1, 10] (96 paths, 70 s)
+[ 10/15] harsh    (100, 10.0) base:residual_jpf@200x50/seed1 mean   9.38 p95  37.42 pass   6.2 % [2, 11] (96 paths, 62 s)
+[ 11/15] harsh    (300, 25.0) env:jpf                      mean   2.97 p95  10.14 pass  24.0 % [16, 32] (96 paths, 95 s)
+[ 12/15] harsh    (300, 25.0) sac:residual_jpf@200x50/seed0 mean   5.42 p95  16.64 pass  10.4 % [5, 17] (96 paths, 139 s)
+[ 13/15] harsh    (300, 25.0) base:residual_jpf@200x50/seed0 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 112 s)
+[ 14/15] harsh    (300, 25.0) sac:residual_jpf@200x50/seed1 mean   7.22 p95  16.39 pass   2.1 % [0, 5] (96 paths, 128 s)
+[ 15/15] harsh    (300, 25.0) base:residual_jpf@200x50/seed1 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 100 s)
+Profile **harsh**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:residual_jpf@200x50 | base:residual_jpf@200x50 | env:jpf |
+|---|---|---|---|---|---|
+| 100 | 10 | - | 10.42 ± 0.15 (3 ± 2) [2 seeds] | 9.38 ± 0.00 (6 ± 0) [2 seeds] | 9.42 (17) |
+| 200 | 50 | - | 4.33 ± 0.07 (16 ± 3) [2 seeds] | 4.10 ± 0.00 (34 ± 0) [2 seeds] | 3.94 (30) |
+| 300 | 25 | - | 6.32 ± 0.90 (6 ± 4) [2 seeds] | 3.10 ± 0.00 (19 ± 0) [2 seeds] | 2.97 (24) |
+
+Baseline: **env:jpf** (paired over path index; negative Δ mean / positive Δ pass = better).
+
+| profile | speed | size | method | n | Δ mean % [95 % CI] | Δ pass % [95 % CI] | win % |
+|---|---|---|---|---|---|---|---|
+| harsh | 100 | 10 | sac:residual_jpf@200x50/seed0 | 96 | +0.86 [+0.07, +1.66] | -16 [-23, -8] | 33 |
+| harsh | 100 | 10 | base:residual_jpf@200x50/seed0 | 96 | -0.04 [-0.88, +0.77] | -10 [-19, -2] | 45 |
+| harsh | 100 | 10 | sac:residual_jpf@200x50/seed1 | 96 | +1.16 [+0.45, +1.92] | -11 [-20, -3] | 33 |
+| harsh | 100 | 10 | base:residual_jpf@200x50/seed1 | 96 | -0.04 [-0.88, +0.77] | -10 [-19, -2] | 45 |
+| harsh | 200 | 50 | sac:residual_jpf@200x50/seed0 | 96 | +0.33 [-0.08, +0.72] | -11 [-20, -3] | 32 |
+| harsh | 200 | 50 | base:residual_jpf@200x50/seed0 | 96 | +0.16 [-0.26, +0.63] | +4 [-5, +14] | 42 |
+| harsh | 200 | 50 | sac:residual_jpf@200x50/seed1 | 96 | +0.46 [+0.04, +0.86] | -17 [-26, -7] | 32 |
+| harsh | 200 | 50 | base:residual_jpf@200x50/seed1 | 96 | +0.16 [-0.26, +0.63] | +4 [-5, +14] | 42 |
+| harsh | 300 | 25 | sac:residual_jpf@200x50/seed0 | 96 | +2.45 [+1.91, +3.05] | -14 [-24, -4] | 16 |
+| harsh | 300 | 25 | base:residual_jpf@200x50/seed0 | 96 | +0.14 [-0.11, +0.38] | -5 [-15, +4] | 41 |
+| harsh | 300 | 25 | sac:residual_jpf@200x50/seed1 | 96 | +4.25 [+3.62, +4.88] | -22 [-30, -15] | 2 |
+| harsh | 300 | 25 | base:residual_jpf@200x50/seed1 | 96 | +0.14 [-0.11, +0.38] | -5 [-15, +4] | 41 |
+
+wrote /Users/jash/Work/CynLR/reports/results/guard_controller.md and /Users/jash/Work/CynLR/reports/results/guard_controller.json (339 s)
+5 methods (env:jpf, sac:residual_jpf@200x50/seed0, base:residual_jpf@200x50/seed0, sac:residual_jpf@200x50/seed1, base:residual_jpf@200x50/seed1) x 1 profiles x 3 cells = 15 jobs, 96 paths/cell, clock 5.5, workers 4
+[  1/15] harsh    (200, 50.0) env:jpf                      mean   3.94 p95  13.19 pass  30.2 % [22, 40] (96 paths, 65 s)
+[  2/15] harsh    (200, 50.0) sac:residual_jpf@200x50/seed0 mean   4.36 p95  14.11 pass  21.9 % [14, 30] (96 paths, 93 s)
+[  3/15] harsh    (200, 50.0) base:residual_jpf@200x50/seed0 mean   4.40 p95  12.69 pass  19.8 % [12, 28] (96 paths, 85 s)
+[  4/15] harsh    (200, 50.0) sac:residual_jpf@200x50/seed1 mean   5.30 p95  13.69 pass  12.5 % [6, 20] (96 paths, 91 s)
+[  5/15] harsh    (200, 50.0) base:residual_jpf@200x50/seed1 mean   4.40 p95  12.69 pass  19.8 % [12, 28] (96 paths, 86 s)
+[  6/15] harsh    (100, 10.0) env:jpf                      mean   9.42 p95  39.68 pass  16.7 % [9, 25] (96 paths, 48 s)
+[  7/15] harsh    (100, 10.0) sac:residual_jpf@200x50/seed0 mean  11.13 p95  35.07 pass   1.0 % [0, 3] (96 paths, 69 s)
+[  8/15] harsh    (100, 10.0) base:residual_jpf@200x50/seed0 mean   9.09 p95  35.40 pass   5.2 % [1, 10] (96 paths, 59 s)
+[  9/15] harsh    (100, 10.0) sac:residual_jpf@200x50/seed1 mean  11.65 p95  37.84 pass   8.3 % [3, 15] (96 paths, 69 s)
+[ 10/15] harsh    (100, 10.0) base:residual_jpf@200x50/seed1 mean   9.09 p95  35.40 pass   5.2 % [1, 10] (96 paths, 60 s)
+[ 11/15] harsh    (300, 25.0) env:jpf                      mean   2.97 p95  10.14 pass  24.0 % [16, 32] (96 paths, 95 s)
+[ 12/15] harsh    (300, 25.0) sac:residual_jpf@200x50/seed0 mean   6.64 p95  13.91 pass   5.2 % [1, 10] (96 paths, 131 s)
+[ 13/15] harsh    (300, 25.0) base:residual_jpf@200x50/seed0 mean   2.92 p95  10.20 pass  31.2 % [23, 42] (96 paths, 134 s)
+[ 14/15] harsh    (300, 25.0) sac:residual_jpf@200x50/seed1 mean   6.25 p95  14.35 pass   6.2 % [2, 11] (96 paths, 125 s)
+[ 15/15] harsh    (300, 25.0) base:residual_jpf@200x50/seed1 mean   2.92 p95  10.20 pass  31.2 % [23, 42] (96 paths, 118 s)
+Profile **harsh**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:residual_jpf@200x50 | base:residual_jpf@200x50 | env:jpf |
+|---|---|---|---|---|---|
+| 100 | 10 | - | 11.39 ± 0.26 (5 ± 4) [2 seeds] | 9.09 ± 0.00 (5 ± 0) [2 seeds] | 9.42 (17) |
+| 200 | 50 | - | 4.83 ± 0.47 (17 ± 5) [2 seeds] | 4.40 ± 0.00 (20 ± 0) [2 seeds] | 3.94 (30) |
+| 300 | 25 | - | 6.45 ± 0.19 (6 ± 1) [2 seeds] | 2.92 ± 0.00 (31 ± 0) [2 seeds] | 2.97 (24) |
+
+Baseline: **env:jpf** (paired over path index; negative Δ mean / positive Δ pass = better).
+
+| profile | speed | size | method | n | Δ mean % [95 % CI] | Δ pass % [95 % CI] | win % |
+|---|---|---|---|---|---|---|---|
+| harsh | 100 | 10 | sac:residual_jpf@200x50/seed0 | 96 | +1.71 [+0.74, +2.65] | -16 [-24, -8] | 28 |
+| harsh | 100 | 10 | base:residual_jpf@200x50/seed0 | 96 | -0.33 [-1.08, +0.41] | -11 [-20, -3] | 47 |
+| harsh | 100 | 10 | sac:residual_jpf@200x50/seed1 | 96 | +2.24 [+1.44, +3.09] | -8 [-16, -1] | 21 |
+| harsh | 100 | 10 | base:residual_jpf@200x50/seed1 | 96 | -0.33 [-1.08, +0.41] | -11 [-20, -3] | 47 |
+| harsh | 200 | 50 | sac:residual_jpf@200x50/seed0 | 96 | +0.42 [+0.04, +0.82] | -8 [-19, +2] | 40 |
+| harsh | 200 | 50 | base:residual_jpf@200x50/seed0 | 96 | +0.47 [+0.05, +0.88] | -10 [-20, -1] | 36 |
+| harsh | 200 | 50 | sac:residual_jpf@200x50/seed1 | 96 | +1.37 [+0.87, +1.86] | -18 [-27, -8] | 23 |
+| harsh | 200 | 50 | base:residual_jpf@200x50/seed1 | 96 | +0.47 [+0.05, +0.88] | -10 [-20, -1] | 36 |
+| harsh | 300 | 25 | sac:residual_jpf@200x50/seed0 | 96 | +3.68 [+3.09, +4.26] | -19 [-28, -10] | 7 |
+| harsh | 300 | 25 | base:residual_jpf@200x50/seed0 | 96 | -0.04 [-0.36, +0.28] | +7 [-3, +18] | 52 |
+| harsh | 300 | 25 | sac:residual_jpf@200x50/seed1 | 96 | +3.29 [+2.72, +3.85] | -18 [-26, -9] | 7 |
+| harsh | 300 | 25 | base:residual_jpf@200x50/seed1 | 96 | -0.04 [-0.36, +0.28] | +7 [-3, +18] | 52 |
+
+wrote /Users/jash/Work/CynLR/reports/results/guard_auto.md and /Users/jash/Work/CynLR/reports/results/guard_auto.json (370 s)
