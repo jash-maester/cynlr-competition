@@ -1,0 +1,101 @@
+"""Controller registry: ``make(name, **kw)`` (``chase/classical/INTERFACES.md``).
+
+Names: ``echo``, ``lead``, ``poly``, ``abg``, ``kalman_ca``, ``kalman_cj``, ``imm`` (this package) and, lazily,
+``spline`` / ``hedge`` from ``chase.classical.spline_ctrl`` / ``chase.classical.hedge`` when those modules are
+importable (a parallel task builds them; they are resolved by a ``make``/``build`` function, a class named
+``SplineController`` / ``HedgeController``, or any class whose ``name`` attribute equals the registry name).
+
+Tuned knobs: ``load_tuned()`` reads ``configs/classical_tuned.yaml`` (``{name: {profile: {knob: value}}}``,
+written by ``scripts/tune_filters.py``); ``make(name, profile=..., tuned=...)`` merges those under explicit kw.
+"""
+from __future__ import annotations
+
+import importlib
+import inspect
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from chase.classical.base import Controller, EchoController
+from chase.classical.filters import (
+    AlphaBetaGammaController,
+    IMMController,
+    KalmanController,
+    LeadController,
+    PolyController,
+)
+
+__all__ = ["BUILTIN", "LAZY", "available", "load_tuned", "make"]
+
+REPO = Path(__file__).resolve().parents[2]
+TUNED_PATH = REPO / "configs" / "classical_tuned.yaml"
+
+BUILTIN: dict[str, Callable[..., Controller]] = {
+    "echo": lambda **kw: EchoController(),
+    "lead": LeadController,
+    "poly": PolyController,
+    "abg": AlphaBetaGammaController,
+    "kalman_ca": lambda **kw: KalmanController(model="ca", **kw),
+    "kalman_cj": lambda **kw: KalmanController(model="cj", **kw),
+    "imm": IMMController,
+}
+
+LAZY: dict[str, tuple[str, str]] = {
+    "spline": ("chase.classical.spline_ctrl", "SplineController"),
+    "hedge": ("chase.classical.hedge", "HedgeController"),
+}
+
+
+def _resolve_lazy(name: str) -> Callable[..., Controller] | None:
+    mod_name, cls_name = LAZY[name]
+    try:
+        mod = importlib.import_module(mod_name)
+    except ImportError:
+        return None
+    for fn in ("make", "build"):
+        f = getattr(mod, fn, None)
+        if callable(f):
+            return f
+    cls = getattr(mod, cls_name, None)
+    if cls is None:
+        for _n, obj in inspect.getmembers(mod, inspect.isclass):
+            if getattr(obj, "name", None) == name and obj.__module__ == mod.__name__:
+                cls = obj
+                break
+    return cls
+
+
+def available() -> list[str]:
+    """Registry names that can be instantiated right now."""
+    return list(BUILTIN) + [n for n in LAZY if _resolve_lazy(n) is not None]
+
+
+def load_tuned(path: str | Path | None = None) -> dict[str, dict[str, dict[str, Any]]]:
+    """``{name: {profile: {knob: value}}}`` from the tuned yaml (empty dict when the file is missing)."""
+    import yaml
+
+    p = Path(path) if path is not None else TUNED_PATH
+    if not p.exists():
+        return {}
+    with open(p) as f:
+        data = yaml.safe_load(f) or {}
+    return {str(k): dict(v) for k, v in data.items() if isinstance(v, dict)}
+
+
+def make(name: str, profile: str | None = None, tuned: dict | str | Path | None = None, **kw) -> Controller:
+    """Instantiate a controller by registry name.  ``profile`` + ``tuned`` (a dict from :func:`load_tuned`,
+    a path, or ``True`` for the default file) prepend the tuned knobs for that profile; ``kw`` overrides."""
+    if name in BUILTIN:
+        factory = BUILTIN[name]
+    elif name in LAZY:
+        factory = _resolve_lazy(name)
+        if factory is None:
+            raise ImportError(f"controller {name!r}: module {LAZY[name][0]} is not importable (not built yet)")
+    else:
+        raise KeyError(f"unknown controller {name!r}; known: {sorted(BUILTIN) + sorted(LAZY)}")
+    params: dict[str, Any] = {}
+    if tuned is not None and profile is not None:
+        table = tuned if isinstance(tuned, dict) else load_tuned(None if tuned is True else tuned)
+        params.update(table.get(name, {}).get(profile, {}) or {})
+    params.update(kw)
+    return factory(**params)

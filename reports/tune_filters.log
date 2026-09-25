@@ -1,0 +1,20 @@
+432 trials x 4 cells x 6 paths on 8 workers ...
+abg        harsh    best  15.56 % (default  24.35 %) trial 22 {'alpha': 0.5902, 'beta': 0.2294, 'gamma': 0.0126, 'aim_frac': 0.7, 'gate_px': 16.0, 'restart': 'zero', 'n_delay_q': 1, 'n_hold_q': 1}
+abg        ideal    best   8.97 % (default  15.24 %) trial 11 {'alpha': 0.7005, 'beta': 0.4188, 'gamma': 0.05, 'aim_frac': 0.7, 'gate_px': 4.0, 'restart': 'zero', 'n_delay_q': 4, 'n_hold_q': 4}
+abg        nominal  best   4.98 % (default  12.50 %) trial 23 {'alpha': 0.6382, 'beta': 0.4835, 'gamma': 0.0109, 'aim_frac': 0.5, 'gate_px': 6.0, 'restart': 'zero', 'n_delay_q': 4, 'n_hold_q': 4}
+imm        harsh    best  52.03 % (default  58.99 %) trial 12 {'q_rel': [0.105, 0.0067, 0.1165], 'p_stay': 0.97, 'aim_frac': 0.3, 'gate_px': 16.0, 'restart': 'midpoint', 'n_delay_q': 4, 'n_hold_q': 4}
+imm        ideal    best   4.28 % (default   5.25 %) trial  1 {'q_rel': [0.0159, 0.0178, 0.1587], 'p_stay': 0.97, 'aim_frac': 0.3, 'gate_px': 10.0, 'restart': 'zero', 'n_delay_q': 1, 'n_hold_q': 1}
+imm        nominal  best   4.59 % (default   5.80 %) trial 12 {'q_rel': [0.0251, 0.008, 0.1076], 'p_stay': 0.97, 'aim_frac': 0.7, 'gate_px': 16.0, 'restart': 'zero', 'n_delay_q': 4, 'n_hold_q': 4}
+kalman_ca  harsh    best  32.16 % (default  80.76 %) trial 23 {'q_rel': 0.0283, 'r_px': 1.0, 'r_time_ms': 1.6, 'aim_frac': 0.3, 'gate_px': 16.0, 'restart': 'zero', 'n_delay_q': 4, 'n_hold_q': 4}
+kalman_ca  ideal    best   4.65 % (default  12.47 %) trial 17 {'q_rel': 0.0617, 'r_px': 0.6, 'r_time_ms': 2.5, 'aim_frac': 0.7, 'gate_px': 6.0, 'restart': 'zero', 'n_delay_q': 4, 'n_hold_q': 4}
+kalman_ca  nominal  best   3.97 % (default  12.28 %) trial 14 {'q_rel': 0.0199, 'r_px': 1.0, 'r_time_ms': 2.5, 'aim_frac': 0.7, 'gate_px': 16.0, 'restart': 'zero', 'n_delay_q': 4, 'n_hold_q': 4}
+kalman_cj  harsh    best  58.54 % (default  85.27 %) trial  8 {'q_rel': 0.0222, 'r_px': 1.0, 'r_time_ms': 2.5, 'aim_frac': 0.5, 'gate_px': 16.0, 'restart': 'midpoint', 'n_delay_q': 4, 'n_hold_q': 4}
+kalman_cj  ideal    best   8.54 % (default  14.36 %) trial 17 {'q_rel': 0.0082, 'r_px': 1.0, 'r_time_ms': 0.8, 'aim_frac': 0.5, 'gate_px': 16.0, 'restart': 'zero', 'n_delay_q': 4, 'n_hold_q': 4}
+kalman_cj  nominal  best  10.29 % (default  15.49 %) trial  6 {'q_rel': 0.0104, 'r_px': 1.0, 'r_time_ms': 2.5, 'aim_frac': 0.3, 'gate_px': 16.0, 'restart': 'midpoint', 'n_delay_q': 4, 'n_hold_q': 4}
+lead       harsh    best  23.18 % (default  57.78 %) trial 19 {'order': 1, 'aim_frac': 0.5, 'gate_px': 10.0, 'restart': 'zero', 'n_delay_q': 4, 'n_hold_q': 4}
+lead       ideal    best   4.16 % (default   5.10 %) trial 10 {'order': 1, 'aim_frac': 0.7, 'gate_px': 4.0, 'restart': 'midpoint', 'n_delay_q': 4, 'n_hold_q': 4}
+lead       nominal  best   3.05 % (default   5.63 %) trial 12 {'order': 1, 'aim_frac': 0.7, 'gate_px': 6.0, 'restart': 'midpoint', 'n_delay_q': 4, 'n_hold_q': 4}
+poly       harsh    best  20.00 % (default  26.59 %) trial 19 {'degree': 2, 'window': 10, 'aim_frac': 0.5, 'gate_px': 16.0, 'restart': 'midpoint', 'n_delay_q': 1, 'n_hold_q': 1}
+poly       ideal    best   3.77 % (default   7.72 %) trial  5 {'degree': 2, 'window': 4, 'aim_frac': 0.5, 'gate_px': 10.0, 'restart': 'zero', 'n_delay_q': 1, 'n_hold_q': 1}
+poly       nominal  best   3.59 % (default   5.51 %) trial 18 {'degree': 2, 'window': 5, 'aim_frac': 0.3, 'gate_px': 10.0, 'restart': 'zero', 'n_delay_q': 1, 'n_hold_q': 1}
+wrote /Users/jash/Work/CynLR/configs/classical_tuned.yaml in 1136 s

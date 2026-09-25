@@ -1,0 +1,2663 @@
+abg:
+  harsh: {alpha: 0.4785, beta: 0.2781, gamma: 0.0019, aim_frac: 0.7, gate_px: 6.0,
+    restart: zero, n_delay_q: 4, n_hold_q: 4}
+  ideal: {alpha: 0.7005, beta: 0.4188, gamma: 0.05, aim_frac: 0.7, gate_px: 4.0, restart: zero,
+    n_delay_q: 4, n_hold_q: 4}
+  nominal: {alpha: 0.6382, beta: 0.4835, gamma: 0.0109, aim_frac: 0.5, gate_px: 6.0,
+    restart: zero, n_delay_q: 4, n_hold_q: 4}
+imm:
+  harsh:
+    q_rel: [0.0125, 0.0066, 0.3346]
+    p_stay: 0.97
+    aim_frac: 0.3
+    gate_px: 4.0
+    restart: zero
+    n_delay_q: 1
+    n_hold_q: 1
+  ideal:
+    q_rel: [0.0159, 0.0178, 0.1587]
+    p_stay: 0.97
+    aim_frac: 0.3
+    gate_px: 10.0
+    restart: zero
+    n_delay_q: 1
+    n_hold_q: 1
+  nominal:
+    q_rel: [0.0251, 0.008, 0.1076]
+    p_stay: 0.97
+    aim_frac: 0.7
+    gate_px: 16.0
+    restart: zero
+    n_delay_q: 4
+    n_hold_q: 4
+kalman_ca:
+  harsh: {q_rel: 0.0244, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 4.0, restart: zero,
+    n_delay_q: 4, n_hold_q: 4}
+  ideal: {q_rel: 0.0617, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 6.0, restart: zero,
+    n_delay_q: 4, n_hold_q: 4}
+  nominal: {q_rel: 0.0199, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 16.0,
+    restart: zero, n_delay_q: 4, n_hold_q: 4}
+kalman_cj:
+  harsh: {q_rel: 0.0022, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 16.0,
+    restart: zero, n_delay_q: 4, n_hold_q: 4}
+  ideal: {q_rel: 0.0082, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 16.0,
+    restart: zero, n_delay_q: 4, n_hold_q: 4}
+  nominal: {q_rel: 0.0104, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 16.0,
+    restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+lead:
+  harsh: {order: 1, aim_frac: 0.7, gate_px: 16.0, restart: midpoint, n_delay_q: 4,
+    n_hold_q: 4}
+  ideal: {order: 1, aim_frac: 0.7, gate_px: 4.0, restart: midpoint, n_delay_q: 4,
+    n_hold_q: 4}
+  nominal: {order: 1, aim_frac: 0.7, gate_px: 6.0, restart: midpoint, n_delay_q: 4,
+    n_hold_q: 4}
+poly:
+  harsh: {degree: 2, window: 6, aim_frac: 0.3, gate_px: 10.0, restart: zero, n_delay_q: 1,
+    n_hold_q: 1}
+  ideal: {degree: 2, window: 4, aim_frac: 0.5, gate_px: 10.0, restart: zero, n_delay_q: 1,
+    n_hold_q: 1}
+  nominal: {degree: 2, window: 5, aim_frac: 0.3, gate_px: 10.0, restart: zero, n_delay_q: 1,
+    n_hold_q: 1}
+_meta:
+  cells:
+  - [100, 10.0]
+  - [200, 50.0]
+  - [300, 25.0]
+  - [500, 100.0]
+  seed: 1000
+  paths: 6
+  clock: '5.5'
+  trials: 24
+  objective: mean over cells of mean Error %
+  results:
+    abg:
+      harsh:
+      - trial: 1
+        objective: 4.58
+        per_cell: [9.091, 1.059, 2.227, 5.941]
+        knobs: {alpha: 0.4785, beta: 0.2781, gamma: 0.0019, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 17
+        objective: 4.816
+        per_cell: [8.305, 0.836, 1.912, 8.211]
+        knobs: {alpha: 0.7815, beta: 0.4067, gamma: 0.0829, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 18
+        objective: 5.241
+        per_cell: [9.652, 0.836, 2.487, 7.988]
+        knobs: {alpha: 0.5057, beta: 0.4578, gamma: 0.0243, aim_frac: 0.7, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 22
+        objective: 6.039
+        per_cell: [12.963, 1.059, 2.58, 7.555]
+        knobs: {alpha: 0.5902, beta: 0.2294, gamma: 0.0126, aim_frac: 0.7, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 19
+        objective: 6.341
+        per_cell: [11.279, 0.53, 2.45, 11.104]
+        knobs: {alpha: 0.6551, beta: 0.4532, gamma: 0.0914, aim_frac: 0.3, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 11
+        objective: 7.737
+        per_cell: [17.396, 1.923, 3.953, 7.677]
+        knobs: {alpha: 0.6651, beta: 0.1816, gamma: 0.0308, aim_frac: 0.5, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 16
+        objective: 7.798
+        per_cell: [10.999, 2.341, 4.677, 13.173]
+        knobs: {alpha: 0.8931, beta: 0.3403, gamma: 0.0537, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 5
+        objective: 8.211
+        per_cell: [13.58, 2.285, 5.252, 11.727]
+        knobs: {alpha: 0.6033, beta: 0.3936, gamma: 0.0227, aim_frac: 0.7, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 4
+        objective: 8.502
+        per_cell: [16.554, 1.366, 2.803, 13.284]
+        knobs: {alpha: 0.4959, beta: 0.3601, gamma: 0.0646, aim_frac: 0.3, gate_px: 10.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 12
+        objective: 9.421
+        per_cell: [18.743, 1.505, 2.506, 14.931]
+        knobs: {alpha: 0.8784, beta: 0.2187, gamma: 0.0817, aim_frac: 0.7, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 14
+        objective: 12.477
+        per_cell: [25.645, 1.589, 3.582, 19.092]
+        knobs: {alpha: 0.405, beta: 0.2243, gamma: 0.035, aim_frac: 0.5, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 10
+        objective: 12.511
+        per_cell: [22.11, 1.561, 3.508, 22.864]
+        knobs: {alpha: 0.3194, beta: 0.3218, gamma: 0.0344, aim_frac: 0.3, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 2
+        objective: 12.58
+        per_cell: [21.268, 1.477, 1.875, 25.701]
+        knobs: {alpha: 0.3786, beta: 0.3456, gamma: 0.0492, aim_frac: 0.7, gate_px: 10.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 0
+        objective: 12.741
+        per_cell: [22.671, 3.4, 7.591, 17.301]
+        knobs: {}
+      - trial: 21
+        objective: 12.776
+        per_cell: [25.533, 1.839, 6.607, 17.123]
+        knobs: {alpha: 0.8364, beta: 0.15, gamma: 0.0251, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 3
+        objective: 13.346
+        per_cell: [19.753, 5.964, 7.906, 19.76]
+        knobs: {alpha: 0.4879, beta: 0.4842, gamma: 0.0748, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 6
+        objective: 13.951
+        per_cell: [25.028, 5.518, 8.166, 17.089]
+        knobs: {alpha: 0.5276, beta: 0.1443, gamma: 0.0002, aim_frac: 0.7, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 7
+        objective: 18.82
+        per_cell: [32.099, 6.577, 9.633, 26.969]
+        knobs: {alpha: 0.6486, beta: 0.288, gamma: 0.0713, aim_frac: 0.3, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 13
+        objective: 21.145
+        per_cell: [33.333, 10.145, 9.28, 31.82]
+        knobs: {alpha: 0.6943, beta: 0.1783, gamma: 0.0379, aim_frac: 0.3, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 20
+        objective: 22.597
+        per_cell: [42.144, 1.672, 4.807, 41.767]
+        knobs: {alpha: 0.4546, beta: 0.2707, gamma: 0.0568, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 9
+        objective: 23.121
+        per_cell: [37.654, 2.09, 6.366, 46.373]
+        knobs: {alpha: 0.8763, beta: 0.1575, gamma: 0.0971, aim_frac: 0.5, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 23
+        objective: 34.921
+        per_cell: [71.549, 2.899, 2.32, 62.917]
+        knobs: {alpha: 0.8719, beta: 0.1014, gamma: 0.0701, aim_frac: 0.7, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 8
+        objective: 85.642
+        per_cell: [84.568, 81.187, 84.577, 92.234]
+        knobs: {alpha: 0.5574, beta: 0.0865, gamma: 0.0874, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 15
+        objective: 89.28
+        per_cell: [96.801, 70.206, 93.894, 96.217]
+        knobs: {alpha: 0.3597, beta: 0.3625, gamma: 0.0831, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      ideal:
+      - trial: 11
+        objective: 8.975
+        per_cell: [31.208, 2.536, 0.854, 1.302]
+        knobs: {alpha: 0.7005, beta: 0.4188, gamma: 0.05, aim_frac: 0.7, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 21
+        objective: 9.746
+        per_cell: [29.866, 4.097, 2.227, 2.793]
+        knobs: {alpha: 0.5276, beta: 0.4841, gamma: 0.0262, aim_frac: 0.5, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 15
+        objective: 10.51
+        per_cell: [36.298, 2.592, 1.336, 1.814]
+        knobs: {alpha: 0.3224, beta: 0.3248, gamma: 0.0125, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 19
+        objective: 10.784
+        per_cell: [33.725, 4.041, 2.264, 3.104]
+        knobs: {alpha: 0.5958, beta: 0.4006, gamma: 0.027, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 7
+        objective: 11.127
+        per_cell: [39.206, 2.285, 1.225, 1.791]
+        knobs: {alpha: 0.6185, beta: 0.3042, gamma: 0.0212, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 14
+        objective: 12.002
+        per_cell: [36.13, 5.156, 2.84, 3.883]
+        knobs: {alpha: 0.3716, beta: 0.4, gamma: 0.0085, aim_frac: 0.5, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 12
+        objective: 12.592
+        per_cell: [44.128, 3.01, 1.262, 1.969]
+        knobs: {alpha: 0.888, beta: 0.2437, gamma: 0.0594, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 18
+        objective: 14.322
+        per_cell: [50.839, 3.122, 1.225, 2.103]
+        knobs: {alpha: 0.5191, beta: 0.2722, gamma: 0.0457, aim_frac: 0.7, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 8
+        objective: 14.693
+        per_cell: [40.828, 6.996, 4.863, 6.086]
+        knobs: {alpha: 0.5231, beta: 0.4672, gamma: 0.0914, aim_frac: 0.5, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 13
+        objective: 15.0
+        per_cell: [47.204, 6.132, 2.506, 4.161]
+        knobs: {alpha: 0.7797, beta: 0.2419, gamma: 0.0184, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 0
+        objective: 15.237
+        per_cell: [47.371, 5.853, 3.508, 4.217]
+        knobs: {}
+      - trial: 17
+        objective: 15.634
+        per_cell: [47.763, 5.518, 4.38, 4.873]
+        knobs: {alpha: 0.7748, beta: 0.2692, gamma: 0.0398, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 23
+        objective: 18.756
+        per_cell: [57.383, 15.162, 1.021, 1.457]
+        knobs: {alpha: 0.7674, beta: 0.1407, gamma: 0.0613, aim_frac: 0.7, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 22
+        objective: 19.854
+        per_cell: [57.103, 11.315, 4.51, 6.486]
+        knobs: {alpha: 0.5927, beta: 0.2153, gamma: 0.0297, aim_frac: 0.7, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 1
+        objective: 22.231
+        per_cell: [63.479, 13.796, 4.807, 6.842]
+        knobs: {alpha: 0.7982, beta: 0.1906, gamma: 0.0317, aim_frac: 0.5, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 9
+        objective: 41.101
+        per_cell: [76.286, 45.875, 23.051, 19.192]
+        knobs: {alpha: 0.48, beta: 0.0733, gamma: 0.0052, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 10
+        objective: 44.561
+        per_cell: [81.767, 80.63, 2.561, 13.284]
+        knobs: {alpha: 0.5608, beta: 0.1351, gamma: 0.0538, aim_frac: 0.3, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 5
+        objective: 44.757
+        per_cell: [71.924, 51.059, 29.51, 26.535]
+        knobs: {alpha: 0.6895, beta: 0.1311, gamma: 0.0569, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 20
+        objective: 80.81
+        per_cell: [83.11, 90.858, 57.238, 92.034]
+        knobs: {alpha: 0.7179, beta: 0.1057, gamma: 0.0663, aim_frac: 0.7, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 4
+        objective: 81.84
+        per_cell: [85.962, 79.738, 77.227, 84.435]
+        knobs: {alpha: 0.323, beta: 0.0749, gamma: 0.0875, aim_frac: 0.5, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 6
+        objective: 82.914
+        per_cell: [89.821, 80.491, 76.132, 85.214]
+        knobs: {alpha: 0.3836, beta: 0.0946, gamma: 0.0635, aim_frac: 0.7, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 2
+        objective: 83.088
+        per_cell: [82.271, 84.281, 81.811, 83.99]
+        knobs: {alpha: 0.3219, beta: 0.289, gamma: 0.0902, aim_frac: 0.5, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 16
+        objective: 87.522
+        per_cell: [87.304, 93.004, 81.106, 88.674]
+        knobs: {alpha: 0.8275, beta: 0.0588, gamma: 0.0605, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 3
+        objective: 88.358
+        per_cell: [90.772, 93.2, 78.619, 90.843]
+        knobs: {alpha: 0.3875, beta: 0.1108, gamma: 0.0277, aim_frac: 0.5, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      nominal:
+      - trial: 23
+        objective: 4.985
+        per_cell: [15.436, 2.202, 1.021, 1.279]
+        knobs: {alpha: 0.6382, beta: 0.4835, gamma: 0.0109, aim_frac: 0.5, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 16
+        objective: 5.692
+        per_cell: [18.289, 2.118, 1.058, 1.302]
+        knobs: {alpha: 0.3835, beta: 0.4899, gamma: 0.0328, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 15
+        objective: 5.787
+        per_cell: [15.94, 3.958, 1.336, 1.914]
+        knobs: {alpha: 0.7705, beta: 0.4251, gamma: 0.0094, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 7
+        objective: 6.142
+        per_cell: [19.743, 2.397, 1.039, 1.391]
+        knobs: {alpha: 0.7908, beta: 0.3786, gamma: 0.0441, aim_frac: 0.3, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 1
+        objective: 6.238
+        per_cell: [16.723, 4.822, 1.485, 1.925]
+        knobs: {alpha: 0.6802, beta: 0.4412, gamma: 0.0247, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 2
+        objective: 6.479
+        per_cell: [16.611, 5.045, 1.411, 2.848]
+        knobs: {alpha: 0.5778, beta: 0.4219, gamma: 0.0113, aim_frac: 0.5, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 13
+        objective: 7.839
+        per_cell: [20.749, 5.658, 2.134, 2.815]
+        knobs: {alpha: 0.5655, beta: 0.4748, gamma: 0.0537, aim_frac: 0.5, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 11
+        objective: 8.328
+        per_cell: [27.125, 3.01, 1.151, 2.025]
+        knobs: {alpha: 0.8242, beta: 0.3027, gamma: 0.0428, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 10
+        objective: 8.89
+        per_cell: [27.125, 4.877, 1.633, 1.925]
+        knobs: {alpha: 0.5619, beta: 0.175, gamma: 0.0024, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 9
+        objective: 9.845
+        per_cell: [27.573, 6.327, 2.209, 3.271]
+        knobs: {alpha: 0.317, beta: 0.3785, gamma: 0.0077, aim_frac: 0.7, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 4
+        objective: 10.372
+        per_cell: [34.955, 4.153, 1.021, 1.357]
+        knobs: {alpha: 0.6875, beta: 0.243, gamma: 0.0239, aim_frac: 0.5, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 8
+        objective: 12.135
+        per_cell: [34.284, 8.055, 2.394, 3.805]
+        knobs: {alpha: 0.3071, beta: 0.327, gamma: 0.0112, aim_frac: 0.5, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 0
+        objective: 12.502
+        per_cell: [33.277, 9.643, 2.524, 4.562]
+        knobs: {}
+      - trial: 22
+        objective: 14.317
+        per_cell: [37.081, 9.783, 3.396, 7.009]
+        knobs: {alpha: 0.3921, beta: 0.3605, gamma: 0.0447, aim_frac: 0.7, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 14
+        objective: 14.333
+        per_cell: [38.423, 9.978, 3.248, 5.685]
+        knobs: {alpha: 0.5985, beta: 0.3441, gamma: 0.0864, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 21
+        objective: 15.071
+        per_cell: [41.051, 10.006, 3.953, 5.274]
+        knobs: {alpha: 0.537, beta: 0.3134, gamma: 0.0667, aim_frac: 0.7, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 6
+        objective: 15.767
+        per_cell: [43.456, 11.622, 3.174, 4.818]
+        knobs: {alpha: 0.4257, beta: 0.2558, gamma: 0.0243, aim_frac: 0.5, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 3
+        objective: 17.118
+        per_cell: [46.253, 10.674, 3.712, 7.833]
+        knobs: {alpha: 0.3543, beta: 0.468, gamma: 0.06, aim_frac: 0.5, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 12
+        objective: 34.021
+        per_cell: [90.548, 19.064, 11.173, 15.298]
+        knobs: {alpha: 0.7645, beta: 0.0803, gamma: 0.0231, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 19
+        objective: 38.164
+        per_cell: [96.365, 31.996, 6.904, 17.39]
+        knobs: {alpha: 0.7393, beta: 0.0575, gamma: 0.0259, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 20
+        objective: 85.282
+        per_cell: [95.638, 82.804, 80.178, 82.51]
+        knobs: {alpha: 0.5071, beta: 0.1371, gamma: 0.0679, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 18
+        objective: 85.795
+        per_cell: [91.443, 85.284, 82.387, 84.068]
+        knobs: {alpha: 0.3645, beta: 0.1496, gamma: 0.0606, aim_frac: 0.5, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 5
+        objective: 87.454
+        per_cell: [90.101, 90.134, 81.255, 88.329]
+        knobs: {alpha: 0.3354, beta: 0.3635, gamma: 0.083, aim_frac: 0.5, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 17
+        objective: 89.588
+        per_cell: [97.371, 93.144, 86.618, 81.219]
+        knobs: {alpha: 0.3537, beta: 0.0701, gamma: 0.0282, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+    imm:
+      harsh:
+      - trial: 19
+        objective: 17.763
+        per_cell: [17.172, 5.017, 4.826, 44.036]
+        knobs:
+          q_rel: [0.0125, 0.0066, 0.3346]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 9
+        objective: 18.007
+        per_cell: [16.723, 4.097, 6.18, 45.027]
+        knobs:
+          q_rel: [0.0064, 0.0185, 0.2215]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 10.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 13
+        objective: 18.455
+        per_cell: [16.554, 4.515, 8.76, 43.992]
+        knobs:
+          q_rel: [0.0415, 0.0187, 0.5648]
+          p_stay: 0.97
+          aim_frac: 0.7
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 14
+        objective: 18.489
+        per_cell: [18.013, 8.138, 8.185, 39.619]
+        knobs:
+          q_rel: [0.0209, 0.0148, 0.1037]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 10
+        objective: 18.531
+        per_cell: [18.799, 5.881, 7.275, 42.167]
+        knobs:
+          q_rel: [0.0216, 0.0027, 0.1003]
+          p_stay: 0.97
+          aim_frac: 0.5
+          gate_px: 6.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 21
+        objective: 18.708
+        per_cell: [14.478, 7.804, 8.259, 44.292]
+        knobs:
+          q_rel: [0.0244, 0.0032, 0.7268]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 10.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 3
+        objective: 18.778
+        per_cell: [17.396, 4.766, 8.556, 44.393]
+        knobs:
+          q_rel: [0.0068, 0.0061, 0.5207]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 6.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 2
+        objective: 18.981
+        per_cell: [17.228, 6.828, 7.832, 44.036]
+        knobs:
+          q_rel: [0.0129, 0.0114, 0.6025]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 23
+        objective: 19.699
+        per_cell: [17.789, 5.072, 8.148, 47.786]
+        knobs:
+          q_rel: [0.0059, 0.0219, 0.2863]
+          p_stay: 0.9
+          aim_frac: 0.5
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 8
+        objective: 19.767
+        per_cell: [18.799, 4.487, 9.076, 46.707]
+        knobs:
+          q_rel: [0.0192, 0.0024, 0.7881]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 5
+        objective: 20.315
+        per_cell: [19.809, 6.104, 8.185, 47.163]
+        knobs:
+          q_rel: [0.0245, 0.0053, 0.1259]
+          p_stay: 0.9
+          aim_frac: 0.7
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 7
+        objective: 20.636
+        per_cell: [18.013, 4.877, 8.853, 50.801]
+        knobs:
+          q_rel: [0.0368, 0.0023, 0.5721]
+          p_stay: 0.9
+          aim_frac: 0.5
+          gate_px: 10.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 4
+        objective: 21.18
+        per_cell: [18.07, 4.404, 7.906, 54.339]
+        knobs:
+          q_rel: [0.0055, 0.0017, 0.6485]
+          p_stay: 0.8
+          aim_frac: 0.7
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 16
+        objective: 21.408
+        per_cell: [18.35, 6.605, 8.964, 51.713]
+        knobs:
+          q_rel: [0.0261, 0.0016, 0.1642]
+          p_stay: 0.8
+          aim_frac: 0.5
+          gate_px: 10.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 17
+        objective: 21.761
+        per_cell: [18.013, 8.389, 9.15, 51.491]
+        knobs:
+          q_rel: [0.0151, 0.0012, 0.1443]
+          p_stay: 0.8
+          aim_frac: 0.7
+          gate_px: 6.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 1
+        objective: 22.047
+        per_cell: [20.37, 4.153, 7.313, 56.353]
+        knobs:
+          q_rel: [0.0354, 0.0014, 0.3894]
+          p_stay: 0.8
+          aim_frac: 0.5
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 6
+        objective: 22.365
+        per_cell: [14.534, 5.156, 11.804, 57.966]
+        knobs:
+          q_rel: [0.0848, 0.0011, 0.4621]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 6.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 22
+        objective: 23.544
+        per_cell: [21.044, 7.469, 9.187, 56.475]
+        knobs:
+          q_rel: [0.0728, 0.0251, 0.406]
+          p_stay: 0.9
+          aim_frac: 0.7
+          gate_px: 10.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 18
+        objective: 24.309
+        per_cell: [19.36, 8.055, 10.876, 58.945]
+        knobs:
+          q_rel: [0.0051, 0.0015, 0.7611]
+          p_stay: 0.8
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 0
+        objective: 24.392
+        per_cell: [16.891, 7.107, 11.21, 62.361]
+        knobs: {}
+      - trial: 12
+        objective: 24.502
+        per_cell: [20.258, 7.553, 9.595, 60.603]
+        knobs:
+          q_rel: [0.105, 0.0067, 0.1165]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 20
+        objective: 26.236
+        per_cell: [19.248, 6.522, 13.92, 65.254]
+        knobs:
+          q_rel: [0.0991, 0.0085, 0.7976]
+          p_stay: 0.8
+          aim_frac: 0.3
+          gate_px: 6.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 15
+        objective: 28.821
+        per_cell: [18.462, 7.023, 18.114, 71.684]
+        knobs:
+          q_rel: [0.1584, 0.0103, 0.2663]
+          p_stay: 0.97
+          aim_frac: 0.7
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 11
+        objective: 29.761
+        per_cell: [23.345, 11.789, 15.163, 68.747]
+        knobs:
+          q_rel: [0.1485, 0.0237, 0.3474]
+          p_stay: 0.8
+          aim_frac: 0.3
+          gate_px: 6.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      ideal:
+      - trial: 1
+        objective: 4.276
+        per_cell: [10.403, 3.317, 1.392, 1.992]
+        knobs:
+          q_rel: [0.0159, 0.0178, 0.1587]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 10.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 3
+        objective: 4.283
+        per_cell: [9.843, 3.372, 1.67, 2.247]
+        knobs:
+          q_rel: [0.0249, 0.0019, 0.3909]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 10.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 21
+        objective: 4.295
+        per_cell: [9.787, 3.456, 1.411, 2.526]
+        knobs:
+          q_rel: [0.0455, 0.0184, 0.3663]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 10.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 17
+        objective: 4.4
+        per_cell: [10.57, 3.428, 1.411, 2.192]
+        knobs:
+          q_rel: [0.0197, 0.0027, 0.2316]
+          p_stay: 0.9
+          aim_frac: 0.5
+          gate_px: 10.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 9
+        objective: 4.413
+        per_cell: [10.738, 3.707, 1.281, 1.925]
+        knobs:
+          q_rel: [0.0256, 0.0022, 0.9498]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 10
+        objective: 4.595
+        per_cell: [11.018, 3.567, 1.559, 2.236]
+        knobs:
+          q_rel: [0.0054, 0.0017, 0.7166]
+          p_stay: 0.8
+          aim_frac: 0.5
+          gate_px: 6.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 22
+        objective: 4.641
+        per_cell: [10.235, 3.707, 2.042, 2.581]
+        knobs:
+          q_rel: [0.0377, 0.0033, 0.1305]
+          p_stay: 0.8
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 16
+        objective: 4.654
+        per_cell: [11.186, 3.512, 1.448, 2.47]
+        knobs:
+          q_rel: [0.0386, 0.017, 0.1573]
+          p_stay: 0.9
+          aim_frac: 0.7
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 12
+        objective: 4.665
+        per_cell: [10.682, 3.567, 1.986, 2.425]
+        knobs:
+          q_rel: [0.0248, 0.0034, 0.7398]
+          p_stay: 0.8
+          aim_frac: 0.3
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 2
+        objective: 4.687
+        per_cell: [11.298, 3.54, 1.652, 2.259]
+        knobs:
+          q_rel: [0.0064, 0.0012, 0.3494]
+          p_stay: 0.8
+          aim_frac: 0.5
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 7
+        objective: 4.736
+        per_cell: [9.955, 3.874, 2.543, 2.57]
+        knobs:
+          q_rel: [0.0114, 0.0037, 0.5554]
+          p_stay: 0.8
+          aim_frac: 0.3
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 23
+        objective: 4.858
+        per_cell: [10.123, 3.846, 2.357, 3.104]
+        knobs:
+          q_rel: [0.0553, 0.0115, 0.3235]
+          p_stay: 0.8
+          aim_frac: 0.3
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 8
+        objective: 4.896
+        per_cell: [11.465, 3.623, 2.394, 2.103]
+        knobs:
+          q_rel: [0.0077, 0.0028, 0.1268]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 15
+        objective: 4.916
+        per_cell: [11.242, 3.595, 2.079, 2.748]
+        knobs:
+          q_rel: [0.0366, 0.0026, 0.4713]
+          p_stay: 0.8
+          aim_frac: 0.5
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 0
+        objective: 5.253
+        per_cell: [11.521, 3.651, 2.079, 3.761]
+        knobs: {}
+      - trial: 14
+        objective: 5.278
+        per_cell: [11.465, 3.846, 2.376, 3.427]
+        knobs:
+          q_rel: [0.079, 0.016, 0.4431]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 11
+        objective: 5.332
+        per_cell: [12.36, 3.818, 1.8, 3.349]
+        knobs:
+          q_rel: [0.0846, 0.0022, 0.6252]
+          p_stay: 0.97
+          aim_frac: 0.5
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 13
+        objective: 5.726
+        per_cell: [15.828, 3.79, 1.318, 1.969]
+        knobs:
+          q_rel: [0.0068, 0.0023, 0.7596]
+          p_stay: 0.97
+          aim_frac: 0.7
+          gate_px: 6.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 5
+        objective: 5.798
+        per_cell: [11.577, 4.041, 2.301, 5.274]
+        knobs:
+          q_rel: [0.1157, 0.0024, 0.2131]
+          p_stay: 0.8
+          aim_frac: 0.5
+          gate_px: 10.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 18
+        objective: 5.972
+        per_cell: [12.752, 4.459, 2.45, 4.228]
+        knobs:
+          q_rel: [0.0923, 0.0146, 0.235]
+          p_stay: 0.8
+          aim_frac: 0.3
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 4
+        objective: 6.018
+        per_cell: [12.528, 4.627, 2.691, 4.228]
+        knobs:
+          q_rel: [0.0886, 0.0146, 0.219]
+          p_stay: 0.8
+          aim_frac: 0.7
+          gate_px: 10.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 19
+        objective: 6.104
+        per_cell: [12.584, 4.125, 2.357, 5.352]
+        knobs:
+          q_rel: [0.1181, 0.011, 0.2215]
+          p_stay: 0.9
+          aim_frac: 0.5
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 6
+        objective: 6.472
+        per_cell: [12.919, 4.487, 2.728, 5.752]
+        knobs:
+          q_rel: [0.1694, 0.0111, 0.1245]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 20
+        objective: 6.893
+        per_cell: [13.535, 4.543, 2.617, 6.876]
+        knobs:
+          q_rel: [0.1483, 0.0143, 0.1795]
+          p_stay: 0.9
+          aim_frac: 0.7
+          gate_px: 6.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      nominal:
+      - trial: 12
+        objective: 4.588
+        per_cell: [9.564, 4.013, 1.949, 2.826]
+        knobs:
+          q_rel: [0.0251, 0.008, 0.1076]
+          p_stay: 0.97
+          aim_frac: 0.7
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 9
+        objective: 4.867
+        per_cell: [11.298, 3.763, 1.949, 2.459]
+        knobs:
+          q_rel: [0.014, 0.0205, 0.375]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 6
+        objective: 4.893
+        per_cell: [10.906, 3.79, 2.004, 2.87]
+        knobs:
+          q_rel: [0.0107, 0.0015, 0.1588]
+          p_stay: 0.9
+          aim_frac: 0.3
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 3
+        objective: 5.115
+        per_cell: [11.074, 4.069, 2.19, 3.126]
+        knobs:
+          q_rel: [0.0209, 0.0019, 0.3575]
+          p_stay: 0.9
+          aim_frac: 0.7
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 5
+        objective: 5.389
+        per_cell: [11.074, 4.348, 2.45, 3.683]
+        knobs:
+          q_rel: [0.0748, 0.0039, 0.6578]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 17
+        objective: 5.407
+        per_cell: [12.025, 4.487, 2.246, 2.87]
+        knobs:
+          q_rel: [0.041, 0.0026, 0.5154]
+          p_stay: 0.97
+          aim_frac: 0.5
+          gate_px: 6.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 2
+        objective: 5.442
+        per_cell: [12.36, 4.431, 2.004, 2.971]
+        knobs:
+          q_rel: [0.0055, 0.0012, 0.2181]
+          p_stay: 0.8
+          aim_frac: 0.3
+          gate_px: 6.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 7
+        objective: 5.46
+        per_cell: [12.752, 4.431, 1.986, 2.67]
+        knobs:
+          q_rel: [0.0073, 0.0062, 0.3688]
+          p_stay: 0.9
+          aim_frac: 0.7
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 21
+        objective: 5.466
+        per_cell: [11.353, 4.153, 2.431, 3.927]
+        knobs:
+          q_rel: [0.0676, 0.0081, 0.1159]
+          p_stay: 0.9
+          aim_frac: 0.7
+          gate_px: 6.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 1
+        objective: 5.503
+        per_cell: [11.409, 4.877, 2.487, 3.238]
+        knobs:
+          q_rel: [0.0352, 0.0198, 0.9588]
+          p_stay: 0.9
+          aim_frac: 0.7
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 14
+        objective: 5.504
+        per_cell: [12.808, 4.376, 1.986, 2.848]
+        knobs:
+          q_rel: [0.0053, 0.0027, 0.137]
+          p_stay: 0.8
+          aim_frac: 0.5
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 23
+        objective: 5.55
+        per_cell: [11.913, 4.654, 2.227, 3.405]
+        knobs:
+          q_rel: [0.0408, 0.0065, 0.4176]
+          p_stay: 0.9
+          aim_frac: 0.5
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 10
+        objective: 5.579
+        per_cell: [11.409, 4.153, 2.413, 4.339]
+        knobs:
+          q_rel: [0.0908, 0.0229, 0.3812]
+          p_stay: 0.97
+          aim_frac: 0.5
+          gate_px: 4.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 22
+        objective: 5.61
+        per_cell: [11.857, 4.794, 2.283, 3.505]
+        knobs:
+          q_rel: [0.0613, 0.0103, 0.2995]
+          p_stay: 0.97
+          aim_frac: 0.5
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 8
+        objective: 5.615
+        per_cell: [11.857, 4.264, 2.413, 3.927]
+        knobs:
+          q_rel: [0.0728, 0.0065, 0.3726]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 16.0
+          restart: zero
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 13
+        objective: 5.635
+        per_cell: [12.192, 4.766, 2.301, 3.282]
+        knobs:
+          q_rel: [0.0155, 0.0131, 0.4258]
+          p_stay: 0.8
+          aim_frac: 0.7
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 15
+        objective: 5.655
+        per_cell: [12.864, 4.627, 2.227, 2.904]
+        knobs:
+          q_rel: [0.0069, 0.0129, 0.407]
+          p_stay: 0.97
+          aim_frac: 0.7
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 0
+        objective: 5.799
+        per_cell: [11.242, 4.404, 2.19, 5.363]
+        knobs: {}
+      - trial: 11
+        objective: 6.696
+        per_cell: [13.87, 5.379, 3.174, 4.361]
+        knobs:
+          q_rel: [0.0912, 0.0125, 0.7664]
+          p_stay: 0.97
+          aim_frac: 0.7
+          gate_px: 10.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 4
+        objective: 7.368
+        per_cell: [14.541, 5.295, 3.526, 6.108]
+        knobs:
+          q_rel: [0.1012, 0.0074, 0.5445]
+          p_stay: 0.8
+          aim_frac: 0.7
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 19
+        objective: 7.513
+        per_cell: [13.814, 5.045, 3.916, 7.276]
+        knobs:
+          q_rel: [0.1406, 0.0247, 0.1685]
+          p_stay: 0.8
+          aim_frac: 0.5
+          gate_px: 6.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 20
+        objective: 7.635
+        per_cell: [14.933, 5.518, 3.526, 6.564]
+        knobs:
+          q_rel: [0.1872, 0.0183, 0.1218]
+          p_stay: 0.8
+          aim_frac: 0.5
+          gate_px: 4.0
+          restart: midpoint
+          n_delay_q: 4
+          n_hold_q: 4
+      - trial: 16
+        objective: 7.734
+        per_cell: [14.374, 5.24, 3.768, 7.555]
+        knobs:
+          q_rel: [0.129, 0.0024, 0.3338]
+          p_stay: 0.8
+          aim_frac: 0.7
+          gate_px: 16.0
+          restart: midpoint
+          n_delay_q: 1
+          n_hold_q: 1
+      - trial: 18
+        objective: 8.526
+        per_cell: [15.157, 5.323, 4.269, 9.357]
+        knobs:
+          q_rel: [0.1953, 0.0186, 0.9307]
+          p_stay: 0.97
+          aim_frac: 0.3
+          gate_px: 10.0
+          restart: zero
+          n_delay_q: 1
+          n_hold_q: 1
+    kalman_ca:
+      harsh:
+      - trial: 9
+        objective: 11.547
+        per_cell: [13.468, 3.651, 4.269, 24.8]
+        knobs: {q_rel: 0.0244, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 23
+        objective: 12.342
+        per_cell: [12.346, 3.233, 4.529, 29.261]
+        knobs: {q_rel: 0.0283, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 3
+        objective: 14.959
+        per_cell: [15.32, 3.038, 5.976, 35.503]
+        knobs: {q_rel: 0.0249, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 2
+        objective: 15.438
+        per_cell: [18.631, 3.456, 5.252, 34.413]
+        knobs: {q_rel: 0.0117, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 10.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 10
+        objective: 16.203
+        per_cell: [13.412, 4.849, 5.995, 40.554]
+        knobs: {q_rel: 0.0217, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 4
+        objective: 16.452
+        per_cell: [13.075, 3.01, 7.944, 41.778]
+        knobs: {q_rel: 0.0797, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 14
+        objective: 17.575
+        per_cell: [20.314, 4.32, 6.904, 38.763]
+        knobs: {q_rel: 0.0136, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 22
+        objective: 18.828
+        per_cell: [18.855, 4.794, 5.902, 45.761]
+        knobs: {q_rel: 0.0966, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 6
+        objective: 20.656
+        per_cell: [17.901, 4.153, 8.5, 52.069]
+        knobs: {q_rel: 0.1335, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 17
+        objective: 22.314
+        per_cell: [17.34, 4.877, 9.261, 57.777]
+        knobs: {q_rel: 0.0613, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 10.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 21
+        objective: 24.835
+        per_cell: [18.799, 6.968, 11.414, 62.161]
+        knobs: {q_rel: 0.2234, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 15
+        objective: 24.976
+        per_cell: [38.889, 14.967, 7.944, 38.106]
+        knobs: {q_rel: 0.0105, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 19
+        objective: 25.693
+        per_cell: [24.467, 12.291, 12.231, 53.783]
+        knobs: {q_rel: 0.0722, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 8
+        objective: 26.363
+        per_cell: [18.631, 6.856, 13.4, 66.567]
+        knobs: {q_rel: 0.0871, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 11
+        objective: 26.39
+        per_cell: [41.246, 10.256, 8.909, 45.149]
+        knobs: {q_rel: 0.0105, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 16
+        objective: 26.452
+        per_cell: [32.604, 14.521, 19.321, 39.364]
+        knobs: {q_rel: 0.0182, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 13
+        objective: 26.752
+        per_cell: [27.385, 12.848, 12.825, 53.95]
+        knobs: {q_rel: 0.0425, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 1
+        objective: 27.474
+        per_cell: [20.875, 10.229, 13.382, 65.409]
+        knobs: {q_rel: 0.1457, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 12
+        objective: 28.223
+        per_cell: [21.268, 10.201, 15.646, 65.777]
+        knobs: {q_rel: 0.2626, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 20
+        objective: 28.635
+        per_cell: [24.747, 9.588, 14.439, 65.765]
+        knobs: {q_rel: 0.241, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 5
+        objective: 30.855
+        per_cell: [22.84, 12.653, 16.555, 71.373]
+        knobs: {q_rel: 0.152, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 18
+        objective: 33.504
+        per_cell: [43.266, 21.405, 22.216, 47.13]
+        knobs: {q_rel: 0.0125, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 0
+        objective: 35.091
+        per_cell: [37.991, 24.08, 13.586, 64.709]
+        knobs: {}
+      - trial: 7
+        objective: 47.157
+        per_cell: [54.433, 36.26, 31.57, 66.366]
+        knobs: {q_rel: 0.0059, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      ideal:
+      - trial: 17
+        objective: 4.646
+        per_cell: [10.906, 3.428, 1.726, 2.526]
+        knobs: {q_rel: 0.0617, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 1
+        objective: 4.818
+        per_cell: [11.018, 3.651, 1.466, 3.138]
+        knobs: {q_rel: 0.0428, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 10.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 11
+        objective: 5.384
+        per_cell: [11.857, 4.264, 2.134, 3.282]
+        knobs: {q_rel: 0.1429, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 16
+        objective: 5.466
+        per_cell: [12.528, 4.236, 2.097, 3.004]
+        knobs: {q_rel: 0.0988, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 21
+        objective: 5.482
+        per_cell: [11.577, 4.181, 2.153, 4.016]
+        knobs: {q_rel: 0.128, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 9
+        objective: 5.567
+        per_cell: [12.528, 3.707, 2.171, 3.861]
+        knobs: {q_rel: 0.0818, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 7
+        objective: 5.739
+        per_cell: [15.884, 3.317, 1.54, 2.214]
+        knobs: {q_rel: 0.0072, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 4
+        objective: 6.05
+        per_cell: [11.465, 4.181, 2.301, 6.253]
+        knobs: {q_rel: 0.1722, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 23
+        objective: 6.521
+        per_cell: [11.577, 4.627, 2.803, 7.076]
+        knobs: {q_rel: 0.282, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 15
+        objective: 6.64
+        per_cell: [12.975, 5.351, 2.858, 5.374]
+        knobs: {q_rel: 0.1417, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 13
+        objective: 6.804
+        per_cell: [11.913, 4.599, 2.84, 7.866]
+        knobs: {q_rel: 0.2372, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 3
+        objective: 6.935
+        per_cell: [20.638, 3.317, 1.67, 2.114]
+        knobs: {q_rel: 0.0051, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 12
+        objective: 7.0
+        per_cell: [14.15, 5.24, 2.97, 5.641]
+        knobs: {q_rel: 0.244, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 14
+        objective: 7.173
+        per_cell: [16.163, 5.602, 3.879, 3.049]
+        knobs: {q_rel: 0.0317, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 8
+        objective: 7.975
+        per_cell: [14.094, 5.268, 3.304, 9.235]
+        knobs: {q_rel: 0.2162, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 18
+        objective: 8.453
+        per_cell: [27.405, 3.372, 1.244, 1.791]
+        knobs: {q_rel: 0.0051, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 19
+        objective: 8.676
+        per_cell: [20.805, 7.135, 3.638, 3.126]
+        knobs: {q_rel: 0.0199, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 20
+        objective: 9.388
+        per_cell: [21.421, 8.082, 4.343, 3.705]
+        knobs: {q_rel: 0.0289, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 2
+        objective: 10.301
+        per_cell: [21.756, 9.476, 5.345, 4.628]
+        knobs: {q_rel: 0.0266, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 10
+        objective: 10.972
+        per_cell: [27.181, 8.724, 4.621, 3.36]
+        knobs: {q_rel: 0.0064, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 0
+        objective: 12.466
+        per_cell: [30.313, 9.615, 5.586, 4.35]
+        knobs: {}
+      - trial: 5
+        objective: 12.574
+        per_cell: [29.53, 11.538, 5.457, 3.772]
+        knobs: {q_rel: 0.0112, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 6
+        objective: 13.494
+        per_cell: [33.333, 10.256, 6.793, 3.594]
+        knobs: {q_rel: 0.0093, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 22
+        objective: 15.285
+        per_cell: [36.689, 11.761, 7.739, 4.951]
+        knobs: {q_rel: 0.008, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      nominal:
+      - trial: 14
+        objective: 3.968
+        per_cell: [8.501, 3.205, 1.819, 2.348]
+        knobs: {q_rel: 0.0199, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 2
+        objective: 4.012
+        per_cell: [8.333, 3.484, 1.837, 2.392]
+        knobs: {q_rel: 0.0205, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 13
+        objective: 4.246
+        per_cell: [8.557, 3.79, 1.967, 2.67]
+        knobs: {q_rel: 0.0378, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 18
+        objective: 4.355
+        per_cell: [9.62, 3.317, 1.837, 2.648]
+        knobs: {q_rel: 0.0241, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 16
+        objective: 4.432
+        per_cell: [10.347, 3.428, 1.707, 2.247]
+        knobs: {q_rel: 0.0259, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 7
+        objective: 5.221
+        per_cell: [10.347, 4.292, 2.339, 3.905]
+        knobs: {q_rel: 0.1335, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 3
+        objective: 5.516
+        per_cell: [13.647, 3.456, 1.967, 2.993]
+        knobs: {q_rel: 0.0106, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 11
+        objective: 5.517
+        per_cell: [12.304, 3.93, 2.209, 3.627]
+        knobs: {q_rel: 0.0638, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 23
+        objective: 5.55
+        per_cell: [12.36, 4.32, 2.171, 3.349]
+        knobs: {q_rel: 0.0908, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 15
+        objective: 5.583
+        per_cell: [14.318, 3.456, 1.967, 2.592]
+        knobs: {q_rel: 0.0134, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 12
+        objective: 5.703
+        per_cell: [11.018, 5.909, 2.06, 3.827]
+        knobs: {q_rel: 0.0435, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 1
+        objective: 5.912
+        per_cell: [11.913, 5.128, 2.413, 4.194]
+        knobs: {q_rel: 0.0995, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 8
+        objective: 6.03
+        per_cell: [17.002, 3.428, 1.707, 1.98]
+        knobs: {q_rel: 0.0098, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 10
+        objective: 6.036
+        per_cell: [13.031, 4.487, 2.543, 4.083]
+        knobs: {q_rel: 0.131, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 5
+        objective: 6.446
+        per_cell: [17.897, 3.4, 1.949, 2.537]
+        knobs: {q_rel: 0.0065, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 20
+        objective: 6.618
+        per_cell: [13.143, 4.794, 3.118, 5.418]
+        knobs: {q_rel: 0.2038, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 4
+        objective: 6.818
+        per_cell: [19.799, 3.595, 1.707, 2.17]
+        knobs: {q_rel: 0.006, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 21
+        objective: 7.093
+        per_cell: [14.038, 5.713, 3.137, 5.485]
+        knobs: {q_rel: 0.1197, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 19
+        objective: 7.638
+        per_cell: [14.43, 10.256, 3.452, 2.414]
+        knobs: {q_rel: 0.0204, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 6
+        objective: 7.982
+        per_cell: [12.528, 9.281, 4.38, 5.741]
+        knobs: {q_rel: 0.0453, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 9
+        objective: 8.742
+        per_cell: [14.765, 6.438, 4.065, 9.702]
+        knobs: {q_rel: 0.1326, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 22
+        objective: 12.124
+        per_cell: [28.412, 11.789, 4.788, 3.505]
+        knobs: {q_rel: 0.0115, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 0
+        objective: 12.283
+        per_cell: [29.027, 11.009, 3.879, 5.218]
+        knobs: {}
+      - trial: 17
+        objective: 15.307
+        per_cell: [38.479, 11.511, 5.976, 5.263]
+        knobs: {q_rel: 0.0061, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+    kalman_cj:
+      harsh:
+      - trial: 15
+        objective: 31.876
+        per_cell: [20.707, 10.256, 19.005, 77.537]
+        knobs: {q_rel: 0.0022, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 21
+        objective: 31.876
+        per_cell: [20.707, 10.256, 19.005, 77.537]
+        knobs: {q_rel: 0.0011, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 8
+        objective: 33.947
+        per_cell: [27.946, 11.538, 19.636, 76.669]
+        knobs: {q_rel: 0.0222, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 12
+        objective: 34.062
+        per_cell: [29.068, 10.674, 19.191, 77.314]
+        knobs: {q_rel: 0.0013, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 17
+        objective: 35.213
+        per_cell: [32.211, 10.786, 19.339, 78.516]
+        knobs: {q_rel: 0.01, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 23
+        objective: 35.221
+        per_cell: [25.87, 13.768, 19.191, 82.054]
+        knobs: {q_rel: 0.0076, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 19
+        objective: 38.516
+        per_cell: [24.355, 17.503, 26.336, 85.87]
+        knobs: {q_rel: 0.0076, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 20
+        objective: 38.558
+        per_cell: [43.098, 12.598, 19.376, 79.161]
+        knobs: {q_rel: 0.0124, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 18
+        objective: 38.966
+        per_cell: [30.359, 16.555, 26.707, 82.243]
+        knobs: {q_rel: 0.0199, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 6
+        objective: 39.446
+        per_cell: [29.405, 15.719, 28.248, 84.413]
+        knobs: {q_rel: 0.0045, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 10.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 3
+        objective: 39.855
+        per_cell: [35.241, 15.97, 24.109, 84.101]
+        knobs: {q_rel: 0.015, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 2
+        objective: 41.948
+        per_cell: [37.149, 19.816, 25.501, 85.325]
+        knobs: {q_rel: 0.0016, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 9
+        objective: 43.436
+        per_cell: [37.486, 25.279, 26.522, 84.457]
+        knobs: {q_rel: 0.0185, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 13
+        objective: 43.469
+        per_cell: [33.502, 20.736, 33.111, 86.526]
+        knobs: {q_rel: 0.0424, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 14
+        objective: 44.342
+        per_cell: [34.063, 23.746, 32.053, 87.506]
+        knobs: {q_rel: 0.0235, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 4
+        objective: 47.542
+        per_cell: [53.535, 25.418, 27.023, 84.19]
+        knobs: {q_rel: 0.0025, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 5
+        objective: 49.213
+        per_cell: [39.731, 29.404, 39.532, 88.184]
+        knobs: {q_rel: 0.0405, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 16
+        objective: 50.633
+        per_cell: [45.006, 34.783, 36.451, 86.293]
+        knobs: {q_rel: 0.0356, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 10
+        objective: 51.275
+        per_cell: [41.19, 36.706, 40.646, 86.56]
+        knobs: {q_rel: 0.0436, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 0
+        objective: 52.757
+        per_cell: [66.162, 33.445, 29.547, 81.876]
+        knobs: {}
+      - trial: 1
+        objective: 53.382
+        per_cell: [40.067, 40.635, 42.149, 90.676]
+        knobs: {q_rel: 0.0314, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 7
+        objective: 62.295
+        per_cell: [56.173, 55.491, 44.302, 93.213]
+        knobs: {q_rel: 0.0133, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 11
+        objective: 67.493
+        per_cell: [58.642, 67.113, 50.26, 93.959]
+        knobs: {q_rel: 0.0055, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 22
+        objective: 69.014
+        per_cell: [64.31, 70.346, 48.645, 92.757]
+        knobs: {q_rel: 0.0045, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      ideal:
+      - trial: 17
+        objective: 8.538
+        per_cell: [16.555, 6.048, 3.081, 8.467]
+        knobs: {q_rel: 0.0082, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 5
+        objective: 8.539
+        per_cell: [16.723, 5.574, 3.137, 8.723]
+        knobs: {q_rel: 0.0071, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 12
+        objective: 10.196
+        per_cell: [17.394, 5.881, 3.248, 14.263]
+        knobs: {q_rel: 0.0027, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 9
+        objective: 11.119
+        per_cell: [24.273, 7.497, 4.807, 7.899]
+        knobs: {q_rel: 0.0032, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 11
+        objective: 11.474
+        per_cell: [16.834, 5.156, 3.155, 20.75]
+        knobs: {q_rel: 0.0016, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 19
+        objective: 11.616
+        per_cell: [17.953, 8.278, 4.937, 15.298]
+        knobs: {q_rel: 0.0323, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 7
+        objective: 12.086
+        per_cell: [21.868, 9.225, 5.401, 11.849]
+        knobs: {q_rel: 0.0394, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 4.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 14
+        objective: 12.376
+        per_cell: [26.846, 9.058, 5.067, 8.534]
+        knobs: {q_rel: 0.0013, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 23
+        objective: 13.015
+        per_cell: [19.016, 6.94, 4.454, 21.651]
+        knobs: {q_rel: 0.0083, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 4
+        objective: 13.427
+        per_cell: [17.785, 5.936, 3.675, 26.313]
+        knobs: {q_rel: 0.0025, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 6
+        objective: 13.896
+        per_cell: [18.009, 5.936, 3.322, 28.316]
+        knobs: {q_rel: 0.0013, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 13
+        objective: 13.967
+        per_cell: [22.875, 10.674, 5.809, 16.511]
+        knobs: {q_rel: 0.0063, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 0
+        objective: 14.362
+        per_cell: [30.201, 11.26, 6.329, 9.657]
+        knobs: {}
+      - trial: 8
+        objective: 14.762
+        per_cell: [25.615, 11.511, 6.236, 15.688]
+        knobs: {q_rel: 0.0046, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 21
+        objective: 15.782
+        per_cell: [18.009, 7.358, 4.974, 32.788]
+        knobs: {q_rel: 0.0051, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 22
+        objective: 16.012
+        per_cell: [28.02, 11.873, 7.164, 16.989]
+        knobs: {q_rel: 0.0023, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 20
+        objective: 16.599
+        per_cell: [19.072, 7.525, 5.141, 34.657]
+        knobs: {q_rel: 0.0043, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 1
+        objective: 17.695
+        per_cell: [26.566, 9.476, 5.197, 29.539]
+        knobs: {q_rel: 0.0045, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 3
+        objective: 18.235
+        per_cell: [21.756, 10.033, 6.236, 34.913]
+        knobs: {q_rel: 0.0178, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 18
+        objective: 18.378
+        per_cell: [23.098, 10.674, 6.162, 33.578]
+        knobs: {q_rel: 0.0096, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 10
+        objective: 18.967
+        per_cell: [23.714, 11.678, 8.111, 32.365]
+        knobs: {q_rel: 0.0342, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 2
+        objective: 21.861
+        per_cell: [32.606, 13.322, 7.647, 33.867]
+        knobs: {q_rel: 0.0036, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 16
+        objective: 23.639
+        per_cell: [28.188, 14.855, 11.247, 40.265]
+        knobs: {q_rel: 0.038, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 15
+        objective: 24.736
+        per_cell: [29.251, 14.716, 11.396, 43.58]
+        knobs: {q_rel: 0.0467, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      nominal:
+      - trial: 6
+        objective: 10.293
+        per_cell: [18.792, 8.027, 4.25, 10.102]
+        knobs: {q_rel: 0.0104, r_px: 1.0, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 14
+        objective: 10.731
+        per_cell: [16.555, 6.187, 4.027, 16.155]
+        knobs: {q_rel: 0.0023, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.5, gate_px: 10.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 21
+        objective: 11.023
+        per_cell: [20.526, 8.278, 4.863, 10.425]
+        knobs: {q_rel: 0.0169, r_px: 1.0, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 4.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 8
+        objective: 11.183
+        per_cell: [21.756, 7.302, 5.104, 10.57]
+        knobs: {q_rel: 0.0234, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 20
+        objective: 12.035
+        per_cell: [19.463, 8.361, 4.64, 15.676]
+        knobs: {q_rel: 0.0067, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 7
+        objective: 12.103
+        per_cell: [18.009, 7.023, 5.234, 18.146]
+        knobs: {q_rel: 0.0173, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 4.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 1
+        objective: 12.429
+        per_cell: [24.609, 8.724, 5.401, 10.981]
+        knobs: {q_rel: 0.0222, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 2
+        objective: 12.729
+        per_cell: [20.47, 8.027, 5.475, 16.945]
+        knobs: {q_rel: 0.0218, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 18
+        objective: 12.74
+        per_cell: [26.846, 8.863, 4.603, 10.648]
+        knobs: {q_rel: 0.0063, r_px: 1.0, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 16
+        objective: 13.674
+        per_cell: [16.387, 6.605, 4.788, 26.914]
+        knobs: {q_rel: 0.0165, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 16.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 10
+        objective: 14.394
+        per_cell: [25.224, 10.535, 5.438, 16.377]
+        knobs: {q_rel: 0.001, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 4
+        objective: 14.665
+        per_cell: [25.224, 11.622, 5.438, 16.377]
+        knobs: {q_rel: 0.0014, r_px: 0.6, r_time_ms: 2.5, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 9
+        objective: 14.68
+        per_cell: [24.217, 8.361, 6.96, 19.181]
+        knobs: {q_rel: 0.0219, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 4, n_hold_q: 4}
+      - trial: 0
+        objective: 15.495
+        per_cell: [31.991, 12.263, 5.865, 11.86]
+        knobs: {}
+      - trial: 15
+        objective: 16.18
+        per_cell: [18.568, 6.271, 5.902, 33.979]
+        knobs: {q_rel: 0.0093, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 23
+        objective: 16.731
+        per_cell: [30.313, 10.507, 6.644, 19.459]
+        knobs: {q_rel: 0.0017, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 13
+        objective: 17.526
+        per_cell: [23.21, 10.702, 6.44, 29.751]
+        knobs: {q_rel: 0.0011, r_px: 0.3, r_time_ms: 2.5, aim_frac: 0.7, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 19
+        objective: 17.596
+        per_cell: [30.872, 11.929, 6.923, 20.661]
+        knobs: {q_rel: 0.0031, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 17
+        objective: 17.811
+        per_cell: [32.271, 12.793, 6.7, 19.482]
+        knobs: {q_rel: 0.002, r_px: 0.6, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 3
+        objective: 17.844
+        per_cell: [23.602, 8.974, 6.589, 32.21]
+        knobs: {q_rel: 0.0048, r_px: 0.3, r_time_ms: 1.6, aim_frac: 0.5, gate_px: 16.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 5
+        objective: 18.096
+        per_cell: [27.293, 11.789, 9.837, 23.465]
+        knobs: {q_rel: 0.047, r_px: 0.6, r_time_ms: 1.6, aim_frac: 0.7, gate_px: 10.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+      - trial: 11
+        objective: 19.08
+        per_cell: [22.036, 8.166, 8.278, 37.839]
+        knobs: {q_rel: 0.0101, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.7, gate_px: 16.0,
+          restart: zero, n_delay_q: 1, n_hold_q: 1}
+      - trial: 12
+        objective: 24.073
+        per_cell: [34.228, 15.552, 11.823, 34.691]
+        knobs: {q_rel: 0.0026, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.3, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 1, n_hold_q: 1}
+      - trial: 22
+        objective: 24.953
+        per_cell: [32.718, 13.601, 13.753, 39.742]
+        knobs: {q_rel: 0.0371, r_px: 0.3, r_time_ms: 0.8, aim_frac: 0.5, gate_px: 6.0,
+          restart: midpoint, n_delay_q: 4, n_hold_q: 4}
+    lead:
+      harsh:
+      - trial: 4
+        objective: 4.9
+        per_cell: [5.275, 1.115, 1.875, 11.337]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 16.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 19
+        objective: 5.2
+        per_cell: [6.678, 0.948, 2.06, 11.115]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 10.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 3
+        objective: 5.226
+        per_cell: [5.387, 1.031, 2.079, 12.405]
+        knobs: {order: 1, aim_frac: 0.3, gate_px: 16.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 5
+        objective: 5.385
+        per_cell: [5.724, 1.171, 1.763, 12.884]
+        knobs: {order: 1, aim_frac: 0.3, gate_px: 16.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 11
+        objective: 5.557
+        per_cell: [6.79, 0.92, 2.19, 12.328]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 6.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 18
+        objective: 5.564
+        per_cell: [5.275, 1.171, 2.004, 13.807]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 16.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 1
+        objective: 5.659
+        per_cell: [6.004, 0.864, 2.45, 13.318]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 6.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 14
+        objective: 5.701
+        per_cell: [6.79, 1.31, 1.819, 12.884]
+        knobs: {order: 1, aim_frac: 0.3, gate_px: 10.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 22
+        objective: 5.776
+        per_cell: [6.061, 1.087, 3.007, 12.951]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 4.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 9
+        objective: 5.779
+        per_cell: [6.453, 0.808, 2.06, 13.796]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 16.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 20
+        objective: 5.825
+        per_cell: [6.678, 0.975, 2.042, 13.607]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 10.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 23
+        objective: 5.825
+        per_cell: [6.678, 0.975, 2.042, 13.607]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 10.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 2
+        objective: 6.007
+        per_cell: [7.127, 1.031, 3.118, 12.75]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 4.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 13
+        objective: 6.054
+        per_cell: [6.734, 1.198, 2.209, 14.074]
+        knobs: {order: 1, aim_frac: 0.3, gate_px: 6.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 6
+        objective: 20.801
+        per_cell: [13.468, 4.543, 8.63, 56.564]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 16.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 21
+        objective: 20.801
+        per_cell: [13.468, 4.543, 8.63, 56.564]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 16.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 7
+        objective: 21.174
+        per_cell: [16.554, 4.069, 8.241, 55.83]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 10.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 15
+        objective: 21.185
+        per_cell: [13.973, 4.153, 8.148, 58.467]
+        knobs: {order: 2, aim_frac: 0.5, gate_px: 6.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 8
+        objective: 21.596
+        per_cell: [13.412, 4.264, 8.148, 60.559]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 4.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 17
+        objective: 22.437
+        per_cell: [15.937, 3.93, 8.278, 61.604]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 10.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 10
+        objective: 22.547
+        per_cell: [14.478, 6.689, 9.595, 59.424]
+        knobs: {order: 2, aim_frac: 0.5, gate_px: 10.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 12
+        objective: 22.583
+        per_cell: [14.254, 5.268, 10.208, 60.603]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 6.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 0
+        objective: 22.886
+        per_cell: [14.815, 7.386, 9.41, 59.935]
+        knobs: {}
+      - trial: 16
+        objective: 22.953
+        per_cell: [17.003, 5.992, 9.15, 59.668]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 4.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      ideal:
+      - trial: 10
+        objective: 4.157
+        per_cell: [12.192, 2.174, 0.984, 1.279]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 4.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 11
+        objective: 4.211
+        per_cell: [10.57, 2.592, 0.891, 2.793]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 6.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 5
+        objective: 4.23
+        per_cell: [12.472, 2.313, 0.854, 1.279]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 6.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 12
+        objective: 4.23
+        per_cell: [12.472, 2.313, 0.854, 1.279]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 6.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 16
+        objective: 4.23
+        per_cell: [12.472, 2.313, 0.854, 1.279]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 6.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 4
+        objective: 4.349
+        per_cell: [12.36, 2.174, 1.503, 1.357]
+        knobs: {order: 1, aim_frac: 0.3, gate_px: 16.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 7
+        objective: 4.362
+        per_cell: [12.752, 2.174, 1.244, 1.279]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 16.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 9
+        objective: 4.366
+        per_cell: [10.962, 2.62, 0.891, 2.993]
+        knobs: {order: 2, aim_frac: 0.5, gate_px: 6.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 3
+        objective: 4.401
+        per_cell: [13.087, 2.174, 0.984, 1.357]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 10.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 13
+        objective: 4.439
+        per_cell: [13.031, 2.174, 1.114, 1.435]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 10.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 21
+        objective: 4.514
+        per_cell: [11.186, 2.648, 0.928, 3.293]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 6.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 1
+        objective: 4.791
+        per_cell: [10.123, 3.54, 2.097, 3.405]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 16.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 6
+        objective: 4.791
+        per_cell: [10.123, 3.54, 2.097, 3.405]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 16.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 15
+        objective: 4.912
+        per_cell: [10.291, 3.54, 2.134, 3.683]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 16.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 17
+        objective: 4.942
+        per_cell: [11.633, 3.233, 1.763, 3.138]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 6.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 18
+        objective: 4.942
+        per_cell: [11.633, 3.233, 1.763, 3.138]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 6.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 20
+        objective: 5.036
+        per_cell: [11.745, 3.177, 1.819, 3.405]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 10.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 0
+        objective: 5.098
+        per_cell: [12.025, 3.261, 1.745, 3.36]
+        knobs: {}
+      - trial: 2
+        objective: 5.098
+        per_cell: [12.025, 3.261, 1.745, 3.36]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 6.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 23
+        objective: 5.138
+        per_cell: [11.969, 4.292, 1.299, 2.993]
+        knobs: {order: 2, aim_frac: 0.5, gate_px: 4.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 8
+        objective: 5.171
+        per_cell: [11.969, 3.177, 1.856, 3.683]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 10.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 19
+        objective: 5.171
+        per_cell: [11.969, 3.177, 1.856, 3.683]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 10.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 14
+        objective: 5.582
+        per_cell: [13.535, 3.54, 1.893, 3.36]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 4.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 22
+        objective: 5.582
+        per_cell: [13.535, 3.54, 1.893, 3.36]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 4.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      nominal:
+      - trial: 12
+        objective: 3.05
+        per_cell: [6.935, 2.648, 1.058, 1.558]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 6.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 22
+        objective: 3.05
+        per_cell: [6.935, 2.648, 1.058, 1.558]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 6.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 23
+        objective: 3.05
+        per_cell: [6.935, 2.648, 1.058, 1.558]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 6.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 13
+        objective: 3.152
+        per_cell: [7.774, 2.202, 1.151, 1.48]
+        knobs: {order: 1, aim_frac: 0.3, gate_px: 16.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 4
+        objective: 3.221
+        per_cell: [8.054, 2.146, 1.151, 1.535]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 4.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 5
+        objective: 3.244
+        per_cell: [7.662, 2.648, 1.188, 1.48]
+        knobs: {order: 1, aim_frac: 0.3, gate_px: 16.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 6
+        objective: 3.244
+        per_cell: [7.662, 2.648, 1.188, 1.48]
+        knobs: {order: 1, aim_frac: 0.5, gate_px: 16.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 1
+        objective: 3.29
+        per_cell: [8.221, 2.202, 1.169, 1.569]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 4.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 10
+        objective: 3.324
+        per_cell: [7.886, 2.703, 1.206, 1.502]
+        knobs: {order: 1, aim_frac: 0.7, gate_px: 16.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 20
+        objective: 4.108
+        per_cell: [8.11, 2.341, 1.485, 4.495]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 10.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 11
+        objective: 4.267
+        per_cell: [8.445, 2.369, 1.503, 4.751]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 10.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 21
+        objective: 4.28
+        per_cell: [8.221, 2.453, 1.485, 4.962]
+        knobs: {order: 2, aim_frac: 0.5, gate_px: 16.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 7
+        objective: 4.307
+        per_cell: [8.277, 2.453, 1.503, 4.996]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 16.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 15
+        objective: 4.307
+        per_cell: [8.277, 2.453, 1.503, 4.996]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 16.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 17
+        objective: 4.471
+        per_cell: [8.837, 2.48, 1.559, 5.007]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 10.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 14
+        objective: 4.51
+        per_cell: [8.613, 2.564, 1.578, 5.285]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 16.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 19
+        objective: 4.628
+        per_cell: [9.396, 2.731, 1.633, 4.751]
+        knobs: {order: 2, aim_frac: 0.5, gate_px: 4.0, restart: zero, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 9
+        objective: 4.694
+        per_cell: [9.732, 2.592, 1.448, 5.007]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 6.0, restart: zero, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 16
+        objective: 5.177
+        per_cell: [9.62, 4.069, 2.023, 4.996]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 16.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 18
+        objective: 5.341
+        per_cell: [10.291, 4.013, 2.097, 4.962]
+        knobs: {order: 2, aim_frac: 0.3, gate_px: 10.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 3
+        objective: 5.519
+        per_cell: [10.682, 4.069, 2.116, 5.207]
+        knobs: {order: 2, aim_frac: 0.5, gate_px: 10.0, restart: midpoint, n_delay_q: 4,
+          n_hold_q: 4}
+      - trial: 2
+        objective: 5.547
+        per_cell: [10.347, 4.208, 2.116, 5.518]
+        knobs: {order: 2, aim_frac: 0.7, gate_px: 16.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+      - trial: 0
+        objective: 5.63
+        per_cell: [10.906, 4.292, 2.116, 5.207]
+        knobs: {}
+      - trial: 8
+        objective: 5.791
+        per_cell: [11.186, 4.292, 2.524, 5.162]
+        knobs: {order: 2, aim_frac: 0.5, gate_px: 4.0, restart: midpoint, n_delay_q: 1,
+          n_hold_q: 1}
+    poly:
+      harsh:
+      - trial: 17
+        objective: 5.377
+        per_cell: [7.744, 1.254, 1.819, 10.692]
+        knobs: {degree: 2, window: 6, aim_frac: 0.3, gate_px: 10.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 16
+        objective: 5.677
+        per_cell: [8.474, 1.143, 2.357, 10.737]
+        knobs: {degree: 2, window: 6, aim_frac: 0.3, gate_px: 6.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 12
+        objective: 6.79
+        per_cell: [7.127, 1.226, 2.895, 15.91]
+        knobs: {degree: 2, window: 5, aim_frac: 0.3, gate_px: 16.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 22
+        objective: 6.79
+        per_cell: [7.127, 1.226, 2.895, 15.91]
+        knobs: {degree: 2, window: 5, aim_frac: 0.3, gate_px: 16.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 18
+        objective: 8.054
+        per_cell: [12.963, 2.871, 3.619, 12.761]
+        knobs: {degree: 2, window: 6, aim_frac: 0.3, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 19
+        objective: 8.331
+        per_cell: [17.452, 2.48, 3.322, 10.069]
+        knobs: {degree: 2, window: 10, aim_frac: 0.5, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 21
+        objective: 8.604
+        per_cell: [13.861, 2.954, 3.582, 14.019]
+        knobs: {degree: 2, window: 6, aim_frac: 0.5, gate_px: 10.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 0
+        objective: 9.59
+        per_cell: [13.861, 3.122, 4.566, 16.811]
+        knobs: {}
+      - trial: 5
+        objective: 9.59
+        per_cell: [13.861, 3.122, 4.566, 16.811]
+        knobs: {degree: 2, window: 6, aim_frac: 0.5, gate_px: 6.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 10
+        objective: 9.753
+        per_cell: [14.029, 3.958, 3.322, 17.701]
+        knobs: {degree: 3, window: 10, aim_frac: 0.5, gate_px: 10.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 3
+        objective: 11.569
+        per_cell: [13.861, 5.881, 5.716, 20.817]
+        knobs: {degree: 2, window: 5, aim_frac: 0.7, gate_px: 6.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 4
+        objective: 12.131
+        per_cell: [15.544, 5.017, 6.143, 21.818]
+        knobs: {degree: 2, window: 5, aim_frac: 0.7, gate_px: 4.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 14
+        objective: 12.206
+        per_cell: [12.346, 3.317, 4.826, 28.338]
+        knobs: {degree: 3, window: 8, aim_frac: 0.5, gate_px: 10.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 20
+        objective: 12.206
+        per_cell: [12.346, 3.317, 4.826, 28.338]
+        knobs: {degree: 3, window: 8, aim_frac: 0.5, gate_px: 10.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 6
+        objective: 13.649
+        per_cell: [13.019, 4.404, 5.865, 31.308]
+        knobs: {degree: 2, window: 4, aim_frac: 0.3, gate_px: 10.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 13
+        objective: 15.122
+        per_cell: [16.105, 5.268, 5.995, 33.122]
+        knobs: {degree: 3, window: 8, aim_frac: 0.3, gate_px: 4.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 1
+        objective: 15.27
+        per_cell: [15.881, 5.518, 6.737, 32.944]
+        knobs: {degree: 3, window: 8, aim_frac: 0.5, gate_px: 6.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 9
+        objective: 16.917
+        per_cell: [24.186, 8.751, 9.54, 25.189]
+        knobs: {degree: 3, window: 10, aim_frac: 0.5, gate_px: 4.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 2
+        objective: 19.288
+        per_cell: [13.412, 4.515, 8.166, 51.057]
+        knobs: {degree: 3, window: 6, aim_frac: 0.3, gate_px: 16.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 8
+        objective: 20.591
+        per_cell: [17.059, 7.107, 8.575, 49.622]
+        knobs: {degree: 3, window: 6, aim_frac: 0.5, gate_px: 4.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 7
+        objective: 23.889
+        per_cell: [21.493, 8.11, 11.86, 54.094]
+        knobs: {degree: 3, window: 6, aim_frac: 0.5, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 15
+        objective: 26.97
+        per_cell: [15.432, 9.783, 13.976, 68.692]
+        knobs: {degree: 3, window: 5, aim_frac: 0.7, gate_px: 10.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 11
+        objective: 51.019
+        per_cell: [34.4, 40.19, 38.901, 90.587]
+        knobs: {degree: 3, window: 4, aim_frac: 0.7, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 23
+        objective: 51.334
+        per_cell: [40.909, 41.165, 34.577, 88.685]
+        knobs: {degree: 3, window: 4, aim_frac: 0.7, gate_px: 10.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      ideal:
+      - trial: 5
+        objective: 3.775
+        per_cell: [10.123, 2.23, 1.021, 1.725]
+        knobs: {degree: 2, window: 4, aim_frac: 0.5, gate_px: 10.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 19
+        objective: 4.144
+        per_cell: [11.857, 2.369, 0.891, 1.457]
+        knobs: {degree: 2, window: 4, aim_frac: 0.7, gate_px: 6.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 14
+        objective: 4.609
+        per_cell: [13.255, 2.23, 1.262, 1.691]
+        knobs: {degree: 2, window: 5, aim_frac: 0.3, gate_px: 16.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 2
+        objective: 5.522
+        per_cell: [14.15, 3.79, 2.023, 2.125]
+        knobs: {degree: 2, window: 4, aim_frac: 0.5, gate_px: 6.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 13
+        objective: 5.944
+        per_cell: [10.515, 2.954, 1.652, 8.656]
+        knobs: {degree: 3, window: 5, aim_frac: 0.5, gate_px: 16.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 18
+        objective: 6.076
+        per_cell: [18.065, 2.536, 1.299, 2.403]
+        knobs: {degree: 3, window: 8, aim_frac: 0.7, gate_px: 16.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 10
+        objective: 6.082
+        per_cell: [18.68, 3.038, 0.909, 1.702]
+        knobs: {degree: 3, window: 8, aim_frac: 0.7, gate_px: 6.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 20
+        objective: 6.271
+        per_cell: [20.582, 2.341, 0.872, 1.291]
+        knobs: {degree: 2, window: 6, aim_frac: 0.3, gate_px: 4.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 3
+        objective: 6.33
+        per_cell: [16.723, 4.069, 2.301, 2.225]
+        knobs: {degree: 2, window: 5, aim_frac: 0.5, gate_px: 6.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 12
+        objective: 6.371
+        per_cell: [16.443, 4.459, 2.357, 2.225]
+        knobs: {degree: 2, window: 5, aim_frac: 0.7, gate_px: 4.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 0
+        objective: 7.723
+        per_cell: [21.756, 4.208, 2.468, 2.459]
+        knobs: {}
+      - trial: 7
+        objective: 7.984
+        per_cell: [27.517, 2.313, 0.817, 1.291]
+        knobs: {degree: 2, window: 8, aim_frac: 0.3, gate_px: 4.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 8
+        objective: 8.203
+        per_cell: [18.904, 6.187, 3.415, 4.306]
+        knobs: {degree: 3, window: 6, aim_frac: 0.5, gate_px: 10.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 21
+        objective: 8.36
+        per_cell: [28.971, 2.313, 0.854, 1.302]
+        knobs: {degree: 2, window: 8, aim_frac: 0.3, gate_px: 6.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 9
+        objective: 8.754
+        per_cell: [30.369, 2.174, 0.984, 1.491]
+        knobs: {degree: 2, window: 8, aim_frac: 0.7, gate_px: 10.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 22
+        objective: 8.76
+        per_cell: [16.107, 5.936, 3.359, 9.635]
+        knobs: {degree: 3, window: 5, aim_frac: 0.7, gate_px: 10.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 16
+        objective: 8.761
+        per_cell: [29.922, 2.174, 1.225, 1.725]
+        knobs: {degree: 2, window: 8, aim_frac: 0.5, gate_px: 16.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 4
+        objective: 9.824
+        per_cell: [25.0, 6.104, 4.454, 3.738]
+        knobs: {degree: 3, window: 8, aim_frac: 0.5, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 15
+        objective: 11.42
+        per_cell: [35.291, 3.93, 3.044, 3.416]
+        knobs: {degree: 2, window: 8, aim_frac: 0.7, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 6
+        objective: 11.426
+        per_cell: [40.324, 2.313, 1.188, 1.88]
+        knobs: {degree: 2, window: 10, aim_frac: 0.3, gate_px: 16.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 17
+        objective: 11.546
+        per_cell: [41.331, 2.397, 0.965, 1.491]
+        knobs: {degree: 2, window: 10, aim_frac: 0.7, gate_px: 10.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 1
+        objective: 12.052
+        per_cell: [33.11, 6.438, 4.566, 4.094]
+        knobs: {degree: 3, window: 10, aim_frac: 0.3, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 23
+        objective: 14.173
+        per_cell: [45.638, 4.348, 2.914, 3.794]
+        knobs: {degree: 2, window: 10, aim_frac: 0.3, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 11
+        objective: 18.925
+        per_cell: [20.358, 9.197, 7.183, 38.963]
+        knobs: {degree: 3, window: 4, aim_frac: 0.7, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      nominal:
+      - trial: 18
+        objective: 3.588
+        per_cell: [9.284, 2.174, 1.169, 1.725]
+        knobs: {degree: 2, window: 5, aim_frac: 0.3, gate_px: 10.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 23
+        objective: 4.019
+        per_cell: [11.018, 2.146, 1.188, 1.725]
+        knobs: {degree: 2, window: 6, aim_frac: 0.3, gate_px: 10.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 5
+        objective: 4.264
+        per_cell: [10.682, 2.369, 1.225, 2.781]
+        knobs: {degree: 3, window: 8, aim_frac: 0.7, gate_px: 10.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 9
+        objective: 4.599
+        per_cell: [10.291, 2.731, 1.503, 3.872]
+        knobs: {degree: 3, window: 6, aim_frac: 0.5, gate_px: 6.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 21
+        objective: 4.997
+        per_cell: [10.515, 4.571, 1.93, 2.971]
+        knobs: {degree: 2, window: 4, aim_frac: 0.3, gate_px: 6.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 0
+        objective: 5.509
+        per_cell: [12.416, 5.045, 1.893, 2.681]
+        knobs: {}
+      - trial: 16
+        objective: 5.526
+        per_cell: [12.36, 4.961, 2.134, 2.648]
+        knobs: {degree: 2, window: 6, aim_frac: 0.3, gate_px: 10.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 14
+        objective: 5.563
+        per_cell: [17.394, 2.258, 1.076, 1.524]
+        knobs: {degree: 2, window: 8, aim_frac: 0.3, gate_px: 4.0, restart: zero,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 6
+        objective: 5.662
+        per_cell: [12.864, 5.1, 1.949, 2.737]
+        knobs: {degree: 2, window: 6, aim_frac: 0.7, gate_px: 6.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 1
+        objective: 5.915
+        per_cell: [18.736, 2.313, 1.076, 1.535]
+        knobs: {degree: 2, window: 8, aim_frac: 0.5, gate_px: 4.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 8
+        objective: 6.102
+        per_cell: [18.96, 2.202, 1.188, 2.058]
+        knobs: {degree: 2, window: 8, aim_frac: 0.5, gate_px: 16.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 4
+        objective: 6.727
+        per_cell: [11.409, 2.843, 2.543, 10.113]
+        knobs: {degree: 3, window: 5, aim_frac: 0.5, gate_px: 6.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 20
+        objective: 7.186
+        per_cell: [19.072, 5.156, 1.856, 2.659]
+        knobs: {degree: 2, window: 8, aim_frac: 0.5, gate_px: 6.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 2
+        objective: 7.564
+        per_cell: [19.407, 5.295, 2.116, 3.438]
+        knobs: {degree: 2, window: 8, aim_frac: 0.7, gate_px: 4.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 10
+        objective: 7.667
+        per_cell: [14.485, 7.274, 3.378, 5.53]
+        knobs: {degree: 3, window: 6, aim_frac: 0.7, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 7
+        objective: 7.814
+        per_cell: [16.611, 7.497, 3.267, 3.883]
+        knobs: {degree: 3, window: 8, aim_frac: 0.3, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 12
+        objective: 8.119
+        per_cell: [17.17, 8.278, 3.155, 3.872]
+        knobs: {degree: 3, window: 8, aim_frac: 0.3, gate_px: 10.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 15
+        objective: 9.017
+        per_cell: [20.638, 8.305, 3.229, 3.894]
+        knobs: {degree: 3, window: 10, aim_frac: 0.3, gate_px: 10.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 13
+        objective: 9.828
+        per_cell: [16.611, 7.302, 4.027, 11.371]
+        knobs: {degree: 3, window: 5, aim_frac: 0.5, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 17
+        objective: 9.982
+        per_cell: [28.803, 6.382, 2.004, 2.737]
+        knobs: {degree: 2, window: 10, aim_frac: 0.5, gate_px: 6.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 19
+        objective: 10.323
+        per_cell: [17.506, 7.386, 4.195, 12.205]
+        knobs: {degree: 3, window: 5, aim_frac: 0.7, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 1, n_hold_q: 1}
+      - trial: 11
+        objective: 15.872
+        per_cell: [14.933, 5.63, 6.811, 36.115]
+        knobs: {degree: 3, window: 4, aim_frac: 0.3, gate_px: 6.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 3
+        objective: 16.591
+        per_cell: [15.045, 6.159, 7.777, 37.383]
+        knobs: {degree: 3, window: 4, aim_frac: 0.7, gate_px: 16.0, restart: zero,
+          n_delay_q: 4, n_hold_q: 4}
+      - trial: 22
+        objective: 19.092
+        per_cell: [20.638, 8.724, 9.113, 37.895]
+        knobs: {degree: 3, window: 4, aim_frac: 0.5, gate_px: 16.0, restart: midpoint,
+          n_delay_q: 4, n_hold_q: 4}
+  merged_from:
+    cells:
+    - [100, 10.0]
+    - [200, 50.0]
+    - [300, 25.0]
+    - [500, 100.0]
+    seed: 1000
+    paths: 6
+    clock: '5.5'
+    trials: 24
+    objective: mean over cells of mean Error %

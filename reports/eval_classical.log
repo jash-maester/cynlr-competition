@@ -1,0 +1,20 @@
+9 controllers x 3 profiles x 5 cells x 2 schedules, 32 paths/cell, tuned=/Users/jash/Work/CynLR/configs/classical_tuned.yaml
+| profile | speed | size | echo mean % | best (packet) | best (5.5 ms) |
+|---|---|---|---|---|---|
+| ideal | 100 | 10 | 68.76 | **poly** 7.48 % (pass 0 %, p95 13.91) | **poly** 7.23 % (pass 0 %, p95 14.24) |
+| ideal | 200 | 50 | 32.14 | **lead** 1.58 % (pass 31 %, p95 3.25) | **lead** 1.64 % (pass 28 %, p95 3.33) |
+| ideal | 300 | 25 | 37.06 | **lead** 1.15 % (pass 38 %, p95 2.05) | **lead** 1.16 % (pass 38 %, p95 1.94) |
+| ideal | 500 | 10 | 99.35 | **abg** 81.92 % (pass 0 %, p95 87.80) | **abg** 80.48 % (pass 0 %, p95 87.52) |
+| ideal | 500 | 100 | 69.49 | **abg** 1.63 % (pass 25 %, p95 4.48) | **abg** 1.64 % (pass 22 %, p95 4.50) |
+| nominal | 100 | 10 | 64.50 | **lead** 7.64 % (pass 3 %, p95 14.63) | **lead** 8.29 % (pass 0 %, p95 16.12) |
+| nominal | 200 | 50 | 37.84 | **lead** 1.96 % (pass 19 %, p95 3.42) | **lead** 1.87 % (pass 25 %, p95 3.25) |
+| nominal | 300 | 25 | 38.41 | **lead** 1.45 % (pass 38 %, p95 2.67) | **lead** 1.18 % (pass 50 %, p95 2.34) |
+| nominal | 500 | 10 | 99.91 | **abg** 84.94 % (pass 0 %, p95 92.02) | **abg** 82.81 % (pass 0 %, p95 90.76) |
+| nominal | 500 | 100 | 58.43 | **abg** 2.13 % (pass 25 %, p95 2.09) | **abg** 2.21 % (pass 22 %, p95 2.30) |
+| harsh | 100 | 10 | 80.77 | **lead** 13.42 % (pass 0 %, p95 30.51) | **lead** 14.30 % (pass 0 %, p95 33.05) |
+| harsh | 200 | 50 | 98.35 | **lead** 0.71 % (pass 66 %, p95 1.67) | **abg** 0.70 % (pass 66 %, p95 1.84) |
+| harsh | 300 | 25 | 55.65 | **lead** 0.95 % (pass 59 %, p95 2.49) | **abg** 0.90 % (pass 69 %, p95 2.88) |
+| harsh | 500 | 10 | 99.85 | **abg** 95.90 % (pass 0 %, p95 98.26) | **abg** 96.22 % (pass 0 %, p95 97.96) |
+| harsh | 500 | 100 | 87.74 | **abg** 8.19 % (pass 3 %, p95 17.79) | **abg** 21.74 % (pass 0 %, p95 42.79) |
+
+wrote /Users/jash/Work/CynLR/reports/classical.md and /Users/jash/Work/CynLR/reports/classical.json (1812 s)

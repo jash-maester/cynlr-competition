@@ -1,0 +1,10 @@
+3 controllers x 1 profiles x 5 cells x 1 schedules, 32 paths/cell, tuned=/Users/jash/Work/CynLR/configs/classical_tuned.yaml
+| profile | speed | size | echo mean % | best (5.5 ms) |
+|---|---|---|---|---|
+| harsh | 100 | 10 | 67.43 | **hedge** 26.07 % (pass 0 %, p95 57.41) |
+| harsh | 200 | 50 | 9.64 | **hedge** 27.47 % (pass 3 %, p95 84.27) |
+| harsh | 300 | 25 | 17.74 | **hedge** 8.87 % (pass 0 %, p95 25.67) |
+| harsh | 500 | 10 | 99.66 | **spline** 98.60 % (pass 0 %, p95 99.90) |
+| harsh | 500 | 100 | 76.55 | **hedge** 36.95 % (pass 0 %, p95 65.85) |
+
+wrote reports/classical_harsh_clock_guarded.md and reports/classical_harsh_clock_guarded.json (223 s)
