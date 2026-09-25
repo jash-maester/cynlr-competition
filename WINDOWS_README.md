@@ -137,6 +137,47 @@ Every run's `packets.parquet`/`commands.parquet` replays deterministically on th
 (`run_live.py --backend replay --replay runs\windows_day1\lead --policy controller --controller lead`), so bring
 the whole `runs\` directory back.
 
+## 4b. Run the SAC policy: `run_live.py --policy sac` (2 min per run)
+
+On the Mac, before the trip, export the chosen run as a bundle (self-contained: TorchScript actor, frozen
+normaliser, resolved features / base knobs / guard, manifest with the run id, git commit and eval numbers) and
+copy `deploy\<name>\` with the repo (`runs\` is not needed):
+
+```bash
+uv run python scripts/export_policy.py runs/residual_lead_nominal_s200z50_seed1_2f8fd1 --out deploy/residual_lead_s200z50_seed1
+```
+
+The export replays the bundle against the evaluation env on a twin seed and refuses (exit 1) unless every command is
+identical (`manifest.json` → `verify.n_mismatch` must be 0). On Windows:
+
+```powershell
+uv run python scripts/run_live.py --policy sac --bundle deploy\residual_lead_s200z50_seed1 --seconds 120 --log runs\windows_day1\sac
+uv run python scripts/run_live.py --policy controller --controller lead --command-clock 5.5 --speed 200 --size 50 --seconds 120 --log runs\windows_day1\lead_ab
+```
+
+Everything else comes from the bundle: command clock (5.5 ms), speed / size (the training cell, 200 / 50 — a
+different `--speed/--size` prints an out-of-distribution WARNING), the base (`lead`, knobs of the training profile,
+frozen), the in-flight guard of the training env (`--max-inflight 1`, `--min-send-ms 5`, counted by the base's own
+delay estimator exactly as in the simulator). Alternate SAC / lead runs (A, B, A, B) at the same cell so the
+Error % comparison is paired in time. `torch` is needed (`uv sync` installs it; the first import takes a few s —
+start the app first).
+
+What to read in the summary (in addition to section 4):
+- the load line: `actor torchscript` (else `eager` — the TorchScript file did not load; the self-check still
+  guarantees the same outputs) and no self-check error;
+- `policy latency µs: command p50 … p99 …` + `stages` (base / obs_features / norm / actor / other): the whole
+  per-command computation. It must stay well below the 5.5 ms clock; p99 > 2 ms or `late ticks > 1 %` → process
+  priority High (section 1). On the Mac under heavy load it measured p50 ≈ 1.0 ms, half of it the `lead` base itself;
+- `mean diagnostics: … abs_a=…` — mean |residual| in units of 2T (≈ 0.15–0.2 in the simulator); ≈ 0 or ≈ 1 means
+  the observation is off-distribution (wrong cell, wrong obs mode) — stop and keep the log;
+- `Error % proxy` vs the lead run next to it; simulator expectation (nominal, 200/50): SAC 1.68 % vs base 2.24 %
+  mean Error % on the same eval seed (`runs/registry.csv`).
+
+Other forms: `--policy sac --run runs\<id> [--ckpt best]` (needs the run dir + training code; `--tuned-cell PROFILE`
+then picks the base knobs of another profile), `--actor eager`, `--controller-kw k=v` (override one base knob — out of
+distribution, for diagnosis only). Replays work as for the controllers (`--backend replay --replay runs\windows_day1\sac
+--policy sac --bundle deploy\…`).
+
 ## 5. If something goes wrong
 
 | symptom | cause / fix |
@@ -146,4 +187,5 @@ the whole `runs\` directory back.
 | `reconnects > 0` | desync; the client dithers 0D0A coordinates already — look for partial sends (`partial_sends`) and the app's message box |
 | packet rate < 100 Hz | the app's TX loop is slower than assumed or the UI thread stalls: `passive` shows it (`stall_like_gaps`) |
 | `late ticks` high | Python pre-empted: process priority High, power plan, nothing else running |
+| `bundle self-check failed` / `obs_dim mismatch` | the bundle and the code disagree (different torch or a changed feature/obs layout): re-export from the same commit; `--actor eager` only fixes a TorchScript load error |
 | `obs_mode` stays `unknown` | bytes 8–15 match neither reading; run `step` and look at the raw `f8/f9` in the parquet |

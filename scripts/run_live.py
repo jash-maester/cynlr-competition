@@ -200,8 +200,6 @@ class ControllerDriver:
         self.cfg = cfg
         self.guard = AckGuard(obs_mode=cfg.obs_mode, max_inflight=max_inflight, min_send_ms=min_send_ms,
                               max_idle_ms=max_idle_ms)
-        own = getattr(ctrl, "delay", None)
-        self.own = own if hasattr(own, "inflight") else None
         self._sent_hook = getattr(ctrl, "sent", None)  # policies that track the command actually sent (dither)
         if hasattr(ctrl, "attach_guard"):
             ctrl.attach_guard(self.guard)
@@ -213,6 +211,12 @@ class ControllerDriver:
         self._junctions = 0
         self._has_junctions = False
         ctrl.reset(cfg)
+
+    def own_inflight(self) -> int | None:
+        """The controller's own in-flight count (``ctrl.delay.inflight``), looked up at every decision: controllers
+        rebuild their estimator on ``reset`` (a reference taken at construction would go stale and read 0 forever)."""
+        d = getattr(self.ctrl, "delay", None)
+        return int(d.inflight) if d is not None and hasattr(d, "inflight") else None
 
     def set_obs_mode(self, mode: str) -> None:
         if mode in ("abs_diff", "blue_pos") and mode != self.cfg.obs_mode:
@@ -229,7 +233,7 @@ class ControllerDriver:
 
     def command(self, t_us: int) -> tuple[int, int] | None:
         """The controller's command for a send at ``t_us``, or None when the guard withholds the send."""
-        own = None if self.own is None else int(self.own.inflight)
+        own = self.own_inflight()
         if not self.guard.may_send(t_us / 1000.0, inflight=own):
             self.n_withheld += 1
             return None
@@ -275,7 +279,7 @@ class ControllerDriver:
             "obs_mode_used": self.cfg.obs_mode,
             "obs_mode_switches": self.n_mode_switches,
             "withheld": self.n_withheld,
-            "inflight_source": "controller" if self.own is not None else "ack_guard",
+            "inflight_source": "controller" if self.own_inflight() is not None else "ack_guard",
             "guard": self.guard.diagnostics(),
             "paths": self.paths.summary(),
             "diagnostics_mean": self.diagnostics_mean(),
@@ -609,6 +613,9 @@ def _print_summary(st: dict) -> None:
         if cu.get("n"):
             print(f"  policy latency µs: command p50 {cu['p50']} p99 {cu['p99']} max {cu['max']} (n {cu['n']}); "
                   f"observe p50 {ou.get('p50')} p99 {ou.get('p99')}")
+            sg = lat.get("stages_us") or {}
+            if sg:
+                print("    stages p50/p99 µs: " + ", ".join(f"{k} {v.get('p50')}/{v.get('p99')}" for k, v in sg.items()))
     dm = c["diagnostics_mean"]
     keys = [k for k in ("d_hat_ms", "d_sigma_ms", "inflight", "tick_ms_hat", "refresh_ms_hat", "n_hat", "horizon_ms",
                         "n_junctions", "sigma_x", "sigma_y", "p_inside", "n_delay_samples", "abs_a") if k in dm]

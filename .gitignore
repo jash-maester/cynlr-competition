@@ -21,3 +21,7 @@ runs/
 *.pth
 *.parquet
 reports/figures/*.png
+
+# exported live-policy bundles (scripts/export_policy.py): large, reproducible from runs/ — only the README is tracked
+deploy/*
+!deploy/README.md
