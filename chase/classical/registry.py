@@ -2,7 +2,8 @@
 
 Names: ``echo``, ``lead``, ``poly``, ``abg``, ``kalman_ca``, ``kalman_cj``, ``imm``, ``jpf`` (lead + the deployable
 junction particle filter, ``chase.classical.junction_pf``; it receives ``profile``/``tuned`` for its lead base),
-``jpf_oracle_timing`` (the same fed the twin's junction time and p0; evaluation only) and, lazily,
+``jpf_oracle_timing`` (the same fed the twin's junction time and p0; evaluation only), ``lead_sa`` / ``jpf_sa``
+(stall-aware variants, ``chase.classical.stall``; lead's tuned knobs) and, lazily,
 ``spline`` / ``hedge`` from ``chase.classical.spline_ctrl`` / ``chase.classical.hedge`` when those modules are
 importable (a parallel task builds them; they are resolved by a ``make``/``build`` function, a class named
 ``SplineController`` / ``HedgeController``, or any class whose ``name`` attribute equals the registry name).
@@ -39,6 +40,20 @@ def _jpf(**kw) -> Controller:
     return JunctionPFController(**kw)
 
 
+def _lead_sa(**kw) -> Controller:
+    from chase.classical.stall import (
+        make_lead_sa,  # lazy: stall-aware lead (receives profile/tuned: lead's knobs)
+    )
+
+    return make_lead_sa(**kw)
+
+
+def _jpf_sa(**kw) -> Controller:
+    from chase.classical.stall import make_jpf_sa  # lazy: stall-aware jpf on lead_sa
+
+    return make_jpf_sa(**kw)
+
+
 BUILTIN: dict[str, Callable[..., Controller]] = {
     "echo": lambda **kw: EchoController(),
     "lead": LeadController,
@@ -49,9 +64,11 @@ BUILTIN: dict[str, Callable[..., Controller]] = {
     "imm": IMMController,
     "jpf": _jpf,
     "jpf_oracle_timing": lambda **kw: _jpf(oracle_timing=True, **kw),
+    "lead_sa": _lead_sa,
+    "jpf_sa": _jpf_sa,
 }
 # factories that also receive ``profile`` / ``tuned`` (jpf builds its lead base with lead's tuned knobs)
-PROFILE_AWARE = {"jpf", "jpf_oracle_timing"}
+PROFILE_AWARE = {"jpf", "jpf_oracle_timing", "lead_sa", "jpf_sa"}
 
 LAZY: dict[str, tuple[str, str]] = {
     "spline": ("chase.classical.spline_ctrl", "SplineController"),

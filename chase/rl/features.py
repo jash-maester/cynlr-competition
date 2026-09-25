@@ -22,6 +22,10 @@ carries only the newest flags and a 10-packet flagged fraction, so this module a
   minus the command its internal lead would have sent at the same instant, ``(c_jpf - c_lead) / 2T`` (clipped at
   ``flag_blue_clip``): 0 outside jpf's window and on bases without ``lead_cmd``.  Needs ``expose_lead`` on the jpf
   controllers (``install_blend`` sets it); zeros otherwise.
+* **stall block** (``stall_diag: true``, off by default; ``chase/classical/stall.py``): the base's UI-stall
+  diagnostics (``STALL_FEATURE_NAMES``): stall visibly in progress (0/1), its elapsed time / 100 ms, the stall time
+  measured in the current path / 100 ms, the ticks lost / 10 and a validity bit.  Only stall-aware bases
+  (``lead_sa`` / ``jpf_sa``) report them; other bases give zeros (validity 0), so the layout is fixed.
 * ``command_first: true`` asks the base for its command (memoised per send instant) *before* any diagnostics are
   read, so every diagnostic describes the command about to be sent (and the per-step diagnostics cache,
   :func:`install_diag_cache`, is hit once instead of twice).
@@ -43,8 +47,8 @@ import numpy as np
 
 from chase.envs.obs import EnvState
 
-__all__ = ["DEFAULT_DIAG_KEYS", "DIAG_SCALES", "JPF_FEATURE_NAMES", "ExtraFeatures", "FeatureConfig",
-           "install_diag_cache", "raw_diagnostics"]
+__all__ = ["DEFAULT_DIAG_KEYS", "DIAG_SCALES", "JPF_FEATURE_NAMES", "STALL_FEATURE_NAMES", "ExtraFeatures",
+           "FeatureConfig", "install_diag_cache", "raw_diagnostics"]
 
 US_PER_100MS = 100_000.0
 BLUE_SIZE = 20
@@ -79,6 +83,17 @@ JPF_FEATURE_NAMES: tuple[str, ...] = (
     "jpf_sigma_t",          # junction clock sd in ticks / 10
 )
 JPF_CLIP = 10.0
+
+# stall block (fixed order; a separate block appended after every existing one, so JPF_FEATURE_NAMES and every
+# existing checkpoint's obs layout are unchanged).  Keys come from chase.classical.stall.STALL_DIAG_KEYS.
+STALL_FEATURE_NAMES: tuple[str, ...] = (
+    "stall_active",          # 0/1: the snapshot is frozen although the green should move (stall in progress)
+    "stall_elapsed",         # ms since the last distinct snapshot while active / 100 (0 otherwise)
+    "stalls_in_path",        # stall time measured since the current path's start (junction anchor) / 100 ms
+    "ticks_lost",            # the same in estimated UI ticks / 10
+    "stall_valid",           # 1 = the base reports stall diagnostics (lead_sa / jpf_sa)
+)
+STALL_CLIP = 10.0
 
 
 def raw_diagnostics(bank) -> list[dict]:
@@ -153,6 +168,7 @@ class FeatureConfig:
     jpf_diag: bool = False            # the base's jpf_* diagnostics block (JPF_FEATURE_NAMES)
     command_first: bool = False       # query the base's command before reading any diagnostics
     lead_delta: bool = False          # (base command - its internal lead's command) / 2T (blend-gate SAC)
+    stall_diag: bool = False          # the base's UI-stall diagnostics block (STALL_FEATURE_NAMES; lead_sa / jpf_sa)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any] | None) -> FeatureConfig:
@@ -196,6 +212,8 @@ class ExtraFeatures:
             d += len(JPF_FEATURE_NAMES)
         if self.cfg.lead_delta:
             d += 2
+        if self.cfg.stall_diag:
+            d += len(STALL_FEATURE_NAMES)
         return d
 
     def feature_names(self) -> list[str]:
@@ -211,6 +229,8 @@ class ExtraFeatures:
             names += list(JPF_FEATURE_NAMES)
         if self.cfg.lead_delta:
             names += ["lead_delta_x", "lead_delta_y"]
+        if self.cfg.stall_diag:
+            names += list(STALL_FEATURE_NAMES)
         return names
 
     # ------------------------------------------------------------------------------------------ state
@@ -357,6 +377,23 @@ class ExtraFeatures:
                       g("jpf_sigma_t_ms") / T / 10.0)
         return np.clip(out, -JPF_CLIP, JPF_CLIP)
 
+    def _stall_block(self, st: EnvState) -> np.ndarray:
+        out = np.zeros((self.B, len(STALL_FEATURE_NAMES)))
+        if self.bank is None:
+            return out
+        for b, d in enumerate(raw_diagnostics(self.bank)):
+            if "stall_active" not in d:
+                continue
+            vals = []
+            for k in ("stall_active", "stall_elapsed_ms", "stalls_in_current_path_ms", "ticks_lost_estimate"):
+                try:
+                    v = float(d.get(k, 0.0))
+                except (TypeError, ValueError):
+                    v = 0.0
+                vals.append(v if np.isfinite(v) else 0.0)
+            out[b] = (vals[0], vals[1] / 100.0, vals[2] / 100.0, vals[3] / 10.0, 1.0)
+        return np.clip(out, -STALL_CLIP, STALL_CLIP)
+
     def _lead_delta_block(self, st: EnvState) -> np.ndarray:
         if self.bank is None:
             return np.zeros((self.B, 2))
@@ -408,6 +445,8 @@ class ExtraFeatures:
             parts.append(self._jpf_block(st))
         if self.cfg.lead_delta:
             parts.append(self._lead_delta_block(st))
+        if self.cfg.stall_diag:
+            parts.append(self._stall_block(st))
         if not parts:
             return np.zeros((self.B, 0))
         return np.concatenate([np.asarray(p, np.float64).reshape(self.B, -1) for p in parts], axis=1)
