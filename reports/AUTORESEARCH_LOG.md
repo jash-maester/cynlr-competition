@@ -60,3 +60,13 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   to lead where jpf_sa hurts, e.g. N = 100); residual on jpf_sa + stall features (s0); pure SAC with a broader mix
   (s0); blend on jpf seed 2 (CIs). Training mix: harsh removed, f_obsnoise + f_net added. Launched 02:49,
   wall cap ≈ 05:25. Low-priority agent investigates the harsh env anomaly.
+- 03:35 — bug fixed — **Harsh anomaly explained** (`chase/envs/NOTES_harsh_anomaly.md`): `ChaseEnv` clipped every
+  command to a *fixed* box sized for the nominal 1520 px pane; harsh/ood randomise the pane (1200–1900 px), so the blue
+  stuck at x = 1492 while the green moved past it (all 3575 flagged oracle ticks had their target beyond the box).
+  The same fixed box was in the **live SAC client** — on a real screen wider than 1520 px it would have pinned the
+  blue. Fix: the right/bottom limit grows with the furthest green seen (the classical controllers' rule), in env
+  and live. Oracle on the repro cell 6.22 % → 0.01 %; env:lead 1.14 % vs client-route 1.00 %, i.e. the "≈ 2 pp
+  env-route pessimism under harsh" reported earlier (guard study, wf4c, wave 1) *was this bug*. Consequences: all
+  earlier harsh env-route rows (SAC, env:jpf, oracle) are invalid; wave-1 SACs saw harsh in 5 % of training with the
+  bug; wave 2 excludes harsh (unaffected, and its running processes keep the old code, which only matters on
+  randomised panes). P5 eval runs with the fixed code.
