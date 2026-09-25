@@ -31,3 +31,4 @@
 - 19:02 tick — nothing running; all results committed. Waiting on Jash's choice of next steps (guard investigation / report / retrain).
 - 19:22 — Guard study done (counting source not the cause; env route ~2 pp pessimistic in harsh). Report finalised, no placeholders. KICKOFF updated.
 - 19:37 tick — idle; WF-0..WF-5 done, WF-6 blocked on Windows hardware. Nothing to launch.
+- 19:44 — Autopilot cron cancelled at Jash's request.
