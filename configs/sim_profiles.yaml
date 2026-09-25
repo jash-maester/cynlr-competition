@@ -154,3 +154,413 @@ ood:                            # beyond the training ranges -> generalisation c
   tcp_speed_regenerates: [true, false]
   pane_random: true
   fixed_phase: false
+
+# ---------------------------------------------------------------- noise-sensitivity sweep (2026-09-25 night)
+# Each profile = nominal with one factor changed (s_* = UI-stall axis, f_* = other factors), plus a combined 'realistic'.
+s_none:
+  description: 'sweep: no UI stalls'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.0
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+s_tight:
+  description: 'sweep: stalls p=0.1%, 10-20 ms (tighter than nominal)'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 20.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+s_nominal:
+  description: 'sweep: stalls p=0.1%, 10-40 ms (= nominal)'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+s_relaxed:
+  description: 'sweep: stalls p=0.3%, 10-60 ms'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.003
+  stall_min: 10.0
+  stall_max: 60.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+s_heavy:
+  description: 'sweep: stalls p=0.5%, 10-60 ms (harsh stall level only)'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.005
+  stall_min: 10.0
+  stall_max: 60.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+s_extreme:
+  description: 'sweep: stalls p=1%, 40-100 ms (beyond training ranges)'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.01
+  stall_min: 40.0
+  stall_max: 100.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+f_jitter:
+  description: 'sweep: clock jitter sigma 1.0 ms (UI and TX)'
+  ui_tick: 5.5
+  ui_jitter_sigma: 1.0
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 1.0
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+f_rxslow:
+  description: 'sweep: RX apply floor 6-8 ms (slower than the 5.5 ms clock)'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: [6.0, 8.0]
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+f_tickslow:
+  description: 'sweep: UI tick 7-9 ms'
+  ui_tick: [7.0, 9.0]
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+f_loss:
+  description: 'sweep: 1% packet drop/dup and command drop'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.01
+  obs_dup_p: 0.01
+  cmd_drop_p: 0.01
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+f_obsnoise:
+  description: 'sweep: +-1 px observation noise'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 1.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+f_net:
+  description: 'sweep: 1-15 ms network (VM hop)'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: [1.0, 15.0]
+  net_one_way_log_sigma: 0.5
+  client_compute: 0.3
+  client_spike_prob: 0.001
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+f_spikes:
+  description: 'sweep: client compute spikes p=0.5%, 5-20 ms'
+  ui_tick: 5.5
+  ui_jitter_sigma: 0.3
+  stall_prob: 0.001
+  stall_min: 10.0
+  stall_max: 40.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.2
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: 5.0
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: 0.1
+  net_one_way_log_sigma: 0.3
+  client_compute: 0.3
+  client_spike_prob: 0.005
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.0
+  obs_dup_p: 0.0
+  cmd_drop_p: 0.0
+  obs_noise_sigma: 0.0
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false
+realistic:
+  description: 'sweep: plausible Windows laptop: stalls p=0.2% 10-60 ms, jitter 0.5,
+    RX 5-6.5 ms, tick 5-6.5 ms, small losses'
+  ui_tick: [5.0, 6.5]
+  ui_jitter_sigma: 0.5
+  stall_prob: 0.002
+  stall_min: 10.0
+  stall_max: 60.0
+  junction_extra_ticks: 1
+  tx_period: 6.5
+  tx_jitter_sigma: 0.5
+  tx_snapshot_refresh: 36.0
+  rx_apply_floor: [5.0, 6.5]
+  rx_idle_timeout: 30.0
+  rx_idle_jump: true
+  net_one_way_median: [0.05, 1.0]
+  net_one_way_log_sigma: 0.3
+  client_compute: [0.3, 2.0]
+  client_spike_prob: 0.002
+  client_spike_ms: [5.0, 20.0]
+  obs_drop_p: 0.002
+  obs_dup_p: 0.002
+  cmd_drop_p: 0.002
+  obs_noise_sigma: [0.0, 0.5]
+  strict_cmp: true
+  end_test_strict: true
+  obs_abs_diff: true
+  tcp_speed_regenerates: false
+  pane_random: false
+  fixed_phase: false

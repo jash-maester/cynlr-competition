@@ -95,7 +95,10 @@ def test_registry_instantiates_everything_and_merges_tuned_knobs(tmp_path):
         registry.make("kalman_ca", q_px=1.5).predictor.q)
     c = registry.make("kalman_ca", profile="nominal", tuned=y, gate_px=4.0)  # explicit kw wins
     assert c.gate_px == 4.0
-    assert registry.make("kalman_ca", profile="harsh", tuned=y).gate_px == 6.0  # no entry: defaults
+    # a profile without its own entry falls back to the nominal knobs (a client cannot know its profile)
+    assert registry.make("kalman_ca", profile="harsh", tuned=y).gate_px == 9.0
+    y.write_text("kalman_ca:\n  harsh:\n    gate_px: 7.0\n")
+    assert registry.make("kalman_ca", profile="s_relaxed", tuned=y).gate_px == 6.0  # no entry, no nominal: defaults
     assert registry.load_tuned(tmp_path / "missing.yaml") == {}
 
 

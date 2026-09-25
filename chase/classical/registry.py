@@ -109,7 +109,10 @@ def make(name: str, profile: str | None = None, tuned: dict | str | Path | None 
     params: dict[str, Any] = {}
     if tuned is not None and profile is not None:
         table = tuned if isinstance(tuned, dict) else load_tuned(None if tuned is True else tuned)
-        params.update(table.get(name, {}).get(profile, {}) or {})
+        # A profile without its own tuned entry (e.g. the noise-sweep profiles) uses the nominal knobs: a deployed
+        # client cannot know the timing it runs under, and untuned defaults would bias robustness comparisons.
+        per_profile = table.get(name, {})
+        params.update(per_profile.get(profile) or per_profile.get("nominal", {}) or {})
     if name in PROFILE_AWARE:
         params.setdefault("profile", profile)
         params.setdefault("tuned", tuned)
