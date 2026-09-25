@@ -10,3 +10,4 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   earlier harsh comparisons gave the classical controllers harsh-tuned knobs while the SAC base used nominal ones.
 - 23:00 — P1 — Sweep 1 launched (294 jobs, 64 paths/cell, 6 workers). P1' agent building blend-gate SAC + broad-DR
   configs (no launch).
+- 22:53 — docs — RL_FORMULATION.md and COMPARATIVE_STUDY.md (draft) committed; sweep1 at 25/294.
