@@ -1,0 +1,109 @@
+"""End-to-end: a tiny grid through scripts/evaluate.py, path pairing between the two routes, the sanity SAC
+checkpoint (when present) and the trace figures."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from chase.eval.harness import (
+    REPO,
+    MethodSpec,
+    headline_table,
+    load_results,
+    paired_table,
+    parse_methods,
+    run_env_cell,
+    run_method_cell,
+    twin_seed,
+)
+
+sys.path.insert(0, str(REPO / "scripts"))
+import evaluate as evaluate_script
+import make_figures
+
+SANITY_RUN = REPO / "runs" / "sanity4_nominal_s200z50_seed0_5f04bc"
+
+
+def test_parse_methods_kinds_and_errors() -> None:
+    specs = parse_methods(["echo", "env:lead", "oracle"])
+    assert [(s.label, s.kind, s.ctrl) for s in specs] == [("echo", "grid", "echo"), ("env:lead", "env", "lead"),
+                                                          ("oracle", "oracle", None)]
+    with pytest.raises(KeyError):
+        parse_methods(["nosuch"])
+    with pytest.raises(FileNotFoundError):
+        parse_methods(["sac:runs/does_not_exist"])
+    with pytest.raises(ValueError):
+        MethodSpec("x", "bogus")
+    assert twin_seed(100_000) == int(np.random.default_rng(100_000).integers(0, 2**31))
+
+
+def test_tiny_grid_end_to_end_writes_json_and_md(tmp_path: Path) -> None:
+    out = tmp_path / "results"
+    rc = evaluate_script.main(["--methods", "echo", "lead", "--profiles", "ideal", "--cells", "200,50", "300,25",
+                               "--paths", "4", "--tag", "tiny", "--baseline", "echo", "--out-dir", str(out),
+                               "--n-boot", "200"])
+    assert rc == 0
+    js, md = out / "tiny.json", out / "tiny.md"
+    assert js.exists() and md.exists()
+    d = json.loads(js.read_text())
+    assert d["meta"]["tag"] == "tiny" and len(d["results"]) == 4
+    for r in d["results"]:
+        assert len(r["errors"]) == 4 and 0.0 <= r["mean"] <= 100.0
+        assert set(r["budget"]) == {"timing", "forecast", "dither_clip", "none"}
+    seeds = {(r["name"], r["speed"]): r["extra"]["seed"] for r in d["results"]}
+    assert seeds[("echo", 200)] == seeds[("lead", 200)] == 100_000 and seeds[("echo", 300)] == 100_001
+    text = md.read_text()
+    assert "## Headline" in text and "## Paired differences" in text and "| ideal | 200 | 50 | lead |" in text
+    meta, results = load_results(js)
+    assert meta["paths"] == 4 and headline_table(results, "ideal").count("\n") >= 4
+    assert "Baseline: **echo**" in paired_table(results, "echo", n_boot=100)
+    # lead beats echo on every path at this cell
+    echo = next(r for r in results if r.name == "echo" and r.speed == 200)
+    lead = next(r for r in results if r.name == "lead" and r.speed == 200)
+    assert lead.mean < echo.mean
+
+
+def test_grid_and_env_routes_see_the_same_paths() -> None:
+    """Common random numbers: the twin behind run_cell (seeded with twin_seed) and the ChaseEnv twin generate
+    the same path sequence, so the tick counts agree tick for tick and echo's per-path errors track closely."""
+    n = 3
+    g = run_method_cell(MethodSpec("echo", "grid", ctrl="echo"), "ideal", 200, 50.0, n_paths=n, seed=100_000)
+    e = run_method_cell(MethodSpec("env:echo", "env", ctrl="echo"), "ideal", 200, 50.0, n_paths=n, seed=100_000)
+    assert g.n_ticks == e.n_ticks and g.n_paths == e.n_paths == n
+    assert g.extra["twin_seed"] == e.extra["twin_seed"] == twin_seed(100_000)
+    assert np.max(np.abs(np.array(g.errors) - np.array(e.errors))) < 5.0  # same paths, slightly different timing
+    assert e.n_skipped == 0 and e.extra["kind"] == "env"
+
+
+def test_oracle_is_perfect_in_ideal() -> None:
+    r = run_method_cell(MethodSpec("oracle", "oracle"), "ideal", 200, 50.0, n_paths=2, seed=100_000)
+    assert r.mean == 0.0 and r.pass_rate == 1.0 and r.n_flagged == 0
+
+
+@pytest.mark.skipif(not (SANITY_RUN / "latest.pt").exists(), reason="sanity SAC checkpoint not present")
+def test_sanity_sac_checkpoint_evaluates_on_one_cell() -> None:
+    specs = parse_methods([f"sac:{SANITY_RUN}"])
+    assert [s.kind for s in specs] == ["sac", "sac_base"] and specs[0].group == "sac:sanity4"
+    rs = [run_method_cell(s, "nominal", 200, 50.0, n_paths=2, seed=100_000) for s in specs]
+    for r in rs:
+        assert r.n_paths == 2 and np.isfinite(r.mean) and np.isfinite(r.d_hat_ms) and r.extra["kind"] in ("sac", "sac_base")
+    assert rs[0].n_ticks == rs[1].n_ticks  # paired with its own base
+    assert rs[0].extra["ckpt"] == "latest" and rs[0].extra["run_dir"] == str(SANITY_RUN.resolve())
+    # the residual with a = 0 is the base, so the policy's row must differ from the base only through its actions
+    base_env = run_method_cell(MethodSpec("env:lead", "env", ctrl="lead"), "nominal", 200, 50.0, n_paths=2,
+                               seed=100_000)
+    assert base_env.errors == rs[1].errors
+
+
+def test_trace_and_figures(tmp_path: Path) -> None:
+    res, tr = run_env_cell(MethodSpec("env:lead", "env", ctrl="lead"), "ideal", 200, 50.0, n_paths=2,
+                           seed=100_000, trace=True)
+    assert tr["ticks"].size == res.n_ticks and tr["steps"].size > 0 and tr["applies"].size > 0
+    assert set(np.unique(tr["ticks"]["path_id"])) == {0, 1}
+    assert np.all(tr["applies"]["d_ms"] >= 0) and np.isfinite(tr["err_tol"]).all()
+    written = make_figures.trace_figures(["env:lead"], "ideal", (200, 50.0), 100_000, 2, 1, tmp_path, "t_")
+    assert len(written) == 3 and all(p.exists() and p.stat().st_size > 0 for p in written)
