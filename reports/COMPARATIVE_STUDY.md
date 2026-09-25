@@ -71,7 +71,50 @@ The overnight experiments (noise sweep, wave-1/2 SAC) are in §5–§6 and `repo
 
 ## 5. Sim-to-real stress test (overnight noise sweep)
 
-<!-- filled overnight from reports/results/autoresearch/sweep1.md -->
+Each profile is the nominal profile with **one factor changed** (`s_*` = UI-thread stalls, `f_*` = other factors),
+plus a combined `realistic` Windows-laptop guess. 64 paths per cell, every method with nominal-tuned knobs
+(a deployed client cannot know its timing). Source: `reports/results/autoresearch/sweep1.md`.
+
+**Stall axis at the default cell (200, 50)** — mean Error % (pass %):
+
+| UI stalls | lead | jpf | SAC on jpf | pure SAC | oracle |
+|---|---|---|---|---|---|
+| none | 1.65 (28) | **0.43 (89)** | 0.59 (78) | 1.42 (27) | 0 |
+| tight: 10–20 ms @ 0.1 % | 1.76 (23) | 0.81 (72) | **0.61 (75)** | 1.38 (31) | 0 |
+| nominal: 10–40 ms @ 0.1 % | 1.85 (25) | **0.96 (61)** | 1.19 (59) | 1.40 (30) | 0 |
+| relaxed: 10–60 ms @ 0.3 % | 2.53 (16) | 2.35 (30) | 1.76 (41) | **1.75 (22)** | 0 |
+| heavy: 10–60 ms @ 0.5 % | 2.65 (12) | 2.63 (17) | 2.58 (25) | **1.78 (25)** | 0 |
+| extreme: 40–100 ms @ 1 % | 5.48 (2) | 5.46 (3) | 5.36 (6) | **4.02 (11)** | 0 |
+
+**Other factors at (200, 50)** (stalls nominal):
+
+| factor | lead | jpf | SAC on jpf | pure SAC |
+|---|---|---|---|---|
+| clock jitter σ 1 ms | 2.08 | 1.51 | **1.35** | 2.14 |
+| RX loop 6–8 ms (slower than the clock) | 2.02 | 1.17 | **1.12** | 5.28 |
+| UI tick 7–9 ms (slower green) | 0.90 | **0.24** | 0.38 | 0.70 |
+| 1 % packet / command loss | 1.99 | 1.08 | **0.99** | 2.45 |
+| ±1 px observation noise | 2.33 | **1.25** | 1.64 | 14.81 |
+| 1–15 ms network hop | 2.85 | **1.96** | 2.83 | 10.82 |
+| client compute spikes | 1.85 | 0.96 | **0.80** | 1.59 |
+| **realistic (combined)** | 3.26 | **2.24** | 2.73 | 19.24 |
+
+**What the sweep says**
+
+1. **The nominal profile is optimistic in one specific way: UI stalls.** Everything the sub-1 % result rests on
+   (`jpf`'s junction hedge) depends on predicting *when* the next path starts. A stall freezes the green for
+   10–60 ms while the client keeps extrapolating and `jpf`'s clock keeps counting, so its junction window lands in
+   the wrong place. With stalls of 10–60 ms at ≥ 0.3 % (plausible on a busy Windows laptop), `jpf`'s advantage over
+   `lead` disappears at (200, 50). The oracle stays at 0 %, so this is recoverable information, not physics.
+2. **The other factors are second-order**, except a network hop (1–15 ms) and observation noise, which hurt
+   everything at the tighter (300, 25) box.
+3. **SAC on `jpf` is the most robust at mild-to-moderate noise** (tight stalls, jitter, slow RX, packet loss, spikes)
+   and clearly beats `jpf` under relaxed stalls (1.76 vs 2.35), but it too loses its edge under heavy stalls.
+4. **Pure SAC is the least stall-sensitive** at (200, 50) — it never learned to rely on a junction clock — but it is
+   brittle to anything it never saw (it was trained on nominal only): observation noise, network, the combined
+   profile (15–49 %). That is a domain-randomisation problem, which wave 1 addresses.
+5. Consequence for the Windows day: **measure the UI-stall distribution first** (`scripts/sysid.py passive`). If
+   stalls are ≤ 10–40 ms at ~0.1 %, expect the nominal numbers; if they are 10–60 ms at ≥ 0.3 %, expect ~2–2.5 %.
 
 ## 6. Overnight SAC waves
 
