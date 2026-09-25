@@ -25,3 +25,4 @@
 - 16:25 tick — 200k evals: jpf s0 9.28 %, s1 9.65 %, lead ctrl 8.48 % (bases 7.38 / 7.47 %). Still above base; harsh mixing started at ~150k. Decision point at 300–400k.
 - 17:01 tick — recovered below base: 600k evals jpf s0 6.06 %, s1 5.69 % (base 7.38 %), lead ctrl 6.55 % (base 7.47 %). Mixed cells/profiles, 32 paths. Finish ~17:47–17:55.
 - 17:25 tick — 700–900k evals noisy (32 paths, mixed): jpf s0 5.81→7.70, s1 7.42→6.13, lead ctrl 6.37→9.00 (bases 7.4). |a|≈0.55–0.59, alpha 4e-4 (collapsed). 96-path finals decide; finish ~17:47–17:55.
+- 18:01 tick — retrain finished. Final 96-path mixed: jpf-residual s0 6.88 %, s1 7.11 % (base 7.38); lead-ctrl 7.59 % (base 7.47). Launched wf4c comparison eval (nominal+harsh × 3 cells, 96 paths, baseline jpf).
