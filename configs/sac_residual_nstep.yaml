@@ -1,0 +1,83 @@
+# Credit-alignment ablation (DA-1b, plans/05 A3 layer 2, plans/10 B6): the residual run of sac_residual.yaml with the
+# *proxy* reward (current packet flags, no alignment) and n-step returns, n >= d_max in steps.  On the 5.5 ms clock a
+# command is applied 1-2 steps after it is sent and its flags reach the client 1-2 packets later, so n = 3 covers
+# the whole send -> apply -> observe chain (n = 4 is the conservative variant: --set train.n_step=4).
+# Everything else (features, base, SAC, budget) is identical to sac_residual.yaml so the pair is a clean ablation
+# against the aligned run.  This is what a real-app run without echo-based alignment would use.
+env:
+  profile: nominal
+  curriculum: null
+  speed: 200
+  size: 50
+  command_clock_ms: 5.5
+  command_clock_jitter_ms: 0.0
+  action_mode: residual
+  base: lead
+  base_kw: {}
+  base_tuned: true
+  sync_base: true
+  reward_mode: proxy          # ProxyCollector: reward of step t = shaped flags of the obs after step t
+  lam: 0.1
+  n_envs: 32
+  reset_every_steps: 0
+  features:
+    flag_history: 16
+    transitions: true
+    age_clip: 20.0
+    base_diag: [d_hat_ms, d_sigma_ms, horizon_ms, sigma_x, sigma_y, v_hat_x, v_hat_y, junction_age_ms, inflight, d_consistent]
+    base_lead: true
+  delay_features: null        # off: this ablation isolates the credit assignment (turn on with the block from
+  env_kw: {}                  # sac_delay_aware.yaml for the combined variant)
+
+residual:
+  scale_mult: 0.5
+  l2_penalty: 0.005
+  warm_noise: 0.3
+  init_std: 0.1
+
+sac:
+  hidden: [256, 256]
+  activation: relu
+  critic_layer_norm: true
+  actor_layer_norm: false
+  actor_last_layer_zero_init: true
+  lr_actor: 0.0001
+  lr_critic: 0.0003
+  lr_alpha: 0.0003
+  tau: 0.005
+  init_alpha: 0.05
+  target_entropy: -4.0
+  auto_alpha: true
+  max_grad_norm: 10.0
+
+train:
+  total_steps: 1000000
+  n_envs: 32
+  warmup_steps: 50000
+  warm_mode: base
+  utd: 0.5
+  batch_size: 256
+  buffer_size: 1000000
+  gamma: 0.9
+  n_step: 3                   # chase/rl/replay.py n-step window per env stream: rew = sum_k gamma^k r_{t+k}, disc = gamma^n
+  obs_norm: true
+  obs_norm_clip: 10.0
+  eval_every: 25000
+  eval_envs: 8
+  eval_paths: 32
+  final_eval_paths: 96
+  eval_seed: 100000
+  eval_max_steps: 20000
+  checkpoint_every: 50000
+  log_every: 2000
+  tensorboard: true
+  seed: 0
+  device: cpu
+  threads: 2
+  wall_budget_s: null
+
+run:
+  run_id: null
+  tag: residual_nstep
+  run_dir: runs
+  registry: runs/registry.csv
