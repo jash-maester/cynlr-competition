@@ -11,3 +11,4 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
 - 22:52 — P1 — Sweep 1 launched (294 jobs, 64 paths/cell, 6 workers). P1' agent building blend-gate SAC + broad-DR
   configs (no launch).
 - 22:53 — docs — RL_FORMULATION.md and COMPARATIVE_STUDY.md (draft) committed; sweep1 at 25/294.
+- 23:11 — P1' — Wave-1 variants built and dry-run (blend-gate obs 156/act 3; residual_dr 154/2; pure_dr 130/2; ~90–120 steps/s under load; 272 tests pass). Committed. Wave 1 waits for sweep1 to finish (136/294).

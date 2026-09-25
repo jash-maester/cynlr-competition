@@ -19,7 +19,7 @@ Owner: orchestrator (Claude). Jash is asleep; decisions follow the rules below a
 |---|---|---|---|
 | P1 | Noise-sensitivity sweep of existing methods: `lead`, `jpf`, oracle, SAC-on-jpf (s0), pure SAC; 14 profiles (`s_*` stall axis, `f_*` one-factor, `realistic`) × 3 cells × 64 paths; all classical knobs = nominal-tuned | ~1 h | `results/autoresearch/sweep1.md` |
 | P1' | (parallel) build wave-1 SAC variants: residual-on-jpf with broad DR, **blend-gate SAC** (a 3rd action g ∈ [0,1] blends lead ↔ jpf, plus residual; zero-init = jpf), pure SAC with broad DR | ~1 h | configs + tests |
-| P2 | Wave 1 training: residual_dr s0/s1, blend s0/s1, pure_dr s0 (5 runs, 2 h 20 min wall cap) | ~2.5 h | `runs/…` |
+| P2 | Wave 1 training: residual_dr s0/s1, blend s0/s1, pure_dr s0 (5 runs, 2 h 20 min wall cap). **Launch only after sweep1 has finished** (CPU contention would eat the fixed wall budget). Commands: `chase/rl/NOTES_blend.md` | ~2.5 h | `runs/…` |
 | P3 | Evaluate wave 1 on the key robustness profiles (s_nominal, s_relaxed, s_heavy, s_extreme, f_rxslow, realistic, harsh) × 3 cells | ~1–1.5 h | `results/autoresearch/wave1.md` |
 | P4 | Wave 2: follow the decision rules below | ~2.5 h | `runs/…` |
 | P5 | Final evaluation + documents: `RL_FORMULATION.md`, `COMPARATIVE_STUDY.md`, log, report update | ~1.5 h | `reports/` |
