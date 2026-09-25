@@ -5,3 +5,4 @@
 - 07:55 — MVS gate passed & committed (run_live --controller lead: 1.7 % flagged on stub nominal (200,50); WINDOWS_README; sysid/fit_profile). RS-1 residual SAC still in sanity runs (sanity-1 worse than base; sanity-2 with stronger warm-start pending).
 - 08:18 — RS-1 committed. 5 background training runs (PIDs 64059-64063), ~2.1 h each, finish ≈10:15. Launching DA-1/2 (code only, runs queued after 10:15) and EV-1 (evaluate.py).
 - 08:40 — EV-1 committed (evaluate.py, figures). Smoke: lead 1.99 % vs sac:sanity4 2.08 % at (200,50), indistinguishable. DA-1/2 still running.
+- DA-1/2 committed. NEXT TICK after the five 1M runs finish (≈10:15): launch the six ablation runs listed in chase/rl/NOTES_delay_aware.md (residual+aug, +aux, +nstep × (200,50),(100,10)), then evaluate all checkpoints with scripts/evaluate.py (nominal + harsh, 96 paths) → reports/results/wf4.md.
