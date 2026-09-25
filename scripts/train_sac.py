@@ -1,4 +1,4 @@
-"""Train SAC (pure / residual / gate) on ChaseEnv from a YAML config, with CLI overrides.
+"""Train SAC (pure / residual / gate / blend) on ChaseEnv from a YAML config, with CLI overrides.
 
     uv run python scripts/train_sac.py --config configs/sac_residual.yaml --dry-run
     uv run python scripts/train_sac.py --config configs/sac_residual.yaml --seed 0 --steps 1000000
@@ -70,7 +70,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     ap.add_argument("--speed", type=int)
     ap.add_argument("--size", type=float)
     ap.add_argument("--base", help="env.base (residual base controller)")
-    ap.add_argument("--action-mode", choices=["pure", "residual", "gate"])
+    ap.add_argument("--action-mode", choices=["pure", "residual", "gate", "blend"])
     ap.add_argument("--threads", type=int)
     ap.add_argument("--wall-budget", type=float, help="seconds; stop (with a final eval) when exceeded")
     ap.add_argument("--run-id")
@@ -112,6 +112,14 @@ def _cell(cfg: dict[str, Any]) -> str:
     return f"{f(sp)},{f(sz)}"
 
 
+def _gate(row: dict[str, Any], p: str) -> str:
+    """Blend-gate log suffix: mean g overall / in jpf's window / outside ('' without a gate)."""
+    if f"{p}g_mean" not in row:
+        return ""
+    return (f"  g {row[f'{p}g_mean']:.3f} (win {row[f'{p}g_in_win']:.3f} / out {row[f'{p}g_out_win']:.3f},"
+            f" win {100 * row[f'{p}win_frac']:.1f} %)")
+
+
 def make_run_id(cfg: dict[str, Any], h: str) -> str:
     e, t = cfg["env"], cfg["train"]
     prof = "pmix" if e.get("profile_mix") else "curr" if e.get("curriculum") else e["profile"]
@@ -140,12 +148,12 @@ def main(argv=None) -> int:
     rc = ResidualConfig.from_dict(cfg.get("residual"))
     ac = AuxConfig.from_dict(cfg.get("aux"))            # DA-2 forecast head (off unless aux.enabled)
     meta = {"run_id": run_id, "config_hash": h, "git_commit": commit, "seed": tc.seed, "profile": spec.profile_at(0),
-            "cell": _cell(cfg), "action_mode": spec.action_mode, "base": spec.base if spec.action_mode == "residual"
+            "cell": _cell(cfg), "action_mode": spec.action_mode, "base": spec.base if spec.uses_base
             else "", "started": _now(), "argv": sys.argv[1:],
             "torch": torch.__version__, "dry_run": args.dry_run}
     dump_json(run_dir / "meta.json", meta)
     log(f"[run] {run_id}  hash={h}  commit={commit}  dir={run_dir}")
-    log(f"[env] {spec.action_mode} base={spec.base if spec.action_mode == 'residual' else '-'} profile={meta['profile']}"
+    log(f"[env] {spec.action_mode} base={spec.base if spec.uses_base else '-'} profile={meta['profile']}"
         f" cell=({meta['cell']}) clock={spec.command_clock_ms} ms reward={spec.reward_mode} n_step={tc.n_step}"
         f" B={spec.n_envs} delay_features={'on' if spec.delay_features else 'off'}"
         f" aux={'on ' + str(ac.horizons) if ac.enabled else 'off'}")
@@ -157,7 +165,7 @@ def main(argv=None) -> int:
     zeros = np.zeros((spec.n_envs, bench_env.act_dim), np.float32)
     bench = evaluate_error(bench_env, lambda o: zeros,
                            n_paths=10**9, seed=tc.seed + 500, max_steps=200 if not args.dry_run else 20)
-    log(f"[env] obs_dim={bench_env.obs_dim} (extras {bench_env.features.dim}: {bench_env.features.feature_names()[:4]}...)"
+    log(f"[env] obs_dim={bench_env.obs_dim} act_dim={bench_env.act_dim} (extras {bench_env.features.dim}: {bench_env.features.feature_names()[:4]}...)"
         f"  env-only {bench['steps_per_s']:,.0f} steps/s at B={spec.n_envs}")
     del bench_env
 
@@ -165,19 +173,20 @@ def main(argv=None) -> int:
         if "eval_mean" in row:
             log(f"[eval ] step {row['step']:8d}  t={row['time']:7.0f}s  Error% mean {row['eval_mean']:6.2f}  "
                 f"p95 {row['eval_p95']:6.2f}  pass {100 * row['eval_pass']:5.1f} %  |a| {row['eval_abs_a']:.3f}  "
-                f"({row['eval_paths']} paths)")
+                f"({row['eval_paths']} paths){_gate(row, 'eval_')}")
         elif "sps" in row and row["step"] % (tc.log_every * 5) == 0:
             aux = f"  aux {row['aux_loss']:.4f}" if "aux_loss" in row else ""
             log(f"[train] step {row['step']:8d}  t={row['time']:7.0f}s  {row['sps']:6.0f} steps/s  warm={row['warm']}"
                 f"  train_err {row['train_err_mean']:6.2f}  |a| {row['train_abs_a']:.3f}  "
-                f"alpha {row.get('alpha', float('nan')):.4f}  q {row.get('q1_mean', float('nan')):.3f}{aux}")
+                f"alpha {row.get('alpha', float('nan')):.4f}  q {row.get('q1_mean', float('nan')):.3f}{aux}"
+                f"{_gate(row, 'train_')}")
 
     trainer = ChaseTrainer(spec, sc, tc, rc, progress_fn=progress, aux_cfg=ac)
     summary: dict[str, Any] = {"meta": meta, "env_only_sps": bench["steps_per_s"]}
     status = "failed"
     t0 = time.time()
     try:
-        if spec.action_mode == "residual":
+        if spec.uses_base:
             base = trainer.evaluate_base()
             summary["base_eval"] = base
             log(f"[base ] {spec.base}: Error% mean {base['base_mean']:.2f}  p95 {base['base_p95']:.2f}  "
@@ -186,7 +195,7 @@ def main(argv=None) -> int:
         final = trainer.evaluate(n_paths=tc.final_eval_paths, seed=tc.eval_seed + 1)
         summary.update({"train": {k: v for k, v in res.items() if k != "eval_history"}, "final_eval": final,
                         "best_eval_mean": trainer.best_eval_mean, "eval_history": res["eval_history"]})
-        if spec.action_mode == "residual":
+        if spec.uses_base:
             summary["base_eval_final_seed"] = trainer.evaluate_base(n_paths=tc.final_eval_paths, seed=tc.eval_seed + 1)
             b = summary["base_eval_final_seed"]
             log(f"[base ] final seed: mean {b['base_mean']:.2f}  p95 {b['base_p95']:.2f}  pass {100 * b['base_pass']:.1f} %")

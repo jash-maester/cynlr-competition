@@ -18,6 +18,10 @@ carries only the newest flags and a 10-packet flagged fraction, so this module a
 * **jpf block** (``jpf_diag: true``, off by default): the base's ``jpf_*`` diagnostics (``JPF_KEYS`` order, NaN-safe
   with a validity bit; ticks / 100, px / 2T, probabilities as is, counts / 10 or / 50).  Bases without them (lead)
   give zeros, so a lead control run has the same obs layout.
+* **lead delta** (``lead_delta: true``, off by default; blend-gate SAC, :mod:`chase.rl.blend`): the base's command
+  minus the command its internal lead would have sent at the same instant, ``(c_jpf - c_lead) / 2T`` (clipped at
+  ``flag_blue_clip``): 0 outside jpf's window and on bases without ``lead_cmd``.  Needs ``expose_lead`` on the jpf
+  controllers (``install_blend`` sets it); zeros otherwise.
 * ``command_first: true`` asks the base for its command (memoised per send instant) *before* any diagnostics are
   read, so every diagnostic describes the command about to be sent (and the per-step diagnostics cache,
   :func:`install_diag_cache`, is hit once instead of twice).
@@ -148,6 +152,7 @@ class FeatureConfig:
     flag_blue_clip: float = 5.0       # blue offsets clipped at this many 2T
     jpf_diag: bool = False            # the base's jpf_* diagnostics block (JPF_FEATURE_NAMES)
     command_first: bool = False       # query the base's command before reading any diagnostics
+    lead_delta: bool = False          # (base command - its internal lead's command) / 2T (blend-gate SAC)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any] | None) -> FeatureConfig:
@@ -189,6 +194,8 @@ class ExtraFeatures:
         d += 4 * self.HB
         if self.cfg.jpf_diag:
             d += len(JPF_FEATURE_NAMES)
+        if self.cfg.lead_delta:
+            d += 2
         return d
 
     def feature_names(self) -> list[str]:
@@ -202,6 +209,8 @@ class ExtraFeatures:
             names += [f"fb{j}_ex", f"fb{j}_ey", f"fb{j}_blue_dx", f"fb{j}_blue_dy"]
         if self.cfg.jpf_diag:
             names += list(JPF_FEATURE_NAMES)
+        if self.cfg.lead_delta:
+            names += ["lead_delta_x", "lead_delta_y"]
         return names
 
     # ------------------------------------------------------------------------------------------ state
@@ -348,6 +357,16 @@ class ExtraFeatures:
                       g("jpf_sigma_t_ms") / T / 10.0)
         return np.clip(out, -JPF_CLIP, JPF_CLIP)
 
+    def _lead_delta_block(self, st: EnvState) -> np.ndarray:
+        if self.bank is None:
+            return np.zeros((self.B, 2))
+        from chase.rl.blend import lead_commands
+
+        base = self._base_cmd(st)
+        two_t = np.maximum(np.asarray(st.two_t, np.float64), 1e-6)
+        c = float(self.cfg.flag_blue_clip)
+        return np.clip((base - lead_commands(self.bank, base)) / two_t[:, None], -c, c)
+
     # ------------------------------------------------------------------------------------------ output
     def __call__(self, st: EnvState) -> np.ndarray:
         parts: list[np.ndarray] = []
@@ -387,6 +406,8 @@ class ExtraFeatures:
             parts.append(self._flag_blue_block(st))
         if self.cfg.jpf_diag:
             parts.append(self._jpf_block(st))
+        if self.cfg.lead_delta:
+            parts.append(self._lead_delta_block(st))
         if not parts:
             return np.zeros((self.B, 0))
         return np.concatenate([np.asarray(p, np.float64).reshape(self.B, -1) for p in parts], axis=1)

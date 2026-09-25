@@ -544,7 +544,7 @@ class JunctionPFController:
                  old_lead: bool = True,
                  p0_rel: float = 0.2,
                  oracle_timing: bool = False, oracle_sigma_ms: float = 0.0, oracle_p0: bool = True,
-                 seed: int = 0) -> None:
+                 seed: int = 0, expose_lead: bool = False) -> None:
         from chase.classical.registry import make
 
         self.base = make("lead", profile=profile, tuned=tuned, **(lead_kw or {}))
@@ -571,6 +571,11 @@ class JunctionPFController:
         self.oracle_timing = bool(oracle_timing)
         self.oracle_sigma_ms, self.oracle_p0 = float(oracle_sigma_ms), bool(oracle_p0)
         self.seed = int(seed)
+        # expose_lead: record in ``lead_cmd`` the command the internal lead would have sent at this command()
+        # (inside a window: lead's target + offset, clipped, computed side-effect free, no dither; outside: the
+        # command actually returned, which is lead's).  Monitoring / blend-gate SAC only: never changes the command.
+        self.expose_lead = bool(expose_lead)
+        self.lead_cmd: tuple[int, int] | None = None
         self.cfg = None
 
     # -- protocol ----------------------------------------------------------------------------------------------
@@ -609,6 +614,7 @@ class JunctionPFController:
         self.n_windows = self.n_fallback = self.n_late = self.n_false_alarm = self.n_rescue = 0
         self.last = dict(b.last)
         self.last_info = {"p_in": float("nan"), "sd": float("nan"), "target": None}
+        self.lead_cmd = None
 
     # -- packets ---------------------------------------------------------------------------------------------------
     def observe(self, t_us: int, gx: int, gy: int, f8: int, f9: int, ex: bool, ey: bool) -> None:
@@ -847,6 +853,20 @@ class JunctionPFController:
         J = max(1, self.n_query)
         return [t + d.d_hat_ms + hold * (j + 0.5) / J for j in range(J)]
 
+    def _lead_command(self, t: float) -> tuple[int, int]:
+        """The command lead's ``command(t)`` would send now (before its dither), without recording anything:
+        ``FilterController.command`` minus ``delay.record_command`` (and minus the predictor reset of a diverged
+        forecast, which echoes the green as there)."""
+        b = self.base
+        base = b.green.astype(np.int64)
+        if b.predictor.n_samples > 0:
+            c, fc = b.smith.target(t, b.two_t)
+            m = np.asarray(fc.mean, float)
+            if np.all(np.isfinite(m)) and np.all(np.abs(m) < 1e6):
+                base = np.asarray(c, np.int64)
+        cmd = b.pane.clip(base + b.offset)
+        return int(cmd[0]), int(cmd[1])
+
     def command(self, t_us: int) -> tuple[int, int]:
         t0p = time.perf_counter()
         t = t_us / US_PER_MS
@@ -881,6 +901,7 @@ class JunctionPFController:
                 self._exit(t)
             else:
                 b = self.base
+                lead_cmd = self._lead_command(t) if self.expose_lead else None  # before this send is recorded
                 cmd = b.pane.clip(c + self.off)
                 seq, x, y = b.delay.record_command(t, int(cmd[0]), int(cmd[1]))
                 self.last = {"horizon_ms": float(times[-1] - t), "pred_x": float(info["mean"][0]),
@@ -888,12 +909,14 @@ class JunctionPFController:
                              "base_x": int(c[0]), "base_y": int(c[1]), "cmd_x": int(x), "cmd_y": int(y),
                              "seq": int(seq)}
                 self.last_info = {"p_in": info["p_in"], "sd": info["sd"], "target": c}
+                self.lead_cmd = lead_cmd
                 ms = 1e3 * (time.perf_counter() - t0p)
                 self.cmd_ms.append(ms)
                 self.win_cmd_ms.append(ms)
                 return int(x), int(y)
         x, y = self.base.command(t_us)
         self.last = dict(self.base.last)
+        self.lead_cmd = (int(x), int(y)) if self.expose_lead else None
         self.cmd_ms.append(1e3 * (time.perf_counter() - t0p))
         return x, y
 

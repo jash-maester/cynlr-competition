@@ -1,0 +1,107 @@
+# Pure SAC (no base: cmd = green + (Sg - 20) + a * (max_delay_ticks * v_tick + 2T)), the RL-only reference for the
+# blend / residual-on-jpf wave: the same cells, broad timing randomisation, guard, n-step 3 on credit-aligned rewards,
+# flag histories and delay features as sac_residual_jpf_dr.yaml, minus every base-controller feature (there is no
+# base: base_diag / base_lead / jpf_diag would be constant zeros).  chase/rl/NOTES_blend.md.
+# Loaded on top of sac_default.yaml by scripts/train_sac.py; --set section.key=value overrides any key.
+env:
+  profile: nominal
+  curriculum: null
+  profile_mix:                # per env at every reset (ResetRandomiser, residual.py): broad timing randomisation
+    nominal: 0.25
+    realistic: 0.2
+    s_relaxed: 0.15
+    s_heavy: 0.1
+    f_rxslow: 0.1
+    f_jitter: 0.05
+    f_loss: 0.05
+    f_spikes: 0.05
+    harsh: 0.05
+  profile_mix_start_frac: 0.10
+  cells: [[200, 50], [100, 10], [300, 25]]
+  cell_weights: [0.4, 0.3, 0.3]
+  speed: 200                  # unused while cells is set
+  size: 50
+  command_clock_ms: 5.5
+  command_clock_jitter_ms: 0.0
+  action_mode: pure
+  base: lead                  # unused in pure mode
+  base_kw: {}
+  base_tuned: true
+  sync_base: true
+  reward_mode: aligned
+  lam: 0.1
+  shaping_in_window: true     # no base, no window: the lam term always applies
+  n_envs: 16
+  reset_every_steps: 160000
+  features:
+    flag_history: 16
+    transitions: true
+    age_clip: 20.0
+    base_diag: []
+    base_lead: false
+    flag_blue: 8              # (ex, ey, scored blue - pure base) / 2T: the echo works without a base
+    flag_blue_clip: 5.0
+    jpf_diag: false
+    command_first: false
+  delay_features:
+    enabled: true
+    tick_ms: null
+    cmd_ages: false
+    clip_ticks: 50.0
+    prior_ms: 3.0
+    prior_sigma_ms: 2.0
+  env_kw:
+    inflight_guard: true
+
+residual:                     # unused in pure mode
+  scale_mult: 1.0
+  l2_penalty: 0.0
+  warm_noise: 0.1
+  init_std: 0.1
+
+sac:
+  hidden: [256, 256]
+  activation: relu
+  critic_layer_norm: true
+  actor_layer_norm: false
+  actor_last_layer_zero_init: false
+  lr_actor: 0.0003
+  lr_critic: 0.0003
+  lr_alpha: 0.0003
+  tau: 0.005
+  init_alpha: 0.2
+  target_entropy: -4.0        # plans/10 B5
+  auto_alpha: true
+  max_grad_norm: 10.0
+
+train:
+  total_steps: 1500000        # the wall budget binds first
+  n_envs: 16
+  warmup_steps: 10000         # uniform random actions, no updates
+  warm_mode: uniform
+  utd: 0.5
+  batch_size: 256
+  buffer_size: 1000000
+  gamma: 0.9
+  n_step: 3
+  obs_norm: true
+  obs_norm_clip: 10.0
+  eval_every: 100000          # 48 paths over 16 envs, mixed cells / profiles (fixed draw per seed)
+  eval_envs: 16
+  eval_paths: 48
+  final_eval_paths: 96
+  eval_seed: 100000
+  eval_max_steps: 20000
+  checkpoint_every: 100000
+  log_every: 2000
+  tensorboard: true
+  seed: 0
+  device: cpu
+  threads: 2
+  wall_budget_s: 8400
+
+run:
+  run_id: null
+  tag: pure_dr
+  run_dir: runs
+  registry: runs/registry.csv

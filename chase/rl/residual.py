@@ -1,4 +1,7 @@
-"""Residual SAC on ChaseEnv (RS-1, plans/05 A2) and the shared Chase training loop (pure / residual / gate).
+"""Residual SAC on ChaseEnv (RS-1, plans/05 A2) and the shared Chase training loop (pure / residual / gate / blend).
+
+``action_mode: blend`` is the blend-gate policy on jpf (:mod:`chase.rl.blend`, NOTES_blend.md): a residual-mode
+env with a third action component gating between jpf's and its internal lead's command.
 
 Residual policy
     obs  = env obs (+ :mod:`chase.rl.features` extras); action ``a`` in [-1, 1]^2;
@@ -41,7 +44,7 @@ from chase.rl.sac import SAC, SACConfig
 from chase.rl.trainer import TrainConfig, Trainer
 
 __all__ = [
-    "REGISTRY_FIELDS", "ChaseTrainConfig", "ChaseTrainer", "EnvSpec", "PenalisedBuffer", "ResetRandomiser",
+    "REGISTRY_FIELDS", "ChaseTrainConfig", "ChaseTrainer", "EnvSpec", "GateStats", "PenalisedBuffer", "ResetRandomiser",
     "ResidualConfig",
     "append_registry", "build_env", "config_hash", "critic_update", "evaluate_error", "git_commit",
     "sync_base_commands",
@@ -59,7 +62,7 @@ class EnvSpec:
     size: Any = 50
     command_clock_ms: float | None = 5.5
     command_clock_jitter_ms: float = 0.0
-    action_mode: str = "residual"                     # pure | residual | gate
+    action_mode: str = "residual"                     # pure | residual | gate | blend (chase/rl/blend.py)
     base: str = "lead"                                # registry name of the base controller (residual mode)
     base_kw: dict[str, Any] = field(default_factory=dict)
     base_tuned: bool = True                           # prepend configs/classical_tuned.yaml knobs for the profile
@@ -76,6 +79,12 @@ class EnvSpec:
     cell_weights: list[float] | None = None           # sampling weights of ``cells`` (None = uniform)
     profile_mix: dict[str, float] | None = None       # {profile: weight} sampled per env at every reset
     profile_mix_start_frac: float = 0.0               # training: ``profile`` only before this fraction of the steps
+    blend: dict[str, Any] | None = None               # blend mode: chase.rl.blend.BlendConfig (scale_mult, ...)
+
+    @property
+    def uses_base(self) -> bool:
+        """Residual or blend: the env's base is the ``base`` controller bank."""
+        return self.action_mode in ("residual", "blend")
 
     @classmethod
     def from_dict(cls, d: dict[str, Any] | None) -> EnvSpec:
@@ -234,10 +243,11 @@ def build_env(spec: EnvSpec, n_envs: int | None = None, profile: str | None = No
     kw: dict[str, Any] = dict(spec.env_kw)
     if not spec.shaping_in_window:
         kw["shaping_in_window"] = False
-    if spec.action_mode == "residual":
+    if spec.uses_base:
         kw["base_fn"] = residual_base_from_controllers(make_base_factory(spec, profile), B)
     env = ChaseEnv(
-        n_envs=B, profile=profile, speed=spec.speed, size=spec.size, action_mode=spec.action_mode,
+        n_envs=B, profile=profile, speed=spec.speed, size=spec.size,
+        action_mode="residual" if spec.action_mode == "blend" else spec.action_mode,
         reward_mode=spec.reward_mode, lam=spec.lam, command_clock_ms=spec.command_clock_ms,
         command_clock_jitter_ms=spec.command_clock_jitter_ms, extra_features=feat, extra_dim=feat.dim, **kw,
     )
@@ -245,7 +255,11 @@ def build_env(spec: EnvSpec, n_envs: int | None = None, profile: str | None = No
         install_diag_cache(env.bank)
     feat.attach(env)
     env.features = feat  # type: ignore[attr-defined]
-    if spec.action_mode == "residual" and spec.sync_base:
+    if spec.action_mode == "blend":
+        from chase.rl.blend import install_blend
+
+        install_blend(env, spec.blend)            # before the sync: the sync must see the blended command
+    if spec.uses_base and spec.sync_base:
         sync_base_commands(env)
     if spec.cells or spec.profile_mix:
         ResetRandomiser(env, spec, mix_start=mix_start)
@@ -361,12 +375,14 @@ def evaluate_error(env: ChaseEnv, act_fn: Callable[[np.ndarray], np.ndarray], n_
     errs: list[float] = []
     abs_a = 0.0
     n = 0
+    gs = GateStats()
     t0 = time.perf_counter()
     while len(errs) < n_paths and n < max_steps:
         a = act_fn(obs)
         obs, _r, _te, _tr, info = env.step(a)
         errs.extend(e for _b, _pid, e, _n in info["path_done"])
         abs_a += float(np.abs(np.asarray(a, np.float64)[:, :2]).mean())
+        gs.add(info)
         n += 1
     dt = time.perf_counter() - t0
     e = np.asarray(errs[:n_paths], np.float64)
@@ -376,12 +392,48 @@ def evaluate_error(env: ChaseEnv, act_fn: Callable[[np.ndarray], np.ndarray], n_
         "p95": float(np.percentile(e, 95)) if e.size else nan,
         "pass": float(np.mean(e < 1.0)) if e.size else nan,
         "paths": int(e.size), "abs_a": abs_a / max(n, 1), "steps_per_s": env.num_envs * n / max(dt, 1e-9),
+        **gs.summary(),
     }
+
+
+class GateStats:
+    """Running mean of the blend gate g (``info["blend_g"]``) overall / inside / outside jpf's window; empty summary
+    for envs without a gate (pure / residual), so their log columns are unchanged."""
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        self.on = False
+        self.s = self.n = self.s_in = self.n_in = self.s_out = self.n_out = 0.0
+
+    def add(self, info: dict[str, Any]) -> None:
+        g = info.get("blend_g")
+        if g is None:
+            return
+        self.on = True
+        g = np.asarray(g, np.float64)
+        w = np.asarray(info.get("blend_in_window", np.zeros(g.shape, bool)), bool)
+        self.s += float(g.sum())
+        self.n += g.size
+        self.s_in += float(g[w].sum())
+        self.n_in += int(w.sum())
+        self.s_out += float(g[~w].sum())
+        self.n_out += int((~w).sum())
+
+    def summary(self, prefix: str = "") -> dict[str, float]:
+        if not self.on:
+            return {}
+        nan = float("nan")
+        return {f"{prefix}g_mean": self.s / self.n if self.n else nan,
+                f"{prefix}g_in_win": self.s_in / self.n_in if self.n_in else nan,
+                f"{prefix}g_out_win": self.s_out / self.n_out if self.n_out else nan,
+                f"{prefix}win_frac": self.n_in / self.n if self.n else nan}
 
 
 # ================================================================================================ trainer
 class ChaseTrainer(Trainer):
-    """Chase training loop over :class:`ChaseEnv` for pure / residual / gate action modes (module doc)."""
+    """Chase training loop over :class:`ChaseEnv` for pure / residual / gate / blend action modes (module doc)."""
 
     def __init__(
         self,
@@ -405,7 +457,7 @@ class ChaseTrainer(Trainer):
         self.stage_index = 0
         super().__init__(env, eval_env, sac_cfg, train_cfg, progress_fn)
         self.tc: ChaseTrainConfig = train_cfg
-        self.residual = spec.action_mode == "residual"
+        self.residual = spec.uses_base              # warm-start around a = 0 (the base) for residual and blend
         if sac_cfg.actor_last_layer_zero_init:
             set_actor_init_std(self.agent, self.rc.init_std)
         self.buffer = PenalisedBuffer(self.buffer, self.rc.l2_penalty)
@@ -440,8 +492,9 @@ class ChaseTrainer(Trainer):
         return ProxyCollector(self.buffer, self.env.num_envs)
 
     def to_env_action(self, a: np.ndarray) -> np.ndarray:
-        """Policy action in [-1, 1] -> env action (residual scale_mult shrinks the correction)."""
-        if self.residual and self.rc.scale_mult != 1.0:
+        """Policy action in [-1, 1] -> env action (residual scale_mult shrinks the correction; the blend env
+        applies its own ``env.blend.scale_mult``)."""
+        if self.spec.action_mode == "residual" and self.rc.scale_mult != 1.0:
             a = a.copy()
             a[:, :2] *= self.rc.scale_mult
         return a
@@ -502,6 +555,7 @@ class ChaseTrainer(Trainer):
         stats: dict[str, float] = {}
         train_errs: list[float] = []
         abs_a_acc, n_acc, flag_acc = 0.0, 0, 0.0
+        gate = GateStats()
         next_eval, next_ckpt, next_log = tc.eval_every, tc.checkpoint_every, tc.log_every
         next_reset = self.spec.reset_every_steps or None
         stopped = None
@@ -522,6 +576,7 @@ class ChaseTrainer(Trainer):
             train_errs.extend(e for _b, _pid, e, _n in info["path_done"])
             abs_a_acc += float(np.abs(a[:, :2]).mean())
             flag_acc += float((self.env.state.ex | self.env.state.ey).mean())
+            gate.add(info)
             n_acc += 1
             obs = next_obs
             self.step += B
@@ -561,10 +616,11 @@ class ChaseTrainer(Trainer):
                     "warm": int(warm), "buffer": len(self.buffer),
                     "train_err_mean": float(np.mean(train_errs[-64:])) if train_errs else float("nan"),
                     "train_abs_a": abs_a_acc / max(n_acc, 1), "train_flag_frac": flag_acc / max(n_acc, 1),
-                    "n_updates": self.agent.n_updates, **stats,
+                    **gate.summary("train_"), "n_updates": self.agent.n_updates, **stats,
                 }
                 t_log, step_log = now, self.step
                 abs_a_acc, n_acc, flag_acc = 0.0, 0, 0.0
+                gate.reset()
                 self._record(self.train_log, row, "train")
                 if self.progress_fn:
                     self.progress_fn(row)
