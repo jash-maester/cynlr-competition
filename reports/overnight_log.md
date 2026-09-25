@@ -15,3 +15,4 @@
 - 13:15 — Jash asked to continue. Launched: SAC live packaging (run_live --policy sac, export bundle), junction active-sensing study, REPORT.md draft. Queued after guard fix + ablations: ablation eval, retrain with guard + domain randomisation, multi-cell policy.
 - 13:17 — Report draft committed (reports/REPORT.md, SUMMARY_FOR_EMAIL.md); 12 placeholders pending wf4b, ablations, active sensing, SAC packaging.
 - 13:42 — SAC live packaging committed (exact live/eval equivalence; bundle deploy/residual_lead_s200z50_seed1; run_live guard bug fixed). 6 env/eval tests currently failing due to the in-progress guard work in chase_env.py (expected until that agent finishes).
+- 13:45 — DECISION (Jash): live SAC runs with the in-flight guard ON by default (safety on unknown Windows RX floor); retrain with guard on.
