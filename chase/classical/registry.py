@@ -1,6 +1,8 @@
 """Controller registry: ``make(name, **kw)`` (``chase/classical/INTERFACES.md``).
 
-Names: ``echo``, ``lead``, ``poly``, ``abg``, ``kalman_ca``, ``kalman_cj``, ``imm`` (this package) and, lazily,
+Names: ``echo``, ``lead``, ``poly``, ``abg``, ``kalman_ca``, ``kalman_cj``, ``imm``, ``jpf`` (lead + the deployable
+junction particle filter, ``chase.classical.junction_pf``; it receives ``profile``/``tuned`` for its lead base),
+``jpf_oracle_timing`` (the same fed the twin's junction time and p0; evaluation only) and, lazily,
 ``spline`` / ``hedge`` from ``chase.classical.spline_ctrl`` / ``chase.classical.hedge`` when those modules are
 importable (a parallel task builds them; they are resolved by a ``make``/``build`` function, a class named
 ``SplineController`` / ``HedgeController``, or any class whose ``name`` attribute equals the registry name).
@@ -30,6 +32,13 @@ __all__ = ["BUILTIN", "LAZY", "available", "load_tuned", "make"]
 REPO = Path(__file__).resolve().parents[2]
 TUNED_PATH = REPO / "configs" / "classical_tuned.yaml"
 
+
+def _jpf(**kw) -> Controller:
+    from chase.classical.junction_pf import JunctionPFController  # lazy: it builds lead through this registry
+
+    return JunctionPFController(**kw)
+
+
 BUILTIN: dict[str, Callable[..., Controller]] = {
     "echo": lambda **kw: EchoController(),
     "lead": LeadController,
@@ -38,7 +47,11 @@ BUILTIN: dict[str, Callable[..., Controller]] = {
     "kalman_ca": lambda **kw: KalmanController(model="ca", **kw),
     "kalman_cj": lambda **kw: KalmanController(model="cj", **kw),
     "imm": IMMController,
+    "jpf": _jpf,
+    "jpf_oracle_timing": lambda **kw: _jpf(oracle_timing=True, **kw),
 }
+# factories that also receive ``profile`` / ``tuned`` (jpf builds its lead base with lead's tuned knobs)
+PROFILE_AWARE = {"jpf", "jpf_oracle_timing"}
 
 LAZY: dict[str, tuple[str, str]] = {
     "spline": ("chase.classical.spline_ctrl", "SplineController"),
@@ -97,5 +110,8 @@ def make(name: str, profile: str | None = None, tuned: dict | str | Path | None 
     if tuned is not None and profile is not None:
         table = tuned if isinstance(tuned, dict) else load_tuned(None if tuned is True else tuned)
         params.update(table.get(name, {}).get(profile, {}) or {})
+    if name in PROFILE_AWARE:
+        params.setdefault("profile", profile)
+        params.setdefault("tuned", tuned)
     params.update(kw)
     return factory(**params)

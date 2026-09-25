@@ -97,6 +97,13 @@ class SplineTable:
     def first_points(self, seeds) -> np.ndarray:
         """Unrounded first K greens (S, K, 2) for seeds (S, 4, 2)."""
         s = np.asarray(seeds, float)
+        return np.einsum("skc,scd->skd", self.weights(s), s)
+
+    def weights(self, seeds) -> np.ndarray:
+        """Interpolated ``H(f0, f1)`` (S, K, 4) for seeds (S, 4, 2): ``first_points = H @ seeds``.  Column 0 is
+        the weight of the start point: a shift δ of p0 moves the greens by ``H[..., 0] δ`` plus the (ignored)
+        change of f0, f1 — about 15–20 % of |δ| on the first ticks."""
+        s = np.asarray(seeds, float)
         f0, f1 = centripetal_fractions(s)
         x = f0 * self.G
         y = f1 * self.G
@@ -105,9 +112,8 @@ class SplineTable:
         a = (x - i)[:, None, None]
         b = (y - j)[:, None, None]
         H = self.H
-        h = ((1 - a) * (1 - b) * H[i, j] + a * (1 - b) * H[i + 1, j] + (1 - a) * b * H[i, j + 1]
-             + a * b * H[i + 1, j + 1])  # (S, K, 4)
-        return np.einsum("skc,scd->skd", h, s)
+        return ((1 - a) * (1 - b) * H[i, j] + a * (1 - b) * H[i + 1, j] + (1 - a) * b * H[i, j + 1]
+                + a * b * H[i + 1, j + 1])  # (S, K, 4)
 
 
 def centripetal_fractions(seeds) -> tuple[np.ndarray, np.ndarray]:
