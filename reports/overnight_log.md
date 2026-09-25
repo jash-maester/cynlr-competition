@@ -7,3 +7,4 @@
 - 08:40 — EV-1 committed (evaluate.py, figures). Smoke: lead 1.99 % vs sac:sanity4 2.08 % at (200,50), indistinguishable. DA-1/2 still running.
 - DA-1/2 committed. NEXT TICK after the five 1M runs finish (≈10:15): launch the six ablation runs listed in chase/rl/NOTES_delay_aware.md (residual+aug, +aux, +nstep × (200,50),(100,10)), then evaluate all checkpoints with scripts/evaluate.py (nominal + harsh, 96 paths) → reports/results/wf4.md.
 - 08:42 tick — no change; 5 runs at 250–300k steps (residual 200/50: 1.96/1.77/2.17 %, base 2.24; 100/10: 8.71 %; pure 2.36 %).
+- 09:01 tick — no change; runs at 375–450k (residual 200/50: 1.91/1.84/2.01 %, pass 22–28 %; 100/10: 8.50 %; pure 1.99 %).
