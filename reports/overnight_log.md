@@ -10,3 +10,4 @@
 - 09:01 tick — no change; runs at 375–450k (residual 200/50: 1.91/1.84/2.01 %, pass 22–28 %; 100/10: 8.50 %; pure 1.99 %).
 - 09:25 tick — no change; runs at 550–675k (residual 200/50: 1.87/1.89/1.93 %; 100/10: 8.66 %; pure 1.88 %).
 - 10:01 tick — pure (200,50) finished: final 1.71 %. Launched ablations residual_aug (200,50) and (100,10); the other four ablations after the remaining runs finish.
+- 10:25 tick — 5 main runs finished: residual (200,50) seeds 1.89/1.76/2.06 % (base 2.24), residual (100,10) 7.99 % (base ~9.6), pure (200,50) 1.71 %. Launched the remaining 4 ablations (aux ×2, nstep ×2). Starting unified evaluation of finished checkpoints.
