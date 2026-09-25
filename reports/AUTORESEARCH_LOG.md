@@ -43,3 +43,4 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   pure 7.74 %); ends ≈ 02:05 + final evals. Note: the 00:07–01:07 scheduler ticks did not fire while a subagent was
   running (cron only fires when idle); no work was lost.
 - 01:29 — P3 armed: scripts/_p3_eval.sh waits for all train_sac processes to exit, then evaluates wave 1 (10 methods × 7 profiles × 3 cells, 64 paths) → results/autoresearch/wave1.md.
+- 01:31 — prep — Wave-2 candidate `configs/sac_blend_jpf_sa.yaml` (blend on jpf_sa + stall features) dry-run OK. Waiting for wave 1 (wall cap ≈ 02:05) → P3 auto-launches.
