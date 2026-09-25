@@ -18,3 +18,4 @@
 - 13:45 — DECISION (Jash): live SAC runs with the in-flight guard ON by default (safety on unknown Windows RX floor); retrain with guard on.
 - 14:19 — Active-sensing study committed. KEY: belief-state (particle) hedge at junctions with given timing: (200,50) 0.42 % / 81 % pass vs lead 1.93 %; (100,10) 5.7 % vs 8.8 %. Flags help (−35..55 % window misses); VOI probing ~no gain. Next: estimate junction timing from structure (3N−2 ticks, predicted end point) → deployable PF controller; SAC residual on top.
 - 15:27 — Guard fix + wf4b committed. Harsh oracle fixed (→1–5 %). Residual@100x10 6.71 % vs lead 9.71 %. Harsh: all SAC worse than their base (trained nominal-only, no guard) → retrain with guard + randomisation is required.
+- 15:43 — jpf committed: FIRST < 1 % MEAN: nominal (200,50) 0.84 %, (300,25) 0.54 %; (100,10) 5.98 %. Harsh: wash/worse (stalls). Next: retrain residual SAC on jpf with guard + profile/cell randomisation + jpf diagnostics.
