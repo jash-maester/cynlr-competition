@@ -29,3 +29,4 @@
 - 18:26 — BUG: wf4c env-route rows invalid (harness kept the run's cell/profile mixing → random cells). Fixed + test; old results renamed *_INVALID; wf4c re-launched.
 - 19:01 — wf4c (corrected) committed. Nominal: SAC-on-jpf 0.63 % (300,25), 6.37 % (100,10); jpf 0.85 % (200,50). Harsh: SAC worse than base; env route ~2 pp worse than grid route for the same controller → suspect ack-count guard. Open question for Jash: next steps.
 - 19:02 tick — nothing running; all results committed. Waiting on Jash's choice of next steps (guard investigation / report / retrain).
+- 19:22 — Guard study done (counting source not the cause; env route ~2 pp pessimistic in harsh). Report finalised, no placeholders. KICKOFF updated.

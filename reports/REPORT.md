@@ -1,6 +1,6 @@
 # Chase the Dot: recovering the task, building a digital twin, and where RL helps
 
-Technical report, CynLR "RL Problem Statement". Draft of 2026-09-25 (evening). Every number can be traced to a file in this repository; anything still pending is marked `<!-- TODO -->`.
+Technical report, CynLR "RL Problem Statement". Version of 2026-09-25 (evening). Every number can be traced to a file in this repository, named next to each table.
 
 ---
 
