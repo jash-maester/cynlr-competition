@@ -89,6 +89,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-base", action="store_true", help="skip the base-alone row of each SAC run")
     ap.add_argument("--no-tuned", action="store_true", help="classical controllers with default knobs")
     ap.add_argument("--max-inflight", type=int, default=1)
+    ap.add_argument("--guard-source", choices=["controller", "auto", "ack"], default=None,
+                    help="env route: where the in-flight guard counts unacknowledged commands (default: env/run config)")
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--threads", type=int, default=1, help="torch threads per worker")
@@ -118,7 +120,7 @@ def main(argv=None) -> int:
 
     results = run_grid(specs, args.profiles, cells, n_paths=args.paths, seed=args.seed, command_clock_ms=clock,
                        workers=args.workers, progress=progress, tuned=not args.no_tuned,
-                       max_inflight=args.max_inflight, threads=args.threads)
+                       max_inflight=args.max_inflight, threads=args.threads, guard_source=args.guard_source)
     secs = time.perf_counter() - t0
     env_guard = ("one command per clock slot unless ChaseEnv's client-side in-flight guard (AckGuard, max_inflight "
                  f"{args.max_inflight}, min_send 5 ms; the controller's own in-flight count when it has one) "

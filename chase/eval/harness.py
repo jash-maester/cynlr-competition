@@ -174,8 +174,11 @@ def _tuned(tuned) -> dict | None:
 
 
 def build_env_method(spec: MethodSpec, profile: str, speed: int, size: float, command_clock_ms: float | None,
-                     tuned=True, threads: int | None = 1, max_inflight: int = 1):
+                     tuned=True, threads: int | None = 1, max_inflight: int = 1, guard_source: str | None = None):
     """``(env, act_fn, base_controller)`` for an env-route method at one cell (B = 1).
+
+    ``guard_source`` overrides ChaseEnv's ``guard_inflight_source`` ('controller' | 'auto' | 'ack'; None = the
+    env default / the run's config) — where the in-flight guard takes its count of unacknowledged commands.
 
     ``act_fn(obs) -> action`` already scaled for the env (None in controller mode); ``base_controller`` is the
     env's single classical controller when there is one (diagnostics: d-hat, horizon, own estimate).
@@ -184,9 +187,10 @@ def build_env_method(spec: MethodSpec, profile: str, speed: int, size: float, co
 
     if spec.kind == "env":
         name, tn = spec.ctrl, _tuned(tuned)
+        gkw = {"guard_inflight_source": guard_source} if guard_source else {}
         env = ChaseEnv(n_envs=1, profile=profile, speed=int(speed), size=float(size), action_mode="controller",
                        command_clock_ms=command_clock_ms, max_inflight=int(max_inflight),
-                       controllers=lambda: registry.make(name, profile=profile, tuned=tn))
+                       controllers=lambda: registry.make(name, profile=profile, tuned=tn), **gkw)
         return env, None, env.bank.controllers[0]
     if spec.kind == "oracle":
         from chase.envs.policies import oracle_base
@@ -212,6 +216,8 @@ def build_env_method(spec: MethodSpec, profile: str, speed: int, size: float, co
         es.cells, es.cell_weights, es.profile_mix = None, None, None
         es.command_clock_ms = command_clock_ms
         es.env_kw = {**es.env_kw, "max_inflight": int(max_inflight)}  # guard: default on on a command clock
+        if guard_source:
+            es.env_kw["guard_inflight_source"] = guard_source
         env = build_env(es, 1, profile)
         base = env.bank.controllers[0] if env.bank is not None else None
         if spec.kind == "sac_base":
@@ -359,7 +365,8 @@ class EnvRecorder:
 def run_env_cell(spec: MethodSpec, profile: str, speed: int, size: float, n_paths: int = 32, seed: int = 100_000,
                  command_clock_ms: float | None = 5.5, tuned=True, junction_ticks: int = 5,
                  transient_ticks: int = 20, max_steps: int = 2_000_000, trace: bool = False,
-                 threads: int | None = 1, max_inflight: int = 1) -> CellResult | tuple[CellResult, dict[str, Any]]:
+                 threads: int | None = 1, max_inflight: int = 1,
+                 guard_source: str | None = None) -> CellResult | tuple[CellResult, dict[str, Any]]:
     """One env-route method on one cell: ``ChaseEnv(B = 1).reset(seed)`` until ``n_paths`` paths completed.
 
     Returns a :class:`CellResult` like :func:`chase.classical.eval_grid.run_cell` (``n_skipped`` = sends the
@@ -367,7 +374,7 @@ def run_env_cell(spec: MethodSpec, profile: str, speed: int, size: float, n_path
     backlog mean / max); with ``trace=True`` also the :meth:`EnvRecorder.trace_dict` arrays.
     """
     env, act, base = build_env_method(spec, profile, speed, size, command_clock_ms, tuned=tuned, threads=threads,
-                                      max_inflight=max_inflight)
+                                      max_inflight=max_inflight, guard_source=guard_source)
     rec = EnvRecorder(env, base).install()
     rec.trace = trace
     t0 = time.perf_counter()
@@ -430,7 +437,8 @@ def run_env_cell(spec: MethodSpec, profile: str, speed: int, size: float, n_path
 # ================================================================================================ dispatch
 def run_method_cell(spec: MethodSpec, profile: str, speed: int, size: float, n_paths: int = 32,
                     seed: int = 100_000, command_clock_ms: float | None = 5.5, tuned=True, max_inflight: int = 1,
-                    junction_ticks: int = 5, transient_ticks: int = 20, threads: int | None = 1) -> CellResult:
+                    junction_ticks: int = 5, transient_ticks: int = 20, threads: int | None = 1,
+                    guard_source: str | None = None) -> CellResult:
     """One method on one cell; ``seed`` is the cell's env seed (the grid route gets :func:`twin_seed` of it)."""
     if spec.kind == "grid":
         r = run_cell(spec.ctrl, profile, int(speed), float(size), n_paths=n_paths, seed=twin_seed(seed),
@@ -442,7 +450,7 @@ def run_method_cell(spec: MethodSpec, profile: str, speed: int, size: float, n_p
         return r
     return run_env_cell(spec, profile, speed, size, n_paths=n_paths, seed=seed, command_clock_ms=command_clock_ms,
                         tuned=tuned, junction_ticks=junction_ticks, transient_ticks=transient_ticks, threads=threads,
-                        max_inflight=max_inflight)
+                        max_inflight=max_inflight, guard_source=guard_source)
 
 
 def _job(args: tuple) -> dict:

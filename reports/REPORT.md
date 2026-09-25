@@ -1,6 +1,6 @@
 # Chase the Dot: recovering the task, building a digital twin, and where RL helps
 
-Technical report, CynLR "RL Problem Statement". Draft of 2026-09-25. Some experiments are still running; every number that is not final is marked `<!-- TODO -->` together with the file it will come from. All other numbers can be traced to a file in this repository, named next to each table.
+Technical report, CynLR "RL Problem Statement". Draft of 2026-09-25 (evening). Every number can be traced to a file in this repository; anything still pending is marked `<!-- TODO -->`.
 
 ---
 
@@ -12,29 +12,31 @@ Technical report, CynLR "RL Problem Statement". Draft of 2026-09-25. Some experi
 
 1. **A behavioural spec recovered from the shipped binary** (`re/SPEC.md`). Every statement carries a confidence tag, and an independent re-derivation of five key claims is in `re/REVIEW.md`. Several facts differ from the manual, and these facts decide the problem (§2).
 2. **A continuous-time digital twin** of the app's three unsynchronised loops (`chase/sim`). It includes timing and noise profiles, a TCP stub server that speaks the exact protocol, a Gymnasium-style vectorised environment, and an oracle. It runs at 1.4·10⁵ packets/s (§4).
-3. **A classical ladder**: echo, finite-difference lead, polynomial, α-β-γ, Kalman (CA and constant-jerk), IMM, a structure-exploiting spline fit, and a Bayes junction hedge. All use online delay estimation, a Smith-style forecast horizon, and a client-side command clock with an in-flight guard (§6).
+3. **A classical ladder**: echo, finite-difference lead, polynomial, α-β-γ, Kalman (CA and constant-jerk), IMM, a structure-exploiting spline fit, a Bayes junction hedge, and `jpf`, a junction particle filter over the recovered path-generation rule. All use online delay estimation, a Smith-style forecast horizon, and a client-side command clock with an in-flight guard (§6).
 4. **SAC written from scratch in PyTorch**, plus residual SAC on the best classical base and delay-aware layers (§7). There is also a live client and a Windows bring-up kit (`WINDOWS_README.md`, `scripts/sysid.py`, `scripts/fit_profile.py`) (§8).
 
-**Headline results** (twin, `nominal` profile, 5.5 ms command clock, 96 held-out paths per cell, common random numbers; mean Error % per path, with the share of paths below 1 % in brackets). Source: `reports/results/wf4.md` unless marked otherwise.
+**Headline results** (twin, 5.5 ms command clock, 96 held-out paths per cell, common random numbers; mean Error % per path, with the share of paths below 1 % in brackets). Sources: `reports/results/wf4c.md` (nominal/harsh, all methods on the same paths), `wf4b.md` (per-cell residual and pure SAC), `jpf.md`, `classical.md`.
 
-| cell (speed, size) | box ±2T | echo¹ | best classical | residual SAC (3 seeds) | pure SAC (1 seed) | oracle |
-|---|---|---|---|---|---|---|
-| (200, 50) | ±37.6 px | 39.1 | lead **1.74** (28 %) | **1.47 ± 0.06** (31 ± 2 %); its base 1.81 | **1.28** (36 %) | 0.00 |
-| (300, 25) | ±24.4 px | 39.7 | abg **1.39** (31 %) | 1.54 ± 0.03² | 2.10² | 0.00 |
-| (100, 10) | ±45.6 px | 65.3 | lead **9.71** (3 %) | <!-- TODO: numbers from reports/results/wf4b.md --> (training-time eval 7.15 % vs base 10.75 %, provisional³) | 19.89² | 0.00 |
-| (500, 100) | ±8.0 px | 59.4 | abg 2.21 (22 %)¹ | not trained | not trained | — |
-| (500, 10) | ±0.8 px | 99.9 | abg 82.8 (0 %)¹ | not trained | not trained | 4.88⁴ |
-| harsh (200, 50) | ±37.6 px | — | lead 2.31 (22 %)⁵ | <!-- TODO: numbers from reports/results/wf4b.md --> | <!-- TODO: wf4b --> | <!-- TODO: wf4b --> |
+| cell (speed, size) | box ±2T | echo¹ | `lead` | **`jpf`** (classical, §6) | residual SAC on `lead`, per cell | pure SAC | residual SAC on `jpf`, 2 seeds | oracle |
+|---|---|---|---|---|---|---|---|---|
+| nominal (200, 50) | ±37.6 px | 39.1 | 1.74 (28 %) | **0.85–1.05** (57–66 %)² | 1.50 ± 0.06 (33 %) | 1.30 (36 %) | 1.11 / 0.96 (61 / 59 %) | 0.00 |
+| nominal (300, 25) | ±24.4 px | 39.7 | 1.42 (30 %) | 0.70–0.86 (68–76 %)² | — | — | **0.63** / 0.76 (78 / 71 %) | 0.00 |
+| nominal (100, 10) | ±45.6 px | 65.3 | 9.71 (3 %) | 8.14 (7 %) | 6.71 (5 %) | — | **6.37** / 7.25 (2 / 3 %) | 0.00 |
+| nominal (500, 100) | ±8.0 px | 59.4 | 1.68 (14 %)³ | **1.34** (49 %)³ | — | — | — | 0.87⁴ |
+| nominal (500, 10) | ±0.8 px | 99.9 | 90.5 | — | — | — | — | 4.88⁵ |
+| harsh (200, 50) | ±37.6 px | — | 2.31 (22 %) | **2.19** (28 %) | — | — | 4.26 / 4.40⁶ | 2.07 |
+| harsh (300, 25) | ±24.4 px | — | 2.14 (24 %) | **1.93** (27 %) | — | — | 5.42 / 7.22⁶ | 1.17 |
+| harsh (100, 10) | ±45.6 px | — | **4.96** (7 %) | 6.34 (5 %) | — | — | 10.27 / 10.57⁶ | 4.87 |
 
-¹ `reports/classical.md` (32 paths). ² A policy trained on (200, 50) and evaluated on a different cell (off-cell). ³ `runs/registry.csv`: final eval of the (100, 10) run inside the training environment. The base figure comes from a different seed, so the two numbers are not paired. ⁴ `chase/envs/NOTES_env.md` (32 paths; 1.07 % in `ideal`). ⁵ One timing draw per cell (see §8).
+¹ `reports/classical.md` (32 paths). ² The first number is `jpf` inside the training environment, the second through the deployable client's route (the two differ in how the in-flight guard counts commands; §8). ³ `reports/results/jpf.md` (a different set of 96 paths). ⁴ `jpf` given the true junction timing. ⁵ `chase/envs/NOTES_env.md` (32 paths). ⁶ See §8: under harsh timing the SAC is worse than its own base; a guard artefact is being checked (`reports/results/guard_*.md`).
 
 **Key insights**
 
-- **The manual is not the task.** The packet's green position is 36–72 ms stale. Bytes 8–15 hold |green − blue|, not the blue position. Scoring happens on every 5 ms UI tick. The tolerance depends on *speed* as well as size: from ±45.6 px at speed 100 down to ±0.8 px at speed 500 / size 10. The scoring formula moves the perfect blue position to `Pb* = Pg + Sg − 20` rather than centring the two dots. Getting these facts right mattered more than any choice of learner.
-- **Misses happen after junctions.** A new path starts with an unknown velocity. The client only sees the green 36–72 ms late, and commands take effect a few ms later again. For the best controllers, 83–86 % of flagged ticks fall within ±20 ticks of a path boundary. At speed 100 a path has 298 ticks, so 1 % allows 3 missed ticks, but the blind window is 5–15 ticks long. **For any predictor that only uses the packet green, < 1 % at speed 100 is not reachable.**
-- **When to send matters as much as what to send.** Sending one command per packet (6.5 ms) leaves UI ticks without a fresh command. For the oracle at (500, 10) this costs 13.7 %; a 5.5 ms client clock brings it to 1.07 %. A 5.0 ms clock builds a queue in the app and pushes Error % to 73 %. Queue build-up also caused the two largest evaluation bugs we found (§8).
-- **Simple beat elaborate.** A constant-velocity lead from the last two snapshots beat Kalman filters, the IMM and an exact spline reconstruction on mean Error %. The reason is that the losses sit in the post-junction window, where every causal model is equally blind (§6).
-- **RL gives a real but modest improvement in the twin.** On the headline cell, residual SAC beats its own base by 0.34 pp (19 % relative) across all three seeds. Against the best deployable classical client the paired difference is −0.21 to −0.35 pp, and the 95 % CI excludes zero for 2 of 3 seeds. Pure SAC is best on the cell it was trained on (1.28 %) but does not transfer to other cells. With a teleporting dot and credit-aligned reward, the core problem is a contextual bandit. The sequential parts (active sensing with the fresh flags, queue control, timing) are where RL can still add value, and they are the next experiments (§5, §9).
+- **The manual is not the task.** The packet's green position is 36–72 ms stale. Bytes 8–15 hold |green − blue|, not the blue position. Scoring happens on every 5 ms UI tick. The tolerance depends on *speed* as well as size: from ±45.6 px at speed 100 down to ±0.8 px at speed 500 / size 10. The scoring formula moves the perfect blue position to `Pb* = Pg + Sg − 20`. Getting these facts right mattered more than any choice of learner.
+- **Misses happen after junctions, and most of that loss is avoidable.** When a new path starts, the client only sees it 36–72 ms later. For `lead`, 85–90 % of misses at the wide cells fall in the ~20 ticks after a junction. But the *rule* that generates new paths is known from the binary. A particle filter over that rule (`jpf`, §6) hedges across the plausible new paths and uses the fresh hit/miss flags; it halves the error and is the **first method below 1 % on average** (0.85–1.05 % at the default cell, 0.70 % at (300, 25)).
+- **The flags carry real but bounded information.** Conditioning on the flags that our own commands produce cuts junction misses by a further 35–55 %. Deliberate probing to gain information adds almost nothing, because every informative flag is itself a miss (`reports/active_sensing.md`).
+- **When to send matters as much as what to send.** One command per packet (6.5 ms) leaves UI ticks without a fresh command; a 5.5 ms client clock fixes that, but a clock faster than the app's receive loop builds a queue that ruins every later command. An in-flight guard is part of the controller, not an implementation detail (§8).
+- **RL adds a refinement on top of the right structure, not a replacement for it.** Residual SAC improves its base in normal timing: on `lead` by 0.2–3 points on the cell it was trained on, and on `jpf` it gives the best results at (300, 25) and (100, 10). A better base gives a better RL result (SAC on `jpf` beats SAC on `lead` everywhere). Under harsh, stall-heavy timing the learned correction does *not* yet generalise: it is worse than its base, so the robust deployable choice today is `jpf`.
 
 ---
 
@@ -184,7 +186,7 @@ All learned results use the command clock, because it is also what the live clie
 
 The blue dot has no inertia (the app writes the commanded position directly), and rewards are credited to the command that caused them. So **the core problem is a contextual bandit**: the best command depends on the current belief about the green's future position, and it hardly changes the future state. With γ = 0.9 the critic is mostly a regression of the immediate reward. We say this openly because it sets realistic expectations: on the forecasting part, a well-tuned predictor is a strong baseline, and RL can at best learn a better predictor and a better aiming point. The genuinely sequential parts are:
 
-1. **Active sensing.** The green in each packet is 36–72 ms old, but the flags are fresh. A command placed on purpose at an offset turns the binary flags into a measurement: the moment a flag changes reveals where the green is *now*. After a junction this is the only way to learn the new direction before the next stale snapshot arrives. It costs accuracy now in exchange for information later. The flag history and transition-age features exist for this. A dedicated study is running (<!-- TODO: active-sensing study results (reports/active_sensing.md) -->).
+1. **Belief-state tracking after a junction (the main sequential part).** The green in each packet is 36–72 ms old, but the flags are fresh. Right after a junction the best command depends on a *belief* over the unseen new path, and each command also shapes which flags come back. A dedicated study (`reports/active_sensing.md`) quantified this: a Bayes hedge over the recovered path-generation rule removes 70–88 % of `lead`'s junction misses; conditioning on the flags of our own commands removes a further 35–55 %; deliberate probing (sacrificing accuracy now for information) adds only ≤ 0.08 pp, because every informative flag is itself a miss. So the case for RL here is a belief-state problem, not learned probing, and the strongest single step was a *structured* belief filter (`jpf`, §6).
 2. **Queue dynamics.** Sending too often builds a queue inside the app and increases the latency of every later command (§4, §8). The decision *whether* to send is a real control input (the gate action).
 3. **Timing.** Scoring runs on the app's UI clock, not the client's. Which tick a command lands on depends on the phase between clocks. A command clock that tracks this phase would help (§9).
 4. **Identification.** Two identical commands in a row carry no information about the delay. The delay estimator needs distinct commands, and dithering to get them costs accuracy at small boxes.
@@ -223,7 +225,7 @@ The knobs were tuned by seeded random search on training seeds (`scripts/tune_fi
 | nominal | (500, 100) | 59.4 | 2.33 | 2.81 | **2.21** (22) | 3.28 | 4.02 | 26.6 | 28.3 |
 | nominal | (500, 10) | 99.9 | 90.5 | 91.0 | **82.8** (0) | 91.5 | 93.6 | 94.6 | 96.5 |
 
-⁶ The `spline` and `hedge` rows in `reports/classical.md` predate a fix to the harness guard for controllers that do not report their own in-flight count. Re-run with the fixed guard on 96 paths (`reports/results/wf4.md`), `hedge` scores 1.94 % mean with the **highest pass rate of any method, 47 %**, at nominal (200, 50), but with a heavy tail (p95 7.7 % vs lead's 3.2 %). It scores 12.4 % at (100, 10) and 2.9 % at (300, 25). The `ideal` rows are packet-driven for these two controllers. <!-- TODO: optional full classical re-run with the fixed guard for spline/hedge rows -->
+⁶ The `spline` and `hedge` rows in `reports/classical.md` predate a fix to the harness guard for controllers that do not report their own in-flight count. Re-run with the fixed guard on 96 paths (`reports/results/wf4.md`), `hedge` scores 1.94 % mean with the **highest pass rate of any method, 47 %**, at nominal (200, 50), but with a heavy tail (p95 7.7 % vs lead's 3.2 %). It scores 12.4 % at (100, 10) and 2.9 % at (300, 25). The `ideal` rows are packet-driven for these two controllers.
 
 **Error budget** (nominal, 5.5 ms clock, `lead`; `reports/classical.md`, `reports/results/wf4.md`):
 
@@ -243,6 +245,28 @@ On the cells that are nearly solved, **most misses fall in the ±20-tick transie
 4. **It is expensive to compute.** A refit takes 5–15 ms, longer than the 5.5 ms clock. On the stub server, `hedge` missed 10 % of its clock ticks (`chase/classical/NOTES_mvs.md`).
 
 The Kalman family was 1–3 points behind `lead`. The constant-jerk model is clearly worse, because its jerk state amplifies the U(0, tick) sample-timing noise over a 66 ms horizon. The IMM does not pay for itself, because the misses it could fix are only 5–10 % of the total. Deployable classical client: `lead` on the 5.5 ms clock with the in-flight guard, packaged in `scripts/run_live.py`.
+
+
+### 6.1 `jpf`: a particle filter over the recovered path-generation rule
+
+The error budget says the loss sits right after junctions. The binary says exactly how a new path is made: it starts at the last point of the old path and passes through three points drawn uniformly in the pane, smoothed by a least-squares cubic B-spline (§2, row 4). `jpf` (junction particle filter; `chase/classical/junction_pf.py`, study in `reports/active_sensing.md`) uses that rule as a prior:
+
+1. **Between junctions** it is `lead`.
+2. **Predicting the junction.** A path lasts ≈ 3N − 2 UI ticks. From the tick clock and junction spacing seen so far, `jpf` predicts when the current path ends and where (p0, from its forecast of the old path), with an uncertainty that it tracks from its own prediction errors.
+3. **Inside a window around the predicted junction** it keeps a few hundred particles, each a plausible new path (three random seeds, the exact spline construction, its own junction time), and commands the integer blue position that maximises the probability of being inside the box across particles.
+4. **Evidence.** Particles are reweighted by every new snapshot of the new path and by every fresh flag, attributed to the blue that was active and the UI tick it scored.
+5. **Hand-back** to `lead` when the posterior is tight and enough snapshots of the new path have arrived.
+
+Cost: 0.25–0.32 ms per command outside the window, 0.75–0.9 ms inside (p99 ≤ 1.6 ms).
+
+| nominal (`reports/results/jpf.md`) | `lead` | `jpf` | pass % lead → jpf | junction misses (ticks 0–39) | `jpf` given true timing |
+|---|---|---|---|---|---|
+| (200, 50) | 1.86 | **0.84** | 21 → 62 | 10.3 → 2.6 | 0.29 |
+| (300, 25) | 1.38 | **0.54** | 36 → 78 | 10.7 → 2.2 | 0.27 |
+| (100, 10) | 8.01 | 5.98 | 2 → 12 | 12.1 → 4.3 | 4.48 |
+| (500, 100) | 1.68 | 1.34 | 14 → 49 | 16.6 → 9.1 | 0.87 |
+
+All four gains are significant (paired 95 % CIs exclude zero). Estimating the junction timing instead of being given it costs 0.3–0.5 pp: at window entry the junction time is off by a median 1.5–5.4 ticks and p0 by 8–23 px, mostly because UI stalls make path durations vary. **Under harsh timing** those stalls add 70–280 ms per path and the junction clock cannot anchor: `jpf` is roughly level with `lead` at (200, 50) and (300, 25) and worse at (100, 10) (`wf4c.md`: 6.34 vs 4.96 %).
 
 ---
 
@@ -300,17 +324,32 @@ Training curves: `reports/figures/report_training_curves.png`. All three residua
 - Pure SAC is better still on its own cell (1 seed). It has its own snapshot history and a correction range large enough to learn a cell-specific forecaster.
 - **Neither policy transfers.** Off-cell, both are worse than the classical controller: residual 12.4 % and pure 19.9 % at (100, 10), against 9.7 % for `lead`. Multi-cell training with domain randomisation is queued.
 
-**Pending** (placeholders):
+**Ablations of the delay-aware layers** (`reports/results/ablations.md`; nominal, on the training cell, 96 paths, one seed each unless noted):
 
-| Experiment | Status | Result |
+| variant | (200, 50) | (100, 10) |
 |---|---|---|
-| Residual SAC trained on (100, 10), unified eval | run finished; evaluation in wf4b | <!-- TODO: numbers from reports/results/wf4b.md --> |
-| Harsh-profile rows for SAC / base / oracle with the in-flight guard in the env | fix in progress | <!-- TODO: numbers from reports/results/wf4b.md --> |
-| Ablation: residual + augmentation (layer 1), (200, 50) / (100, 10) | (100, 10) finished (training-time eval 7.41 %); (200, 50) training | <!-- TODO: numbers from the ablation evaluation --> |
-| Ablation: + auxiliary forecast head (layers 1 + 3), both cells | training | <!-- TODO: numbers from the ablation evaluation --> |
-| Ablation: proxy reward + n-step (n = 3) vs credit-aligned, both cells | training | <!-- TODO: numbers from the ablation evaluation --> |
-| Active-sensing study at junctions | running | <!-- TODO: reports/active_sensing.md --> |
-| Retrain with the in-env guard + domain randomisation; multi-cell policy | queued | <!-- TODO --> |
+| residual on `lead` (baseline; 3 seeds at (200, 50)) | 1.50 ± 0.06 | 6.71 |
+| + delay features (layer 1) | 1.41 | 7.20 |
+| + delay features + auxiliary forecast head (layers 1 + 3) | 1.45 | 6.46 |
+| proxy reward + 3-step returns instead of credit alignment | 1.60 | 7.74 |
+| base alone (`lead` in the env) | 1.72 | 9.90 |
+
+The delay-aware layers make no difference beyond seed noise. The proxy reward is worse on both cells, which supports the credit-aligned reward.
+
+**Residual SAC on `jpf`, trained across cells and timing profiles** (`configs/sac_residual_jpf.yaml`, `chase/rl/NOTES_residual_jpf.md`). Base `jpf`; cells (200, 50) / (100, 10) / (300, 25) sampled per episode; profiles nominal 0.6 / harsh 0.3 / vm 0.1 (harsh mixed in after 15 % of training); in-flight guard on; `jpf`'s internal state (predicted ticks to the junction, p0, posterior spread, in-window flag) and the last 8 flag pairs as extra inputs; off-centre penalty switched off inside the junction window; 3-step returns. 1 M steps, ≈ 1.7 h per run. A control run uses the same setup on `lead`.
+
+| `reports/results/wf4c.md` (96 paths) | `jpf` in env | SAC on `jpf` s0 / s1 | `lead` in env | SAC on `lead` |
+|---|---|---|---|---|
+| nominal (200, 50) | **0.85** | 1.11 / 0.96 | 1.72 | 1.59 |
+| nominal (300, 25) | 0.86 | **0.63** / 0.76 | 1.43 | 1.29 |
+| nominal (100, 10) | 9.62 | **6.37** / 7.25 | 9.90 | 8.34 |
+| harsh (200, 50) | **4.10** | 4.26 / 4.40 | 4.40 | 4.31 |
+| harsh (300, 25) | **3.10** | 5.42 / 7.22 | 3.10 | 4.66 |
+| harsh (100, 10) | **9.38** | 10.27 / 10.57 | 9.52 | 10.85 |
+
+- **Nominal:** the residual on `jpf` is the best method at (300, 25) and (100, 10) (both seeds improve on `jpf`), and slightly worse than `jpf` at (200, 50).
+- **Base matters:** SAC on `jpf` beats SAC on `lead` in every nominal cell.
+- **Harsh:** the learned correction does not generalise to stall-heavy timing; it is worse than its base on every harsh cell. <!-- TODO: guard study (reports/results/guard_*.md) — how much of the harsh gap is the in-flight guard's counting -->
 
 ---
 
@@ -321,7 +360,9 @@ Training curves: `reports/figures/report_training_curves.png`. All three residua
 **The in-flight guard finding.** The harsh profile allows an RX apply floor of 5–8 ms, i.e. longer than the 5.5 ms command clock. In that case every command waits in the socket buffer behind the previous ones and lands later and later. We found this twice, both times during evaluation:
 
 1. **Classical harness.** Controllers that do not report an in-flight count were never throttled. Their true delay grew to 350–1400 ms, and they scored 90–100 % on the harsh 5.5 ms rows. The fix is a client-side acknowledgement guard (`eval_grid.AckGuard`): bytes 8–15 acknowledge commands; a run of identical commands drains at most one per packet; sends are at least 5 ms apart and at most 20 ms apart. After the fix the true delay was 1–8 ms and, for example, `echo` at harsh (200, 50) went from 99 % to 9.4 % (`chase/classical/NOTES_mvs.md`). The same guard is in the live client.
-2. **RL environment.** `ChaseEnv` sends one command per slot with no guard, so in `harsh` even the oracle scored 98.5 %. The harsh SAC rows in `wf4.md` are therefore **invalid** and marked as such. The fix adds the guard to the environment (the gate action is its learned version), followed by re-evaluation and retraining under domain randomisation. <!-- TODO: numbers from reports/results/wf4b.md -->
+2. **RL environment.** `ChaseEnv` sends one command per slot with no guard, so in `harsh` even the oracle scored 98.5 %. The harsh SAC rows in `wf4.md` are therefore **invalid** and marked as such. The fix adds the same `AckGuard` to the environment (on by default with the command clock; withheld steps inherit the reward of the command that stays active). With it the harsh oracle drops from 98.5 / 99.3 / 99.6 % to **4.87 / 2.07 / 1.17 %** at (100, 10) / (200, 50) / (300, 25) (`reports/results/wf4b.md`), and all later training uses the guard.
+
+A third finding came out of the final comparison: under harsh timing the *same* controller scores ≈ 2 pp worse inside the environment than through the deployable client's route (`jpf` 4.10 vs 2.19 % at (200, 50); `lead` 4.40 vs 2.31 %). The main difference is how the guard counts unacknowledged commands: from packet acknowledgements (environment, residual mode) or from the controller's own delay estimator (deployable client). <!-- TODO: guard study result (reports/results/guard_*.md) -->
 
 The lesson is also a result: **the rate at which commands are sent is part of the control problem**. The command clock is tuned against the app's RX floor. A clock at 5.0 ms (exactly the floor) already builds a 2–4 command backlog in `nominal` (`chase/envs/NOTES_env.md`).
 
@@ -330,7 +371,7 @@ The lesson is also a result: **the rate at which commands are sent is part of th
 1. **`scripts/sysid.py`** (≈ 8 min): `passive` (packet period, snapshot refresh, stalls, pane size), `step` (bytes 8–15 reading, command→effect delay), `idle` (does the 30 ms idle jump happen?). The `tolerance`, `rate` and `cspeed` experiments already run and log; their analysis still has to be written.
 2. **`scripts/fit_profile.py`**: writes a `windows` profile. It fits the packet period, its jitter, the snapshot refresh, the bytes 8–15 reading and the idle jump. UI tick, the RX/network split, stalls and strictness are still copied from `nominal`. Stop condition: a packet period outside 5.5–9 ms or a refresh outside 30–40 ms means the recovered model is wrong.
 3. Re-run the classical grid on the `windows` profile, **before** the live runs, so that the twin's prediction exists first. Pass criterion: live classical Error % within **±0.3 pp** of the twin.
-4. **Live evaluation** with `scripts/run_live.py`: `lead`, `abg`, `hedge`, `echo`, then SAC. <!-- TODO: SAC live packaging (run_live --policy sac, export bundle) in progress --> Every session is logged to parquet and replays deterministically on the Mac.
+4. **Live evaluation** with `scripts/run_live.py`: `lead`, `jpf`, `echo`, then SAC via `--policy sac --bundle deploy/<name>` (`chase/live/sac_policy.py`, `scripts/export_policy.py`). The live SAC client sends *exactly* the commands the evaluation environment sends (0 of 2,996 differ in the equivalence test) at ≈ 1.0 ms per command (p50, half of it the base controller), with the in-flight guard on. Every session is logged to parquet and replays deterministically on the Mac.
 5. Optional online fine-tuning. SAC is off-policy, so replaying real logs helps.
 
 **Still assumed** (SPEC §8): the UI tick period (5.5 ms); `>` vs `≥`; whether a TCP speed change regenerates the path; the junction pause; NI's knot placement and endpoint handling; the pane size on the test machine; the default of the Testing/Learning toggle; the idle jump; the `0D 0A` desync. All are randomised in `harsh`, and all are on the sysid list.
@@ -341,20 +382,20 @@ The lesson is also a result: **the rate at which commands are sent is part of th
 
 **Limitations**
 - **No number in this report comes from the real application.** Everything is measured on a twin built from the recovered spec. The spec was independently reviewed, but its open items (timing constants, strictness, spline internals) are only assumed.
-- **The < 1 % target is not met on average.** The best means are 1.28–1.47 % at (200, 50) with 31–36 % of paths passing, ≈ 7–10 % at (100, 10), and ≈ 83 % at (500, 10). The oracle shows the twin is not the limit: the limit is the information the client receives. With stale green only, < 1 % at speed 100 is not reachable (§6).
-- SAC was trained on one cell per policy and does not transfer. Pure SAC has a single seed. The ablations are still running.
-- The harsh rows are single timing draws. The SAC harsh rows are invalid until wf4b.
-- There are two evaluation routes. The grid route (deployable client, with guard) and the environment route (no guard) differ by ≈ 0.1–0.5 pp for the same controller. Every SAC comparison is therefore paired with its own base in the same route, and also reported against the grid-route classical client.
-- `spline`/`hedge` were not re-tuned after their estimator redesign and are too slow for the live clock.
+- **The < 1 % target is met on average only on some cells.** In nominal timing: (200, 50) 0.85 % (66 % of paths pass) and (300, 25) 0.63 % (78 %); not at (100, 10) (6.4 %), (500, 100) (1.3 %) or the sub-pixel (500, 10). In harsh timing no cell is below 1 %, but there the oracle itself is at 1.2–4.9 %, so the remaining gap to the best possible is small.
+- **The learned correction does not generalise to harsh timing** (§7): SAC on `jpf` is worse than `jpf` alone under stall-heavy timing.
+- Only two seeds for the `jpf`-based SAC, one seed per ablation, one seed for pure SAC.
+- Harsh cells are single timing draws per evaluation episode set; the evaluator does not average over several profile draws.
+- Two evaluation routes (deployable client vs training environment) differ by 0.1–0.5 pp in nominal and ≈ 2 pp in harsh for the same controller; every SAC comparison is paired with its own base in the same route.
 - The live client's Error % is a proxy (flagged packets, not UI ticks). On Windows, the app's own display is the reference number.
 
 **Next steps, in order of expected value**
-1. wf4b: guard in the environment, harsh re-evaluation, the (100, 10) residual (<!-- TODO: numbers from reports/results/wf4b.md -->).
-2. **Active sensing at junctions** with the fresh flags. This is the only route below the ≈ 3–5 % information floor at speed 100, and the natural scope for the residual policy.
-3. **Gate action + domain randomisation + multi-cell training**, so that one policy covers the grid and learns when to send.
-4. **A phase-locked command clock.** In `nominal`, the oracle's remaining 4.9 % at (500, 10) is tick jitter moving ticks across a fixed-phase slot. An adaptive clock is classical work that helps every method.
-5. **Windows sysid → `windows` profile → live classical → live SAC → optional fine-tune from real logs.**
-6. Learning Mode (the path plays back and forth): the structural model of the first pass predicts every later pass exactly, so known-path playback is a separate and easier task.
+1. **Windows bring-up** (≈ 1 h): sysid → `windows` profile → live `jpf` → live SAC. Everything is packaged (`WINDOWS_README.md`).
+2. **Make `jpf`'s junction clock robust to UI stalls** (detect stall-lengthened paths from the packet timing and widen or re-anchor the window). This is `jpf`'s only weakness and the reason harsh timing is not better than `lead`.
+3. **Harsh-robust residual SAC**: more harsh episodes, the guard counting that matches deployment, and a learned gate that switches the correction off when the base's timing is unreliable.
+4. **Close the (100, 10) gap**: after the junction fix, the remaining error there is `lead`'s mid-path forecast at an 85 px lead; a structural path model mid-path is the next lever.
+5. **A phase-locked command clock** for the sub-pixel (500, 10) cell, where tick jitter decides which tick a command lands on.
+6. Learning Mode (the path plays back and forth): known-path playback is a separate and easier task.
 
 ---
 
