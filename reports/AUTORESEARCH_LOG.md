@@ -42,3 +42,4 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   Wave 1 at ~500k steps (blend-gate leads in its in-training mixed eval: 4.37 / 4.58 % vs residual 5.04 / 5.27 %,
   pure 7.74 %); ends ≈ 02:05 + final evals. Note: the 00:07–01:07 scheduler ticks did not fire while a subagent was
   running (cron only fires when idle); no work was lost.
+- 01:29 — P3 armed: scripts/_p3_eval.sh waits for all train_sac processes to exit, then evaluates wave 1 (10 methods × 7 profiles × 3 cells, 64 paths) → results/autoresearch/wave1.md.
