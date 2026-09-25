@@ -44,3 +44,19 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   running (cron only fires when idle); no work was lost.
 - 01:29 — P3 armed: scripts/_p3_eval.sh waits for all train_sac processes to exit, then evaluates wave 1 (10 methods × 7 profiles × 3 cells, 64 paths) → results/autoresearch/wave1.md.
 - 01:31 — prep — Wave-2 candidate `configs/sac_blend_jpf_sa.yaml` (blend on jpf_sa + stall features) dry-run OK. Waiting for wave 1 (wall cap ≈ 02:05) → P3 auto-launches.
+- 02:43 — P3 done — **Wave 1** (`results/autoresearch/wave1.md`; 64 paths, 7 profiles × 3 cells).
+  Final in-training (96 mixed paths): residual_dr 5.29 / 5.63 %, blend 5.42 / 5.06 %, pure_dr 7.14 % (~720–830k steps).
+  *(200, 50) vs jpf on the 6 valid profiles (harsh excluded, see below):* jpf_sa better on 5/6 (0.79 nominal,
+  1.65 relaxed, 2.00 heavy, 0.97 rx-slow); residual 2/6; blend 1/6 (relaxed 1.99 vs 2.35); pure_dr 3/6 and the most
+  stall-robust (relaxed 1.62, heavy 1.91, **extreme 2.67 vs 5.46**) but brittle under `realistic` (8.14).
+  *(100, 10):* SAC clearly best — blend s1 6.17 / 8.80 / 9.23 / 7.61 / 10.08 vs jpf 9.05 / 10.67 / 12.33 / 9.20 /
+  12.41 (nominal / relaxed / heavy / rx-slow / realistic); jpf_sa is *worse* than jpf there.
+  *(300, 25):* jpf_sa best on most profiles; SAC between jpf and jpf_sa.
+  **Anomaly:** in `harsh` the env route has occasional catastrophic paths even for the oracle (per-path 22–62 % on
+  ~15 % of paths, median 0; (300, 25) oracle mean 6.22 % vs client-route lead 1.00 %). Not the bytes-8–15 vote
+  (correct in 7–8 steps). Not present in any sweep profile (oracle 0 %). ⇒ env-side failure mode under harsh
+  semantics; harsh rows of the env route are unreliable until explained.
+  *Decision (R2 + R5):* wave 2 = combine: blend-gate on **jpf_sa** + stall features (s0, s1: the gate can fall back
+  to lead where jpf_sa hurts, e.g. N = 100); residual on jpf_sa + stall features (s0); pure SAC with a broader mix
+  (s0); blend on jpf seed 2 (CIs). Training mix: harsh removed, f_obsnoise + f_net added. Launched 02:49,
+  wall cap ≈ 05:25. Low-priority agent investigates the harsh env anomaly.

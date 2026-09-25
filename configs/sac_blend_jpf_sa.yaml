@@ -6,16 +6,7 @@
 env:
   profile: nominal            # the env's own profile: the base is tuned for it, and training uses it alone
   curriculum: null            # for the first profile_mix_start_frac of the steps
-  profile_mix:                # per env at every reset (ResetRandomiser, residual.py): broad timing randomisation
-    nominal: 0.25
-    realistic: 0.2
-    s_relaxed: 0.15
-    s_heavy: 0.1
-    f_rxslow: 0.1
-    f_jitter: 0.05
-    f_loss: 0.05
-    f_spikes: 0.05
-    harsh: 0.05
+  profile_mix: {nominal: 0.25, realistic: 0.2, s_relaxed: 0.15, s_heavy: 0.1, f_rxslow: 0.1, f_jitter: 0.05, f_loss: 0.05, f_spikes: 0.03, f_obsnoise: 0.04, f_net: 0.03}   # wave 2: harsh removed (env-route anomaly under investigation), obs noise + network added
   profile_mix_start_frac: 0.10
   cells: [[200, 50], [100, 10], [300, 25]]           # (speed, size) per env at every reset
   cell_weights: [0.4, 0.3, 0.3]
@@ -106,6 +97,6 @@ train:
 
 run:
   run_id: null
-  tag: blend_jpf_sa_dr
+  tag: blend_jpf_sa_dr2
   run_dir: runs
   registry: runs/registry.csv
