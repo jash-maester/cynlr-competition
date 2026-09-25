@@ -5,8 +5,9 @@ Methods (:func:`parse_methods`)
     ``echo``, ``lead``, ``abg``, ``hedge`` ...  a classical controller through the classical grid evaluator
         (:func:`chase.classical.eval_grid.run_cell`: B = 1 twin, client-side in-flight guard, error budget) —
         exactly the machinery behind ``reports/classical.md``;
-    ``env:<name>``  the same controller driven by ``ChaseEnv`` (``action_mode="controller"``, no guard) — the
-        loop a policy runs in, for apples-to-apples comparisons with SAC and for traces;
+    ``env:<name>``  the same controller driven by ``ChaseEnv`` (``action_mode="controller"``; on a command clock
+        the env's in-flight guard is on by default, as in deployment) — the loop a policy runs in, for
+        apples-to-apples comparisons with SAC and for traces;
     ``oracle``      ``ChaseEnv`` residual mode around :func:`chase.envs.policies.oracle_base`, a = 0;
     ``sac:runs/<id>[,runs/<id2>,...]``  a trained run: its ``config.yaml`` rebuilds the env (features, base
         controller, residual scale) at the requested cell, ``latest.pt`` (or ``best.pt``) restores the actor and
@@ -84,15 +85,34 @@ def _resolve_run_dir(token: str) -> Path:
     raise FileNotFoundError(f"run dir {token!r}: no config.yaml under {p}, {REPO / p} or runs/{token}")
 
 
-def _run_ident(run_dir: Path) -> tuple[str, int]:
+def _cell_token(v) -> str:
+    """``200`` -> ``"200"``, ``[200, 300]`` -> ``"200+300"`` (a list = sampled per env at every reset)."""
+    if isinstance(v, (list, tuple)):
+        return "+".join(_cell_token(x) for x in v)
+    try:
+        return f"{float(v):g}"
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def _run_ident(run_dir: Path) -> tuple[str, int, str]:
+    """(config tag, training seed, training cell ``<speed>x<size>``) of a run dir."""
     cfg = yaml.safe_load((run_dir / "config.yaml").read_text()) or {}
     tag = str(cfg.get("run", {}).get("tag") or run_dir.name)
     seed = int(cfg.get("train", {}).get("seed", 0))
-    return tag, seed
+    env = cfg.get("env", {}) or {}
+    cell = f"{_cell_token(env.get('speed', '?'))}x{_cell_token(env.get('size', '?'))}"
+    return tag, seed, cell
 
 
 def parse_methods(tokens, with_base: bool = True, ckpt: str = "latest") -> list[MethodSpec]:
-    """``["echo", "env:lead", "oracle", "sac:runs/a,runs/b@best"]`` -> specs (see the module docstring)."""
+    """``["echo", "env:lead", "oracle", "sac:runs/a,runs/b@best"]`` -> specs (see the module docstring).
+
+    A SAC run is labelled ``sac:<tag>@<speed>x<size>/seed<seed>`` (tag, training cell and seed from its
+    ``config.yaml``) and grouped as ``sac:<tag>@<speed>x<size>``: seeds of one (tag, training cell) form one
+    group, runs of the same tag trained on different cells never merge.  Two methods with the same label (the
+    same run listed twice, or two runs that agree on tag, cell and seed) raise ``ValueError`` — nothing is
+    dropped silently."""
     specs: list[MethodSpec] = []
     for tok in tokens:
         tok = str(tok).strip()
@@ -110,24 +130,26 @@ def parse_methods(tokens, with_base: bool = True, ckpt: str = "latest") -> list[
                 if "@" in part:
                     part, ck = part.rsplit("@", 1)
                 rd = _resolve_run_dir(part)
-                tag, seed = _run_ident(rd)
-                specs.append(MethodSpec(f"sac:{tag}/seed{seed}", "sac", run_dir=str(rd), ckpt=ck, group=f"sac:{tag}"))
+                tag, seed, cell = _run_ident(rd)
+                grp = f"{tag}@{cell}"
+                specs.append(MethodSpec(f"sac:{grp}/seed{seed}", "sac", run_dir=str(rd), ckpt=ck, group=f"sac:{grp}"))
                 if with_base:
-                    specs.append(MethodSpec(f"base:{tag}/seed{seed}", "sac_base", run_dir=str(rd), ckpt=ck,
-                                            group=f"base:{tag}"))
+                    specs.append(MethodSpec(f"base:{grp}/seed{seed}", "sac_base", run_dir=str(rd), ckpt=ck,
+                                            group=f"base:{grp}"))
         else:
             if tok not in registry.BUILTIN and tok not in registry.LAZY:
                 raise KeyError(f"unknown method {tok!r}; classical names: {sorted(registry.BUILTIN) + sorted(registry.LAZY)},"
                                f" or env:<name>, oracle, sac:<run dir>[,<run dir>...]")
             specs.append(MethodSpec(tok, "grid", ctrl=tok))
-    seen: set[str] = set()
-    out = []
-    for s in specs:  # a base row per run dir, once
+    seen: dict[str, MethodSpec] = {}
+    for s in specs:
         if s.label in seen:
-            continue
-        seen.add(s.label)
-        out.append(s)
-    return out
+            o = seen[s.label]
+            what = (f"run {s.run_dir} is listed twice" if s.run_dir and s.run_dir == o.run_dir
+                    else f"{o.run_dir or o.label} and {s.run_dir or s.label} would share it")
+            raise ValueError(f"method label {s.label!r} collides: {what}; results would be dropped or merged")
+        seen[s.label] = s
+    return specs
 
 
 # ================================================================================================ seeds
@@ -152,7 +174,7 @@ def _tuned(tuned) -> dict | None:
 
 
 def build_env_method(spec: MethodSpec, profile: str, speed: int, size: float, command_clock_ms: float | None,
-                     tuned=True, threads: int | None = 1):
+                     tuned=True, threads: int | None = 1, max_inflight: int = 1):
     """``(env, act_fn, base_controller)`` for an env-route method at one cell (B = 1).
 
     ``act_fn(obs) -> action`` already scaled for the env (None in controller mode); ``base_controller`` is the
@@ -163,14 +185,14 @@ def build_env_method(spec: MethodSpec, profile: str, speed: int, size: float, co
     if spec.kind == "env":
         name, tn = spec.ctrl, _tuned(tuned)
         env = ChaseEnv(n_envs=1, profile=profile, speed=int(speed), size=float(size), action_mode="controller",
-                       command_clock_ms=command_clock_ms,
+                       command_clock_ms=command_clock_ms, max_inflight=int(max_inflight),
                        controllers=lambda: registry.make(name, profile=profile, tuned=tn))
         return env, None, env.bank.controllers[0]
     if spec.kind == "oracle":
         from chase.envs.policies import oracle_base
 
         env = ChaseEnv(n_envs=1, profile=profile, speed=int(speed), size=float(size), action_mode="residual",
-                       command_clock_ms=command_clock_ms, base_fn=oracle_base)
+                       command_clock_ms=command_clock_ms, max_inflight=int(max_inflight), base_fn=oracle_base)
         return env, (lambda obs: np.zeros((1, env.act_dim), np.float32)), None
     if spec.kind in ("sac", "sac_base"):
         import torch
@@ -186,6 +208,7 @@ def build_env_method(spec: MethodSpec, profile: str, speed: int, size: float, co
         es = EnvSpec.from_dict(cfg["env"])
         es.profile, es.curriculum, es.speed, es.size, es.n_envs = profile, None, int(speed), float(size), 1
         es.command_clock_ms = command_clock_ms
+        es.env_kw = {**es.env_kw, "max_inflight": int(max_inflight)}  # guard: default on on a command clock
         env = build_env(es, 1, profile)
         base = env.bank.controllers[0] if env.bank is not None else None
         if spec.kind == "sac_base":
@@ -333,25 +356,31 @@ class EnvRecorder:
 def run_env_cell(spec: MethodSpec, profile: str, speed: int, size: float, n_paths: int = 32, seed: int = 100_000,
                  command_clock_ms: float | None = 5.5, tuned=True, junction_ticks: int = 5,
                  transient_ticks: int = 20, max_steps: int = 2_000_000, trace: bool = False,
-                 threads: int | None = 1) -> CellResult | tuple[CellResult, dict[str, Any]]:
+                 threads: int | None = 1, max_inflight: int = 1) -> CellResult | tuple[CellResult, dict[str, Any]]:
     """One env-route method on one cell: ``ChaseEnv(B = 1).reset(seed)`` until ``n_paths`` paths completed.
 
-    Returns a :class:`CellResult` like :func:`chase.classical.eval_grid.run_cell` (``n_skipped`` = 0: the env
-    sends on every slot); with ``trace=True`` also the :meth:`EnvRecorder.trace_dict` arrays.
+    Returns a :class:`CellResult` like :func:`chase.classical.eval_grid.run_cell` (``n_skipped`` = sends the
+    env's in-flight guard withheld; ``extra`` adds the withheld fraction and the app's ground-truth command
+    backlog mean / max); with ``trace=True`` also the :meth:`EnvRecorder.trace_dict` arrays.
     """
-    env, act, base = build_env_method(spec, profile, speed, size, command_clock_ms, tuned=tuned, threads=threads)
+    env, act, base = build_env_method(spec, profile, speed, size, command_clock_ms, tuned=tuned, threads=threads,
+                                      max_inflight=max_inflight)
     rec = EnvRecorder(env, base).install()
     rec.trace = trace
     t0 = time.perf_counter()
     obs, _ = env.reset(seed=int(seed))
     done: list[tuple] = []
     n = 0
+    backlog_sum, backlog_max = 0, 0
     while len(done) < n_paths and n < max_steps:
         if trace:
             rec.before_step()
         a = None if act is None else act(obs)
         obs, _r, _te, _tr, info = env.step(a)
         done.extend(info["path_done"])
+        bl = int(info["backlog"][0])
+        backlog_sum += bl
+        backlog_max = max(backlog_max, bl)
         n += 1
     secs = time.perf_counter() - t0
     done = done[:n_paths]
@@ -384,10 +413,11 @@ def run_env_cell(spec: MethodSpec, profile: str, speed: int, size: float, n_path
         horizon_ms=float(np.mean(rec.horizons)) if rec.horizons else float("nan"),
         d_hat_ms=float(np.mean(rec.d_hats)) if rec.d_hats else float("nan"),
         d_true_ms=float(d_true.mean()) if d_true.size else float("nan"),
-        n_junctions_detected=int(diag.get("n_junctions", 0)), n_skipped=0, seconds=secs,
+        n_junctions_detected=int(diag.get("n_junctions", 0)), n_skipped=int(env.n_withheld.sum()), seconds=secs,
         extra={"n_steps": n, "seed": int(seed), "twin_seed": twin_seed(seed), "kind": spec.kind,
                "run_dir": spec.run_dir or "", "ckpt": spec.ckpt if spec.kind == "sac" else "", "group": spec.group,
-               **diag},
+               "inflight_guard": bool(env.guard_on), "withheld_frac": float(env.n_withheld.sum()) / max(n, 1),
+               "backlog_mean": backlog_sum / max(n, 1), "backlog_max": backlog_max, **diag},
     )
     if trace:
         return res, rec.trace_dict(last_pid)
@@ -408,7 +438,8 @@ def run_method_cell(spec: MethodSpec, profile: str, speed: int, size: float, n_p
                         "group": spec.group})
         return r
     return run_env_cell(spec, profile, speed, size, n_paths=n_paths, seed=seed, command_clock_ms=command_clock_ms,
-                        tuned=tuned, junction_ticks=junction_ticks, transient_ticks=transient_ticks, threads=threads)
+                        tuned=tuned, junction_ticks=junction_ticks, transient_ticks=transient_ticks, threads=threads,
+                        max_inflight=max_inflight)
 
 
 def _job(args: tuple) -> dict:

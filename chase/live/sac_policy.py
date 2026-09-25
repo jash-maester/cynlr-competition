@@ -285,8 +285,9 @@ class LiveSacPolicy:
     @property
     def delay(self):
         """The base controller's delay estimator when the env's guard counted in-flight commands with it
-        (``guard_inflight_source: auto``, ChaseEnv's default): the live driver then hands its synced ``inflight``
-        to ``AckGuard.may_send`` exactly as the env does.  None otherwise (the driver uses the AckGuard's acks)."""
+        (``guard_inflight_source: auto``): the live driver then hands its synced ``inflight`` to
+        ``AckGuard.may_send`` exactly as the env does.  None otherwise — including ChaseEnv's default
+        (``controller``, which in residual/pure mode means the AckGuard's own acks), where the driver uses the acks."""
         if self.bank is None or (self.spec.guard or {}).get("inflight_source", "auto") != "auto":
             return None
         d = getattr(self.bank.controllers[0], "delay", None)

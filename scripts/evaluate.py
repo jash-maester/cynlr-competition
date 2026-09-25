@@ -58,8 +58,9 @@ def write_report(path: Path, results: list[CellResult], meta: dict, baseline: st
             ("Metric: the app's Error % per path (flagged UI ticks / ticks, the twin's own counter); pass = Error % "
              "< 1 %; 95 % CI = percentile bootstrap over paths.  Classical names run through the classical grid "
              "evaluator (client-side in-flight guard, as `reports/classical.md`); `env:`, `oracle`, `sac:` and "
-             "`base:` rows run inside `ChaseEnv` (one command per clock slot, no guard); `base:` = the SAC run's "
-             "base controller alone in that env (a = 0).  Error budget columns as in `reports/classical.md`: "
+             f"`base:` rows run inside `ChaseEnv` ({meta.get('env_guard', 'one command per clock slot')}); "
+             "`base:` = the SAC run's base controller alone in that env (a = 0); SAC labels are "
+             "`sac:<tag>@<train speed>x<train size>/seed<k>`.  Error budget columns as in `reports/classical.md`: "
              "`junction ±5` / `transient ±20` = share of flagged ticks near a path boundary; misses split into "
              "`timing` / `forecast` / `dither/clip`; `H` = forecast horizon, `d̂` / `d` = estimated / true "
              "send→apply delay (ms), `skip` = sends withheld by the guard.\n")]
@@ -119,7 +120,11 @@ def main(argv=None) -> int:
                        workers=args.workers, progress=progress, tuned=not args.no_tuned,
                        max_inflight=args.max_inflight, threads=args.threads)
     secs = time.perf_counter() - t0
-    meta = {"tag": tag, "methods": args.methods, "specs": [s.to_dict() for s in specs], "profiles": args.profiles,
+    env_guard = ("one command per clock slot unless ChaseEnv's client-side in-flight guard (AckGuard, max_inflight "
+                 f"{args.max_inflight}, min_send 5 ms; the controller's own in-flight count when it has one) "
+                 "withholds it — `skip` = withheld slots" if clock is not None else "one command per packet, no guard")
+    meta = {"tag": tag, "methods": args.methods, "env_guard": env_guard, "specs": [s.to_dict() for s in specs],
+            "profiles": args.profiles,
             "cells": cells, "paths": args.paths, "seed": args.seed, "command_clock_ms": clock, "ckpt": args.ckpt,
             "baseline": args.baseline, "workers": args.workers, "seconds": secs,
             "timestamp": datetime.now(UTC).isoformat(timespec="seconds")}

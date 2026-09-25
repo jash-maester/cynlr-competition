@@ -1,0 +1,173 @@
+13 methods (lead, abg, oracle, sac:residual_lead@200x50/seed0, base:residual_lead@200x50/seed0, sac:residual_lead@200x50/seed1, base:residual_lead@200x50/seed1, sac:residual_lead@200x50/seed2, base:residual_lead@200x50/seed2, sac:residual_lead@100x10/seed0, base:residual_lead@100x10/seed0, sac:pure@200x50/seed0, base:pure@200x50/seed0) x 2 profiles x 3 cells = 78 jobs, 96 paths/cell, clock 5.5, workers 2
+[  1/78] nominal  (200, 50.0) lead                         mean   1.74 p95   3.18 pass  28.1 % [20, 38] (96 paths, 24 s)
+[  2/78] nominal  (200, 50.0) abg                          mean   1.93 p95   3.51 pass  26.0 % [17, 35] (96 paths, 24 s)
+[  3/78] nominal  (200, 50.0) oracle                       mean   0.00 p95   0.00 pass 100.0 % [100, 100] (96 paths, 28 s)
+[  4/78] nominal  (200, 50.0) sac:residual_lead@200x50/seed0 mean   1.55 p95   2.93 pass  31.2 % [22, 41] (96 paths, 48 s)
+[  5/78] nominal  (200, 50.0) base:residual_lead@200x50/seed0 mean   1.72 p95   3.39 pass  24.0 % [16, 33] (96 paths, 46 s)
+[  6/78] nominal  (200, 50.0) sac:residual_lead@200x50/seed1 mean   1.53 p95   3.43 pass  35.4 % [27, 46] (96 paths, 54 s)
+[  7/78] nominal  (200, 50.0) base:residual_lead@200x50/seed1 mean   1.72 p95   3.39 pass  24.0 % [16, 33] (96 paths, 50 s)
+[  8/78] nominal  (200, 50.0) sac:residual_lead@200x50/seed2 mean   1.42 p95   3.22 pass  32.3 % [23, 42] (96 paths, 51 s)
+[  9/78] nominal  (200, 50.0) base:residual_lead@200x50/seed2 mean   1.72 p95   3.39 pass  24.0 % [16, 33] (96 paths, 49 s)
+[ 10/78] nominal  (200, 50.0) sac:residual_lead@100x10/seed0 mean   2.23 p95   4.35 pass  17.7 % [10, 25] (96 paths, 60 s)
+[ 11/78] nominal  (200, 50.0) base:residual_lead@100x10/seed0 mean   1.72 p95   3.39 pass  24.0 % [16, 33] (96 paths, 63 s)
+[ 12/78] nominal  (200, 50.0) sac:pure@200x50/seed0        mean   1.30 p95   2.68 pass  34.4 % [25, 45] (96 paths, 41 s)
+[ 13/78] nominal  (200, 50.0) base:pure@200x50/seed0       mean  37.17 p95  69.15 pass   5.2 % [1, 10] (96 paths, 33 s)
+[ 14/78] nominal  (100, 10.0) lead                         mean   9.71 p95  20.47 pass   3.1 % [0, 7] (96 paths, 14 s)
+[ 15/78] nominal  (100, 10.0) abg                          mean  19.12 p95  41.11 pass   1.0 % [0, 3] (96 paths, 14 s)
+[ 16/78] nominal  (100, 10.0) oracle                       mean   0.00 p95   0.00 pass 100.0 % [100, 100] (96 paths, 16 s)
+[ 17/78] nominal  (100, 10.0) sac:residual_lead@200x50/seed0 mean  13.36 p95  30.12 pass   1.0 % [0, 3] (96 paths, 28 s)
+[ 18/78] nominal  (100, 10.0) base:residual_lead@200x50/seed0 mean   9.90 p95  22.48 pass   3.1 % [0, 7] (96 paths, 26 s)
+[ 19/78] nominal  (100, 10.0) sac:residual_lead@200x50/seed1 mean  11.87 p95  25.42 pass   0.0 % [0, 0] (96 paths, 27 s)
+[ 20/78] nominal  (100, 10.0) base:residual_lead@200x50/seed1 mean   9.90 p95  22.48 pass   3.1 % [0, 7] (96 paths, 26 s)
+[ 21/78] nominal  (100, 10.0) sac:residual_lead@200x50/seed2 mean  11.75 p95  28.36 pass   3.1 % [0, 7] (96 paths, 31 s)
+[ 22/78] nominal  (100, 10.0) base:residual_lead@200x50/seed2 mean   9.90 p95  22.48 pass   3.1 % [0, 7] (96 paths, 29 s)
+[ 23/78] nominal  (100, 10.0) sac:residual_lead@100x10/seed0 mean   6.71 p95  15.44 pass   5.2 % [1, 10] (96 paths, 32 s)
+[ 24/78] nominal  (100, 10.0) base:residual_lead@100x10/seed0 mean   9.90 p95  22.48 pass   3.1 % [0, 7] (96 paths, 30 s)
+[ 25/78] nominal  (100, 10.0) sac:pure@200x50/seed0        mean  19.24 p95  46.14 pass   2.1 % [0, 5] (96 paths, 17 s)
+[ 26/78] nominal  (100, 10.0) base:pure@200x50/seed0       mean  65.97 p95  89.68 pass   0.0 % [0, 0] (96 paths, 16 s)
+[ 27/78] nominal  (300, 25.0) lead                         mean   1.42 p95   2.78 pass  30.2 % [21, 40] (96 paths, 46 s)
+[ 28/78] nominal  (300, 25.0) abg                          mean   1.39 p95   2.92 pass  31.2 % [22, 41] (96 paths, 45 s)
+[ 29/78] nominal  (300, 25.0) oracle                       mean   0.00 p95   0.00 pass 100.0 % [100, 100] (96 paths, 56 s)
+[ 30/78] nominal  (300, 25.0) sac:residual_lead@200x50/seed0 mean   1.33 p95   2.67 pass  34.4 % [26, 44] (96 paths, 90 s)
+[ 31/78] nominal  (300, 25.0) base:residual_lead@200x50/seed0 mean   1.43 p95   2.56 pass  27.1 % [19, 36] (96 paths, 77 s)
+[ 32/78] nominal  (300, 25.0) sac:residual_lead@200x50/seed1 mean   1.32 p95   2.62 pass  27.1 % [19, 36] (96 paths, 87 s)
+[ 33/78] nominal  (300, 25.0) base:residual_lead@200x50/seed1 mean   1.43 p95   2.56 pass  27.1 % [19, 36] (96 paths, 95 s)
+[ 34/78] nominal  (300, 25.0) sac:residual_lead@200x50/seed2 mean   1.49 p95   2.92 pass  26.0 % [18, 35] (96 paths, 112 s)
+[ 35/78] nominal  (300, 25.0) base:residual_lead@200x50/seed2 mean   1.43 p95   2.56 pass  27.1 % [19, 36] (96 paths, 107 s)
+[ 36/78] nominal  (300, 25.0) sac:residual_lead@100x10/seed0 mean   1.73 p95   3.26 pass  17.7 % [10, 26] (96 paths, 105 s)
+[ 37/78] nominal  (300, 25.0) base:residual_lead@100x10/seed0 mean   1.43 p95   2.56 pass  27.1 % [19, 36] (96 paths, 90 s)
+[ 38/78] nominal  (300, 25.0) sac:pure@200x50/seed0        mean   2.26 p95   7.38 pass  27.1 % [19, 36] (96 paths, 61 s)
+[ 39/78] nominal  (300, 25.0) base:pure@200x50/seed0       mean  41.72 p95  76.20 pass   0.0 % [0, 0] (96 paths, 63 s)
+[ 40/78] harsh    (200, 50.0) lead                         mean   2.31 p95   5.28 pass  21.9 % [14, 30] (96 paths, 36 s)
+[ 41/78] harsh    (200, 50.0) abg                          mean   3.13 p95   8.75 pass  27.1 % [19, 35] (96 paths, 37 s)
+[ 42/78] harsh    (200, 50.0) oracle                       mean   2.07 p95  11.39 pass  84.4 % [77, 92] (96 paths, 44 s)
+[ 43/78] harsh    (200, 50.0) sac:residual_lead@200x50/seed0 mean   4.92 p95  12.94 pass  11.5 % [5, 19] (96 paths, 71 s)
+[ 44/78] harsh    (200, 50.0) base:residual_lead@200x50/seed0 mean   4.40 p95  12.10 pass  18.8 % [11, 27] (96 paths, 65 s)
+[ 45/78] harsh    (200, 50.0) sac:residual_lead@200x50/seed1 mean   5.12 p95  13.07 pass  13.5 % [7, 21] (96 paths, 67 s)
+[ 46/78] harsh    (200, 50.0) base:residual_lead@200x50/seed1 mean   4.40 p95  12.10 pass  18.8 % [11, 27] (96 paths, 61 s)
+[ 47/78] harsh    (200, 50.0) sac:residual_lead@200x50/seed2 mean   5.83 p95  13.36 pass   9.4 % [4, 16] (96 paths, 70 s)
+[ 48/78] harsh    (200, 50.0) base:residual_lead@200x50/seed2 mean   4.40 p95  12.10 pass  18.8 % [11, 27] (96 paths, 66 s)
+[ 49/78] harsh    (200, 50.0) sac:residual_lead@100x10/seed0 mean   5.74 p95  13.19 pass   9.4 % [4, 16] (96 paths, 71 s)
+[ 50/78] harsh    (200, 50.0) base:residual_lead@100x10/seed0 mean   4.40 p95  12.10 pass  18.8 % [11, 27] (96 paths, 65 s)
+[ 51/78] harsh    (200, 50.0) sac:pure@200x50/seed0        mean  21.17 p95  36.73 pass   0.0 % [0, 0] (96 paths, 49 s)
+[ 52/78] harsh    (200, 50.0) base:pure@200x50/seed0       mean  38.32 p95  68.13 pass   3.1 % [0, 7] (96 paths, 45 s)
+[ 53/78] harsh    (100, 10.0) lead                         mean   4.96 p95  10.82 pass   7.3 % [2, 12] (96 paths, 27 s)
+[ 54/78] harsh    (100, 10.0) abg                          mean  11.36 p95  30.45 pass   2.1 % [0, 5] (96 paths, 27 s)
+[ 55/78] harsh    (100, 10.0) oracle                       mean   4.87 p95  31.21 pass  74.0 % [65, 82] (96 paths, 26 s)
+[ 56/78] harsh    (100, 10.0) sac:residual_lead@200x50/seed0 mean  12.99 p95  42.62 pass   1.0 % [0, 3] (96 paths, 47 s)
+[ 57/78] harsh    (100, 10.0) base:residual_lead@200x50/seed0 mean   9.52 p95  33.14 pass   4.2 % [1, 8] (96 paths, 48 s)
+[ 58/78] harsh    (100, 10.0) sac:residual_lead@200x50/seed1 mean  13.01 p95  38.34 pass   0.0 % [0, 0] (96 paths, 51 s)
+[ 59/78] harsh    (100, 10.0) base:residual_lead@200x50/seed1 mean   9.52 p95  33.14 pass   4.2 % [1, 8] (96 paths, 46 s)
+[ 60/78] harsh    (100, 10.0) sac:residual_lead@200x50/seed2 mean  12.42 p95  39.85 pass   0.0 % [0, 0] (96 paths, 47 s)
+[ 61/78] harsh    (100, 10.0) base:residual_lead@200x50/seed2 mean   9.52 p95  33.14 pass   4.2 % [1, 8] (96 paths, 47 s)
+[ 62/78] harsh    (100, 10.0) sac:residual_lead@100x10/seed0 mean  11.15 p95  40.52 pass   1.0 % [0, 3] (96 paths, 51 s)
+[ 63/78] harsh    (100, 10.0) base:residual_lead@100x10/seed0 mean   9.52 p95  33.14 pass   4.2 % [1, 8] (96 paths, 48 s)
+[ 64/78] harsh    (100, 10.0) sac:pure@200x50/seed0        mean  36.37 p95  66.02 pass   0.0 % [0, 0] (96 paths, 33 s)
+[ 65/78] harsh    (100, 10.0) base:pure@200x50/seed0       mean  63.37 p95  93.71 pass   0.0 % [0, 0] (96 paths, 30 s)
+[ 66/78] harsh    (300, 25.0) lead                         mean   2.14 p95   4.60 pass  24.0 % [16, 32] (96 paths, 55 s)
+[ 67/78] harsh    (300, 25.0) abg                          mean   2.32 p95   5.41 pass  21.9 % [14, 30] (96 paths, 56 s)
+[ 68/78] harsh    (300, 25.0) oracle                       mean   1.17 p95   9.48 pass  86.5 % [79, 93] (96 paths, 72 s)
+[ 69/78] harsh    (300, 25.0) sac:residual_lead@200x50/seed0 mean   9.00 p95  20.85 pass   0.0 % [0, 0] (96 paths, 120 s)
+[ 70/78] harsh    (300, 25.0) base:residual_lead@200x50/seed0 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 112 s)
+[ 71/78] harsh    (300, 25.0) sac:residual_lead@200x50/seed1 mean   5.49 p95  12.46 pass   2.1 % [0, 5] (96 paths, 131 s)
+[ 72/78] harsh    (300, 25.0) base:residual_lead@200x50/seed1 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 122 s)
+[ 73/78] harsh    (300, 25.0) sac:residual_lead@200x50/seed2 mean   7.59 p95  18.12 pass   2.1 % [0, 5] (96 paths, 128 s)
+[ 74/78] harsh    (300, 25.0) base:residual_lead@200x50/seed2 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 117 s)
+[ 75/78] harsh    (300, 25.0) sac:residual_lead@100x10/seed0 mean   6.18 p95  12.63 pass   1.0 % [0, 3] (96 paths, 123 s)
+[ 76/78] harsh    (300, 25.0) base:residual_lead@100x10/seed0 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 114 s)
+[ 77/78] harsh    (300, 25.0) sac:pure@200x50/seed0        mean  36.61 p95  52.48 pass   0.0 % [0, 0] (96 paths, 82 s)
+[ 78/78] harsh    (300, 25.0) base:pure@200x50/seed0       mean  39.69 p95  70.07 pass   1.0 % [0, 3] (96 paths, 73 s)
+Profile **nominal**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:residual_lead@200x50 | base:residual_lead@200x50 | sac:residual_lead@100x10 | base:residual_lead@100x10 | sac:pure@200x50 | base:pure@200x50 | oracle |
+|---|---|---|---|---|---|---|---|---|---|
+| 100 | 10 | **lead** 9.71 (3) | 12.33 ± 0.73 (1 ± 1) [3 seeds] | 9.90 ± 0.00 (3 ± 0) [3 seeds] | 6.71 (5) | 9.90 (3) | 19.24 (2) | 65.97 (0) | 0.00 (100) |
+| 200 | 50 | **lead** 1.74 (28) | 1.50 ± 0.06 (33 ± 2) [3 seeds] | 1.72 ± 0.00 (24 ± 0) [3 seeds] | 2.23 (18) | 1.72 (24) | 1.30 (34) | 37.17 (5) | 0.00 (100) |
+| 300 | 25 | **abg** 1.39 (31) | 1.38 ± 0.08 (29 ± 4) [3 seeds] | 1.43 ± 0.00 (27 ± 0) [3 seeds] | 1.73 (18) | 1.43 (27) | 2.26 (27) | 41.72 (0) | 0.00 (100) |
+
+Profile **harsh**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:residual_lead@200x50 | base:residual_lead@200x50 | sac:residual_lead@100x10 | base:residual_lead@100x10 | sac:pure@200x50 | base:pure@200x50 | oracle |
+|---|---|---|---|---|---|---|---|---|---|
+| 100 | 10 | **lead** 4.96 (7) | 12.80 ± 0.27 (0 ± 0) [3 seeds] | 9.52 ± 0.00 (4 ± 0) [3 seeds] | 11.15 (1) | 9.52 (4) | 36.37 (0) | 63.37 (0) | 4.87 (74) |
+| 200 | 50 | **lead** 2.31 (22) | 5.29 ± 0.39 (11 ± 2) [3 seeds] | 4.40 ± 0.00 (19 ± 0) [3 seeds] | 5.74 (9) | 4.40 (19) | 21.17 (0) | 38.32 (3) | 2.07 (84) |
+| 300 | 25 | **lead** 2.14 (24) | 7.36 ± 1.44 (1 ± 1) [3 seeds] | 3.10 ± 0.00 (19 ± 0) [3 seeds] | 6.18 (1) | 3.10 (19) | 36.61 (0) | 39.69 (1) | 1.17 (86) |
+
+Baseline: **lead** (paired over path index; negative Δ mean / positive Δ pass = better).
+
+| profile | speed | size | method | n | Δ mean % [95 % CI] | Δ pass % [95 % CI] | win % |
+|---|---|---|---|---|---|---|---|
+| nominal | 100 | 10 | abg | 96 | +9.40 [+7.74, +11.08] | -2 [-5, +0] | 4 |
+| nominal | 100 | 10 | oracle | 96 | -9.71 [-10.99, -8.54] | +97 [+93, +100] | 97 |
+| nominal | 100 | 10 | sac:residual_lead@200x50/seed0 | 96 | +3.65 [+2.65, +4.78] | -2 [-5, +0] | 26 |
+| nominal | 100 | 10 | base:residual_lead@200x50/seed0 | 96 | +0.18 [-0.35, +0.74] | +0 [+0, +0] | 43 |
+| nominal | 100 | 10 | sac:residual_lead@200x50/seed1 | 96 | +2.16 [+1.34, +3.04] | -3 [-7, +0] | 27 |
+| nominal | 100 | 10 | base:residual_lead@200x50/seed1 | 96 | +0.18 [-0.35, +0.74] | +0 [+0, +0] | 43 |
+| nominal | 100 | 10 | sac:residual_lead@200x50/seed2 | 96 | +2.04 [+1.25, +2.80] | +0 [-4, +4] | 29 |
+| nominal | 100 | 10 | base:residual_lead@200x50/seed2 | 96 | +0.18 [-0.35, +0.74] | +0 [+0, +0] | 43 |
+| nominal | 100 | 10 | sac:residual_lead@100x10/seed0 | 96 | -3.01 [-3.81, -2.25] | +2 [+0, +5] | 72 |
+| nominal | 100 | 10 | base:residual_lead@100x10/seed0 | 96 | +0.18 [-0.35, +0.74] | +0 [+0, +0] | 43 |
+| nominal | 100 | 10 | sac:pure@200x50/seed0 | 96 | +9.53 [+7.75, +11.29] | -1 [-4, +2] | 11 |
+| nominal | 100 | 10 | base:pure@200x50/seed0 | 96 | +56.26 [+52.62, +59.64] | -3 [-7, +0] | 1 |
+| nominal | 200 | 50 | abg | 96 | +0.18 [+0.01, +0.36] | -2 [-10, +6] | 33 |
+| nominal | 200 | 50 | oracle | 96 | -1.74 [-1.96, -1.53] | +72 [+62, +80] | 93 |
+| nominal | 200 | 50 | sac:residual_lead@200x50/seed0 | 96 | -0.20 [-0.43, +0.01] | +3 [-7, +13] | 54 |
+| nominal | 200 | 50 | base:residual_lead@200x50/seed0 | 96 | -0.02 [-0.26, +0.20] | -4 [-11, +3] | 44 |
+| nominal | 200 | 50 | sac:residual_lead@200x50/seed1 | 96 | -0.21 [-0.45, +0.02] | +7 [-2, +17] | 51 |
+| nominal | 200 | 50 | base:residual_lead@200x50/seed1 | 96 | -0.02 [-0.26, +0.20] | -4 [-11, +3] | 44 |
+| nominal | 200 | 50 | sac:residual_lead@200x50/seed2 | 96 | -0.33 [-0.52, -0.13] | +4 [-5, +12] | 58 |
+| nominal | 200 | 50 | base:residual_lead@200x50/seed2 | 96 | -0.02 [-0.26, +0.20] | -4 [-11, +3] | 44 |
+| nominal | 200 | 50 | sac:residual_lead@100x10/seed0 | 96 | +0.49 [+0.22, +0.77] | -10 [-21, -1] | 35 |
+| nominal | 200 | 50 | base:residual_lead@100x10/seed0 | 96 | -0.02 [-0.26, +0.20] | -4 [-11, +3] | 44 |
+| nominal | 200 | 50 | sac:pure@200x50/seed0 | 96 | -0.45 [-0.66, -0.24] | +6 [-3, +16] | 61 |
+| nominal | 200 | 50 | base:pure@200x50/seed0 | 96 | +35.42 [+31.26, +39.18] | -23 [-33, -12] | 4 |
+| nominal | 300 | 25 | abg | 96 | -0.03 [-0.18, +0.11] | +1 [-11, +14] | 48 |
+| nominal | 300 | 25 | oracle | 96 | -1.42 [-1.58, -1.26] | +70 [+60, +79] | 96 |
+| nominal | 300 | 25 | sac:residual_lead@200x50/seed0 | 96 | -0.09 [-0.23, +0.05] | +4 [-7, +16] | 60 |
+| nominal | 300 | 25 | base:residual_lead@200x50/seed0 | 96 | +0.00 [-0.16, +0.15] | -3 [-14, +7] | 42 |
+| nominal | 300 | 25 | sac:residual_lead@200x50/seed1 | 96 | -0.10 [-0.27, +0.08] | -3 [-15, +8] | 53 |
+| nominal | 300 | 25 | base:residual_lead@200x50/seed1 | 96 | +0.00 [-0.16, +0.15] | -3 [-14, +7] | 42 |
+| nominal | 300 | 25 | sac:residual_lead@200x50/seed2 | 96 | +0.07 [-0.09, +0.22] | -4 [-15, +6] | 44 |
+| nominal | 300 | 25 | base:residual_lead@200x50/seed2 | 96 | +0.00 [-0.16, +0.15] | -3 [-14, +7] | 42 |
+| nominal | 300 | 25 | sac:residual_lead@100x10/seed0 | 96 | +0.31 [+0.13, +0.49] | -12 [-23, -3] | 35 |
+| nominal | 300 | 25 | base:residual_lead@100x10/seed0 | 96 | +0.00 [-0.16, +0.15] | -3 [-14, +7] | 42 |
+| nominal | 300 | 25 | sac:pure@200x50/seed0 | 96 | +0.84 [+0.39, +1.37] | -3 [-16, +8] | 32 |
+| nominal | 300 | 25 | base:pure@200x50/seed0 | 96 | +40.30 [+36.66, +43.99] | -30 [-40, -21] | 0 |
+| harsh | 100 | 10 | abg | 96 | +6.40 [+5.01, +7.94] | -5 [-10, -1] | 20 |
+| harsh | 100 | 10 | oracle | 96 | -0.09 [-2.20, +2.20] | +67 [+57, +75] | 76 |
+| harsh | 100 | 10 | sac:residual_lead@200x50/seed0 | 96 | +8.03 [+5.79, +10.40] | -6 [-11, -2] | 15 |
+| harsh | 100 | 10 | base:residual_lead@200x50/seed0 | 96 | +4.56 [+2.40, +6.88] | -3 [-7, +1] | 33 |
+| harsh | 100 | 10 | sac:residual_lead@200x50/seed1 | 96 | +8.05 [+5.85, +10.31] | -7 [-12, -3] | 12 |
+| harsh | 100 | 10 | base:residual_lead@200x50/seed1 | 96 | +4.56 [+2.40, +6.88] | -3 [-7, +1] | 33 |
+| harsh | 100 | 10 | sac:residual_lead@200x50/seed2 | 96 | +7.46 [+5.41, +9.67] | -7 [-12, -3] | 16 |
+| harsh | 100 | 10 | base:residual_lead@200x50/seed2 | 96 | +4.56 [+2.40, +6.88] | -3 [-7, +1] | 33 |
+| harsh | 100 | 10 | sac:residual_lead@100x10/seed0 | 96 | +6.20 [+3.98, +8.50] | -6 [-11, -2] | 22 |
+| harsh | 100 | 10 | base:residual_lead@100x10/seed0 | 96 | +4.56 [+2.40, +6.88] | -3 [-7, +1] | 33 |
+| harsh | 100 | 10 | sac:pure@200x50/seed0 | 96 | +31.42 [+28.08, +34.74] | -7 [-12, -3] | 0 |
+| harsh | 100 | 10 | base:pure@200x50/seed0 | 96 | +58.42 [+54.32, +62.28] | -7 [-12, -3] | 0 |
+| harsh | 200 | 50 | abg | 96 | +0.82 [+0.33, +1.30] | +5 [-2, +13] | 38 |
+| harsh | 200 | 50 | oracle | 96 | -0.24 [-1.60, +1.58] | +62 [+51, +73] | 81 |
+| harsh | 200 | 50 | sac:residual_lead@200x50/seed0 | 96 | +2.61 [+1.29, +4.35] | -10 [-18, -4] | 26 |
+| harsh | 200 | 50 | base:residual_lead@200x50/seed0 | 96 | +2.09 [+0.71, +3.83] | -3 [-11, +5] | 45 |
+| harsh | 200 | 50 | sac:residual_lead@200x50/seed1 | 96 | +2.81 [+1.46, +4.54] | -8 [-16, -1] | 22 |
+| harsh | 200 | 50 | base:residual_lead@200x50/seed1 | 96 | +2.09 [+0.71, +3.83] | -3 [-11, +5] | 45 |
+| harsh | 200 | 50 | sac:residual_lead@200x50/seed2 | 96 | +3.52 [+2.19, +5.23] | -12 [-21, -4] | 18 |
+| harsh | 200 | 50 | base:residual_lead@200x50/seed2 | 96 | +2.09 [+0.71, +3.83] | -3 [-11, +5] | 45 |
+| harsh | 200 | 50 | sac:residual_lead@100x10/seed0 | 96 | +3.43 [+2.10, +5.15] | -12 [-21, -5] | 19 |
+| harsh | 200 | 50 | base:residual_lead@100x10/seed0 | 96 | +2.09 [+0.71, +3.83] | -3 [-11, +5] | 45 |
+| harsh | 200 | 50 | sac:pure@200x50/seed0 | 96 | +18.86 [+17.04, +20.81] | -22 [-30, -14] | 0 |
+| harsh | 200 | 50 | base:pure@200x50/seed0 | 96 | +36.01 [+32.41, +39.54] | -19 [-27, -11] | 1 |
+| harsh | 300 | 25 | abg | 96 | +0.18 [-0.16, +0.54] | -2 [-11, +7] | 45 |
+| harsh | 300 | 25 | oracle | 96 | -0.97 [-1.74, -0.12] | +62 [+52, +73] | 89 |
+| harsh | 300 | 25 | sac:residual_lead@200x50/seed0 | 96 | +6.86 [+5.77, +7.94] | -24 [-32, -16] | 2 |
+| harsh | 300 | 25 | base:residual_lead@200x50/seed0 | 96 | +0.96 [+0.22, +1.82] | -5 [-15, +4] | 45 |
+| harsh | 300 | 25 | sac:residual_lead@200x50/seed1 | 96 | +3.35 [+2.61, +4.17] | -22 [-30, -14] | 8 |
+| harsh | 300 | 25 | base:residual_lead@200x50/seed1 | 96 | +0.96 [+0.22, +1.82] | -5 [-15, +4] | 45 |
+| harsh | 300 | 25 | sac:residual_lead@200x50/seed2 | 96 | +5.45 [+4.47, +6.48] | -22 [-31, -14] | 5 |
+| harsh | 300 | 25 | base:residual_lead@200x50/seed2 | 96 | +0.96 [+0.22, +1.82] | -5 [-15, +4] | 45 |
+| harsh | 300 | 25 | sac:residual_lead@100x10/seed0 | 96 | +4.04 [+3.32, +4.88] | -23 [-31, -15] | 6 |
+| harsh | 300 | 25 | base:residual_lead@100x10/seed0 | 96 | +0.96 [+0.22, +1.82] | -5 [-15, +4] | 45 |
+| harsh | 300 | 25 | sac:pure@200x50/seed0 | 96 | +34.47 [+32.62, +36.44] | -24 [-32, -16] | 0 |
+| harsh | 300 | 25 | base:pure@200x50/seed0 | 96 | +37.55 [+33.77, +41.26] | -23 [-32, -15] | 1 |
+
+wrote /Users/jash/Work/CynLR/reports/results/wf4b.md and /Users/jash/Work/CynLR/reports/results/wf4b.json (2266 s)

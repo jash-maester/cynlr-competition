@@ -41,7 +41,9 @@ def test_run_live_sac_bundle_on_the_command_clock(synthetic_runs, tmp_path):
     assert st["commands"] > 0.5 * n_ticks, st
     assert st["late_ticks"] < 0.05 * n_ticks
     assert 4.5 <= st["send_interval_ms"]["p50"] <= 7.5, st["send_interval_ms"]
-    assert c["controller"] == "sac" and c["inflight_source"] == "controller"  # the base's synced estimator
+    # ChaseEnv's default guard_inflight_source ('controller') counts a residual policy's in-flight commands with the
+    # AckGuard's acks (the base's own estimator only in controller mode): the live driver must do the same
+    assert c["controller"] == "sac" and c["inflight_source"] == "ack_guard"
     assert c["policy"]["source"] == "bundle" and c["policy"]["action_mode"] == "residual"
     lat = c["policy_latency_us"]["command_us"]
     assert lat["n"] == st["commands"] and lat["p50"] < 20_000

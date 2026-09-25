@@ -28,8 +28,9 @@ def test_echo_controller_satisfies_the_protocol():
 def test_controller_mode_calls_observe_then_command_with_the_right_timestamps(clock):
     B = 3
     ctrls = [RecordingController() for _ in range(B)]
+    # guard off: this checks the one-command-per-step timing contract (the guard's skips: tests/envs/test_guard.py)
     env = make_env("ideal", speed=100, size=50, B=B, action_mode="controller", controllers=ctrls,
-                   command_clock_ms=clock)
+                   command_clock_ms=clock, inflight_guard=False)
     obs, info = env.reset(seed=4)
     assert env.act_dim == 2 and obs.shape == (B, env.obs_dim)
     for b, (c, sp, sz) in enumerate(zip(ctrls, env.speed, env.size)):

@@ -15,9 +15,12 @@ drops the `base:` rows; `--command-clock packet` = one command per packet.  Eval
 
 **Routes.**  A classical name runs through `chase.classical.eval_grid.run_cell` (B = 1 twin, client-side
 in-flight guard: the deployable client, identical to `reports/classical.md`).  `env:<name>`, `oracle`, `sac:` and
-`base:` run inside `ChaseEnv` (B = 1, one command per clock slot, no guard — the loop the policies were trained
-in).  Classical controllers score worse in the env route (lead ~2.3 % vs ~1.6-1.9 % at (200,50) nominal), so a
-SAC run is compared to **its own `base:` row** (a = 0 in the same env) for the "residual beats its base" claim
+`base:` run inside `ChaseEnv` (B = 1, one command per clock slot unless the env's client-side in-flight guard
+withholds it — `AckGuard`, on by default on a command clock since 2026-09-25, `--max-inflight` applies to both
+routes; see `chase/envs/NOTES_env.md`).  Results before `wf4b` ran the env route **without** the guard: their harsh
+env-route rows (oracle ~99 %) are invalid.  SAC runs trained before the guard were trained unguarded (on nominal
+the guard withholds ~1 % of slots, so they are nearly in distribution there; harsh is out of distribution).
+Classical controllers score worse in the env route (lead ~2.3 % vs ~1.6-1.9 % at (200,50) nominal), so a SAC run is compared to **its own `base:` row** (a = 0 in the same env) for the "residual beats its base" claim
 and to the grid rows for "beats the best deployable classical client".
 
 **Common random numbers.**  `ChaseEnv.reset(s)` seeds the twin with `default_rng(s).integers(2**31)`;
@@ -30,8 +33,11 @@ the pairing is on the paths.  `--baseline X` adds a paired bootstrap of `method 
 flagged ticks within 5 / 20 ticks of a path boundary; `timing` / `forecast` / `dither/clip` = miss split (active
 command inside at a neighbouring tick / inside at none / the controller's own estimate was inside but the sent
 command not); `H` = forecast horizon (ms); `d̂` / `d` = estimated / true send→apply delay (ms); `skip` = sends
-withheld by the guard (0 in the env route).  Headline: best grid-route classical vs each SAC group
-(mean ± std across the seeds listed in one `sac:` token) vs its base vs oracle.  Paired table: Δ mean (points),
+withheld by the guard (both routes; the env route's `.json` `extra` adds `withheld_frac`, `backlog_mean` /
+`backlog_max` = the app's ground-truth command queue).  Headline: best grid-route classical vs each SAC group
+(mean ± std across the seeds of one (config tag, training cell): labels are `sac:<tag>@<speed>x<size>/seed<k>`,
+groups `sac:<tag>@<speed>x<size>`; a label collision — the same run twice, or two runs agreeing on tag, cell and
+seed — is an error, never a silent drop as in wf4) vs its base vs oracle.  Paired table: Δ mean (points),
 Δ pass (points) with 95 % CIs and the share of paths the method wins.  `.json` keeps every per-path error
 (`results[i].errors`, path order = pairing order) plus `extra` (seed, twin seed, kind, run dir, diagnostics).
 

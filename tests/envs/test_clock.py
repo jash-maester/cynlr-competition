@@ -53,8 +53,9 @@ def _run(env, n, seed=3):
 def test_steps_at_the_configured_period_one_command_per_step_no_packet_lost(period_ms):
     B = 4
     ctrls = [RecordingController() for _ in range(B)]
+    # guard off: exactly one 'P' per slot is the contract under test (the guard withholds some: test_guard.py)
     env = make_env("ideal", speed=200, size=50, B=B, command_clock_ms=period_ms, action_mode="controller",
-                   controllers=ctrls)
+                   controllers=ctrls, inflight_guard=False)
     n = 150
     infos = _run(env, n)
     tw = env.backend.twin
@@ -115,13 +116,21 @@ def test_oracle_on_the_command_clock_is_exact_at_500_10_in_ideal():
     corner where the on-target blue top-left (green + Sg - Sb = 28 - 14) is clamped by the app -> those ticks
     are unreachable for any policy and are the only flags."""
     B = 4
+    # guard off: one command per tick is what makes it exact.  With the (default) guard the ack-based count
+    # occasionally holds a slot back even in ideal (a command is acknowledged only by the next packet, up to
+    # ~2 slots later), which costs a few ticks per path at N = 500 -- checked below, still ~1 %.
     env = ChaseEnv(n_envs=B, profile="ideal", speed=500, size=10, command_clock_ms=5.5, action_mode="residual",
-                   base_fn=oracle_base)
+                   base_fn=oracle_base, inflight_guard=False)
     errs, infos, _ = rollout(env, "oracle", 3200, seed=100_000)
     assert len(errs) >= 8
     e = np.asarray(errs)
     assert (e[B:] <= 0.5).all() and np.median(e[B:]) == 0.0, e  # after the corner path: exact
     assert (infos[-1]["pending_cmds"] == 0).all()  # 5.5 ms >= the 5 ms RX apply floor: no backlog
+    env_g = ChaseEnv(n_envs=B, profile="ideal", speed=500, size=10, command_clock_ms=5.5, action_mode="residual",
+                     base_fn=oracle_base)
+    errs_g, infos_g, _ = rollout(env_g, "oracle", 3200, seed=100_000)
+    assert np.median(errs_g[B:]) < 1.0 and np.mean(errs_g[B:]) < 3.0, errs_g
+    assert np.stack([i["withheld"] for i in infos_g]).mean() < 0.05
     # for comparison the packet-driven oracle has a floor of ~14 % on this cell
     env_p = ChaseEnv(n_envs=B, profile="ideal", speed=500, size=10, action_mode="residual", base_fn=oracle_base)
     errs_p, _, _ = rollout(env_p, "oracle", 2800, seed=100_000)
@@ -129,10 +138,16 @@ def test_oracle_on_the_command_clock_is_exact_at_500_10_in_ideal():
 
 
 def test_period_below_the_rx_floor_backs_up_the_queue_in_nominal():
-    env = make_env("nominal", speed=500, size=10, B=4, command_clock_ms=4.0)
+    # unguarded (inflight_guard=False): commands arrive faster than the app applies them
+    env = make_env("nominal", speed=500, size=10, B=4, command_clock_ms=4.0, inflight_guard=False)
     infos = _run(env, 1500, seed=5)
     pend = np.stack([i["pending_cmds"] for i in infos])
-    assert pend[-300:].mean() > 5.0  # commands arrive faster than the app applies them
-    env2 = make_env("nominal", speed=500, size=10, B=4, command_clock_ms=5.5)
+    assert pend[-300:].mean() > 5.0
+    env2 = make_env("nominal", speed=500, size=10, B=4, command_clock_ms=5.5, inflight_guard=False)
     infos2 = _run(env2, 1500, seed=5)
     assert np.stack([i["pending_cmds"] for i in infos2])[-300:].mean() < 0.5
+    # the default guard (min_send 5 ms, max_inflight 1) keeps even a 4 ms clock's queue bounded
+    env3 = make_env("nominal", speed=500, size=10, B=4, command_clock_ms=4.0)
+    infos3 = _run(env3, 1500, seed=5)
+    assert np.stack([i["backlog"] for i in infos3]).max() <= 2
+    assert np.stack([i["withheld"] for i in infos3]).mean() > 0.1

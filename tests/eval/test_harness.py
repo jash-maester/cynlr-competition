@@ -41,6 +41,38 @@ def test_parse_methods_kinds_and_errors() -> None:
     assert twin_seed(100_000) == int(np.random.default_rng(100_000).integers(0, 2**31))
 
 
+def _fake_run(root: Path, name: str, tag: str, seed: int, speed, size) -> Path:
+    d = root / name
+    d.mkdir(parents=True)
+    (d / "config.yaml").write_text(f"run: {{tag: {tag}}}\ntrain: {{seed: {seed}}}\n"
+                                   f"env: {{speed: {speed}, size: {size}}}\n")
+    return d
+
+
+def test_sac_labels_carry_the_training_cell_and_never_collide(tmp_path: Path) -> None:
+    """wf4 bug: residual (200,50) seeds and a residual (100,10) run share the tag -> the (100,10) run was dropped."""
+    a0 = _fake_run(tmp_path, "a0", "residual_lead", 0, 200, 50)
+    a1 = _fake_run(tmp_path, "a1", "residual_lead", 1, 200, 50)
+    b0 = _fake_run(tmp_path, "b0", "residual_lead", 0, 100, 10)
+    m = _fake_run(tmp_path, "m0", "residual_lead", 0, [100, 200], [10, 50])
+    specs = parse_methods([f"sac:{a0},{a1}", f"sac:{b0}", f"sac:{m}"])
+    sac = [s for s in specs if s.kind == "sac"]
+    assert [s.label for s in sac] == ["sac:residual_lead@200x50/seed0", "sac:residual_lead@200x50/seed1",
+                                      "sac:residual_lead@100x10/seed0", "sac:residual_lead@100+200x10+50/seed0"]
+    assert [s.group for s in sac] == ["sac:residual_lead@200x50"] * 2 + ["sac:residual_lead@100x10",
+                                                                          "sac:residual_lead@100+200x10+50"]
+    assert [s.group for s in specs if s.kind == "sac_base"] == ["base:residual_lead@200x50"] * 2 + [
+        "base:residual_lead@100x10", "base:residual_lead@100+200x10+50"]
+    assert len({s.label for s in specs}) == len(specs) == 8  # nothing dropped
+    # seeds of one (tag, cell) share a group even when listed in separate tokens
+    assert {s.group for s in parse_methods([f"sac:{a0}", f"sac:{a1}"], with_base=False)} == {"sac:residual_lead@200x50"}
+    with pytest.raises(ValueError, match="listed twice"):
+        parse_methods([f"sac:{a0}", f"sac:{a0}"])
+    dup = _fake_run(tmp_path, "dup", "residual_lead", 0, 200, 50)  # same tag, cell and seed, other dir
+    with pytest.raises(ValueError, match="collides"):
+        parse_methods([f"sac:{a0},{dup}"])
+
+
 def test_tiny_grid_end_to_end_writes_json_and_md(tmp_path: Path) -> None:
     out = tmp_path / "results"
     rc = evaluate_script.main(["--methods", "echo", "lead", "--profiles", "ideal", "--cells", "200,50", "300,25",
@@ -76,7 +108,8 @@ def test_grid_and_env_routes_see_the_same_paths() -> None:
     assert g.n_ticks == e.n_ticks and g.n_paths == e.n_paths == n
     assert g.extra["twin_seed"] == e.extra["twin_seed"] == twin_seed(100_000)
     assert np.max(np.abs(np.array(g.errors) - np.array(e.errors))) < 5.0  # same paths, slightly different timing
-    assert e.n_skipped == 0 and e.extra["kind"] == "env"
+    assert e.extra["kind"] == "env" and e.extra["inflight_guard"]  # on by default on the command clock
+    assert e.n_skipped >= 0 and e.extra["backlog_max"] <= 2
 
 
 def test_oracle_is_perfect_in_ideal() -> None:
@@ -87,16 +120,20 @@ def test_oracle_is_perfect_in_ideal() -> None:
 @pytest.mark.skipif(not (SANITY_RUN / "latest.pt").exists(), reason="sanity SAC checkpoint not present")
 def test_sanity_sac_checkpoint_evaluates_on_one_cell() -> None:
     specs = parse_methods([f"sac:{SANITY_RUN}"])
-    assert [s.kind for s in specs] == ["sac", "sac_base"] and specs[0].group == "sac:sanity4"
+    assert [s.kind for s in specs] == ["sac", "sac_base"] and specs[0].group == "sac:sanity4@200x50"
     rs = [run_method_cell(s, "nominal", 200, 50.0, n_paths=2, seed=100_000) for s in specs]
     for r in rs:
         assert r.n_paths == 2 and np.isfinite(r.mean) and np.isfinite(r.d_hat_ms) and r.extra["kind"] in ("sac", "sac_base")
     assert rs[0].n_ticks == rs[1].n_ticks  # paired with its own base
     assert rs[0].extra["ckpt"] == "latest" and rs[0].extra["run_dir"] == str(SANITY_RUN.resolve())
-    # the residual with a = 0 is the base, so the policy's row must differ from the base only through its actions
+    # the residual with a = 0 is the base: same paths as env:lead.  Not bit-identical any more: the residual
+    # route syncs the base's command log with the (box-clipped) command actually sent (sync_base_commands),
+    # env:lead does not, so their dithers differ on clamped commands -- with the in-flight guard (default on
+    # the command clock) the two delay estimators then also withhold different slots.
     base_env = run_method_cell(MethodSpec("env:lead", "env", ctrl="lead"), "nominal", 200, 50.0, n_paths=2,
                                seed=100_000)
-    assert base_env.errors == rs[1].errors
+    assert base_env.n_ticks == rs[1].n_ticks
+    assert abs(np.mean(base_env.errors) - np.mean(rs[1].errors)) < 3.0
 
 
 def test_trace_and_figures(tmp_path: Path) -> None:

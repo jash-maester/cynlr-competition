@@ -19,8 +19,10 @@ In-flight guard (``inflight_guard``; default ON whenever ``command_clock_ms`` is
     The deployed client never sends blindly: ``chase.classical.eval_grid.AckGuard`` (the same object the classical
     grid and ``scripts/run_live.py`` use) counts commands not yet acknowledged by a packet (bytes 8-15 read with
     the per-env semantics of the obs builder's vote, a switch resets the guard as in ``run_live``) and enforces a
-    ``min_send_ms`` rate floor and a 20 ms idle cap.  One guard per env; at every observation instant ``may_send(t_send)`` decides whether the coming
-    step's 'P' goes out.  A withheld step sends nothing (the previous command stays active), its controllers are
+    ``min_send_ms`` rate floor and a 20 ms idle cap.  One guard per env; at every observation instant
+    ``may_send(t_send, inflight=own)`` decides whether the coming step's 'P' goes out (``own`` = in controller mode
+    the controller's own ``delay.inflight`` when it has one, as ``run_live`` passes it; otherwise — residual /
+    pure / gate policies, whose sent command is not the controller's — the AckGuard's acknowledgement count).  A withheld step sends nothing (the previous command stays active), its controllers are
     not asked (``ControllerBank.set_hold``), ``info["withheld"]`` flags it and its credit-aligned reward is that of
     the command that was actually active (``n_ticks = 0``, like a never-active command).  The guard sees only
     what a client sees (packets + its own log), never the twin's queue; ``info["backlog"]`` is that ground-truth
@@ -98,8 +100,9 @@ class EnvConfig:
     inflight_guard: bool | None = None         # client-side AckGuard; None = on iff command_clock_ms is set
     max_inflight: int = 1                      # guard: no send while more commands are unacknowledged
     min_send_ms: float = 5.0                   # guard: rate floor between sends (SPEC section 4: >= 5 ms RX loop)
-    guard_inflight_source: str = "auto"        # auto: the controller's own count when it has one (as run_live /
-                                               # eval_grid), else the AckGuard's; ack: always the AckGuard's
+    guard_inflight_source: str = "controller"  # controller: in controller mode the controller's own count when it
+                                               # has one (as run_live / eval_grid), else the AckGuard's acks;
+                                               # auto: the bank controller's own count in every mode; ack: acks
     guard_obs: bool = False                    # append the guard state (2 features) to the observation
     diag_keys: list = field(default_factory=list)  # controller.diagnostics() keys appended to the obs
     controller_kw: dict = field(default_factory=dict)  # extra ControllerConfig fields (pane guesses ...)
@@ -196,15 +199,19 @@ class ChaseEnv:
         self.send_ok = np.ones(self.B, bool)         # will the coming step's 'P' be sent (guard decision)
         self.n_withheld = np.zeros(self.B, np.int64)  # steps withheld by the guard since reset
         self.last_seq = np.full(self.B, -1, np.int64)  # seq of the last 'P' actually sent
-        if cfg.guard_inflight_source not in ("auto", "ack"):
-            raise ValueError(f"guard_inflight_source must be 'auto' or 'ack', got {cfg.guard_inflight_source!r}")
+        self.inflight_used = np.zeros(self.B, np.int64)  # the in-flight count of the last guard decision
+        if cfg.guard_inflight_source not in ("controller", "auto", "ack"):
+            raise ValueError("guard_inflight_source must be 'controller', 'auto' or 'ack', got "
+                             f"{cfg.guard_inflight_source!r}")
         # per env: the controller's own in-flight estimator (``ctrl.delay.inflight``: FilterController's
         # DelayEstimator) — exactly what run_live's ControllerDriver / eval_grid.run_cell hand to may_send
-        self._own_inflight: list | None = None
-        if self.guards is not None and self.bank is not None and cfg.guard_inflight_source == "auto":
-            own = [getattr(c, "delay", None) for c in self.bank.controllers]
-            own = [d if d is not None and hasattr(d, "inflight") else None for d in own]
-            self._own_inflight = own if any(d is not None for d in own) else None
+        # (looked up at every decision: controllers rebuild their estimator on reset).  Default ('controller'):
+        # only in controller mode, where the command sent is the controller's own (dithered to be identifiable);
+        # with a residual on top the estimator's matching degrades (measured: harsh backlog up to 17-22 vs <= 4
+        # with the acks).  'auto' (the interim default of 2026-09-25 13:xx) uses it in every mode.
+        src = cfg.guard_inflight_source
+        self._own_source = (self.guards is not None and self.bank is not None
+                            and (src == "auto" or (src == "controller" and cfg.action_mode == "controller")))
         self.guard_obs = bool(cfg.guard_obs)
         if self.guard_obs:
             extra_features, extra_dim = self._with_guard_features(extra_features, extra_dim)
@@ -256,8 +263,7 @@ class ChaseEnv:
         def ef(st: EnvState) -> np.ndarray:
             g = np.zeros((env.B, 2))
             if env.guards is not None:
-                g[:, 0] = env.guard_inflight()
-                g[:, 0] /= float(env.cfg.max_inflight) + 1.0
+                g[:, 0] = env.inflight_used / (float(env.cfg.max_inflight) + 1.0)
             g[:, 1] = env.send_ok
             if user_fn is None:
                 return g
@@ -275,14 +281,25 @@ class ChaseEnv:
             names[len(names) - 2:] = ["guard_inflight", "guard_send_ok"]
         return names
 
+    def _own_inflight(self) -> list[int | None]:
+        """Per env the controller's own in-flight count (``ctrl.delay.inflight``), None where there is none."""
+        out: list[int | None] = [None] * self.B
+        if not self._own_source or self.bank is None:
+            return out
+        for b, c in enumerate(self.bank.controllers):
+            d = getattr(c, "delay", None)
+            if d is not None and hasattr(d, "inflight"):
+                out[b] = int(d.inflight)
+        return out
+
     def guard_inflight(self) -> np.ndarray:
         """The in-flight count the guard decides on, per env (controller's own or the AckGuard's; 0 if off)."""
         out = np.zeros(self.B, np.int64)
         if self.guards is None:
             return out
+        own = self._own_inflight()
         for b, g in enumerate(self.guards):
-            d = None if self._own_inflight is None else self._own_inflight[b]
-            out[b] = int(d.inflight) if d is not None else g.inflight
+            out[b] = own[b] if own[b] is not None else g.inflight
         return out
 
     @property
@@ -347,12 +364,10 @@ class ChaseEnv:
             self.send_ok[:] = True
             return
         t = self.t_send_next
-        own = self._own_inflight
+        own = self._own_inflight()
         for b, g in enumerate(self.guards):
-            n = None
-            if own is not None and own[b] is not None:
-                n = int(own[b].inflight)
-            self.send_ok[b] = self.last_seq[b] < 0 or g.may_send(int(t[b]) / MS, inflight=n)
+            self.inflight_used[b] = own[b] if own[b] is not None else g.inflight
+            self.send_ok[b] = self.last_seq[b] < 0 or g.may_send(int(t[b]) / MS, inflight=own[b])
         if self.bank is not None:
             self.bank.set_hold(~self.send_ok)
 
@@ -459,6 +474,7 @@ class ChaseEnv:
         self.last_cmd[:] = 0
         self.t_send_used[:] = 0
         self.last_seq[:] = -1
+        self.inflight_used[:] = 0
         self.n_withheld[:] = 0
         self.send_ok[:] = True
         if self.guards is not None:
@@ -545,7 +561,7 @@ class ChaseEnv:
             "withheld": withheld,             # this step's 'P' was withheld by the in-flight guard (per env)
             "backlog": self.backend.pending_cmds(),   # = pending_cmds: the app's command queue (monitoring only)
             "pkt_queue": self.backend.pkt_queue(),  # packets sent by the app, not yet ingested
-            "guard_inflight": self.guard_inflight(),  # the client's own in-flight estimate the guard used
+            "guard_inflight": self.inflight_used.copy(),  # the client-side in-flight count the guard decided on
         }
 
     def close(self) -> None:

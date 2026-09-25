@@ -5,6 +5,13 @@ env:
                             # (5.5 = one command per nominal UI tick; below the 5 ms RX apply floor the app's
                             # command queue backs up - see chase/envs/NOTES_env.md)
   command_clock_jitter_ms: 0.0   # Gaussian sigma on each slot instant (non-accumulating)
+  inflight_guard: null      # client-side AckGuard (chase.classical.eval_grid); null = on iff command_clock_ms is set
+  max_inflight: 1           # guard: no 'P' while more commands are unacknowledged (the step is withheld)
+  min_send_ms: 5.0          # guard: rate floor between two sends (SPEC 4: one apply per >= 5 ms RX iteration)
+  guard_inflight_source: controller  # controller mode: the controller's own in-flight count when it has one (as
+                               # run_live); residual / pure / gate: the AckGuard's acks. auto: own count in every
+                               # mode (interim semantics, kept for configs written with it). ack: always the acks
+  guard_obs: false          # append (guard in-flight, will-send) to the obs; off keeps pre-guard obs dims
   diag_keys: []             # controller.diagnostics() keys appended to the observation (controller modes)
   controller_kw: {}         # extra ControllerConfig fields (pane_w_guess, tick_ms_guess, ...)
   n_envs: 32
