@@ -31,6 +31,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
+from chase.rl.aux_head import AuxConfig
 from chase.rl.residual import (
     ChaseTrainConfig,
     ChaseTrainer,
@@ -135,6 +136,7 @@ def main(argv=None) -> int:
     sc = SACConfig.from_dict(cfg["sac"])
     tc = ChaseTrainConfig.from_dict(cfg["train"])
     rc = ResidualConfig.from_dict(cfg.get("residual"))
+    ac = AuxConfig.from_dict(cfg.get("aux"))            # DA-2 forecast head (off unless aux.enabled)
     meta = {"run_id": run_id, "config_hash": h, "git_commit": commit, "seed": tc.seed, "profile": spec.profile_at(0),
             "cell": _cell(cfg), "action_mode": spec.action_mode, "base": spec.base if spec.action_mode == "residual"
             else "", "started": _now(), "argv": sys.argv[1:],
@@ -142,7 +144,9 @@ def main(argv=None) -> int:
     dump_json(run_dir / "meta.json", meta)
     log(f"[run] {run_id}  hash={h}  commit={commit}  dir={run_dir}")
     log(f"[env] {spec.action_mode} base={spec.base if spec.action_mode == 'residual' else '-'} profile={meta['profile']}"
-        f" cell=({meta['cell']}) clock={spec.command_clock_ms} ms reward={spec.reward_mode} B={spec.n_envs}")
+        f" cell=({meta['cell']}) clock={spec.command_clock_ms} ms reward={spec.reward_mode} n_step={tc.n_step}"
+        f" B={spec.n_envs} delay_features={'on' if spec.delay_features else 'off'}"
+        f" aux={'on ' + str(ac.horizons) if ac.enabled else 'off'}")
 
     # --- env throughput at B (base alone, a = 0): the per-command Python controller cost
     if tc.threads:
@@ -161,11 +165,12 @@ def main(argv=None) -> int:
                 f"p95 {row['eval_p95']:6.2f}  pass {100 * row['eval_pass']:5.1f} %  |a| {row['eval_abs_a']:.3f}  "
                 f"({row['eval_paths']} paths)")
         elif "sps" in row and row["step"] % (tc.log_every * 5) == 0:
+            aux = f"  aux {row['aux_loss']:.4f}" if "aux_loss" in row else ""
             log(f"[train] step {row['step']:8d}  t={row['time']:7.0f}s  {row['sps']:6.0f} steps/s  warm={row['warm']}"
                 f"  train_err {row['train_err_mean']:6.2f}  |a| {row['train_abs_a']:.3f}  "
-                f"alpha {row.get('alpha', float('nan')):.4f}  q {row.get('q1_mean', float('nan')):.3f}")
+                f"alpha {row.get('alpha', float('nan')):.4f}  q {row.get('q1_mean', float('nan')):.3f}{aux}")
 
-    trainer = ChaseTrainer(spec, sc, tc, rc, progress_fn=progress)
+    trainer = ChaseTrainer(spec, sc, tc, rc, progress_fn=progress, aux_cfg=ac)
     summary: dict[str, Any] = {"meta": meta, "env_only_sps": bench["steps_per_s"]}
     status = "failed"
     t0 = time.time()

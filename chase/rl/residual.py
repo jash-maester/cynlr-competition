@@ -34,7 +34,8 @@ from chase.classical.registry import make as make_controller
 from chase.envs.chase_env import ChaseEnv
 from chase.envs.collector import AlignedCollector, ProxyCollector
 from chase.envs.controllers import residual_base_from_controllers
-from chase.rl.features import ExtraFeatures, FeatureConfig
+from chase.rl.aux_head import AuxConfig, AuxTrainer
+from chase.rl.delay_aware import build_features
 from chase.rl.sac import SAC, SACConfig
 from chase.rl.trainer import TrainConfig, Trainer
 
@@ -66,6 +67,7 @@ class EnvSpec:
     n_envs: int = 32
     reset_every_steps: int = 0                        # 0 = never (paths run continuously); else resample speed/size
     features: dict[str, Any] | None = None            # chase.rl.features.FeatureConfig (None = defaults)
+    delay_features: dict[str, Any] | bool | None = None  # chase.rl.delay_aware.DelayFeatureConfig (None = off)
     env_kw: dict[str, Any] = field(default_factory=dict)  # any other EnvConfig field (K, M, window, ...)
 
     @classmethod
@@ -131,7 +133,7 @@ def build_env(spec: EnvSpec, n_envs: int | None = None, profile: str | None = No
     """A ChaseEnv per ``spec`` with the extra features attached (``env.features``); call ``reset`` yourself."""
     B = int(n_envs or spec.n_envs)
     profile = profile or spec.profile_at(0)
-    feat = ExtraFeatures(B, FeatureConfig.from_dict(spec.features))
+    feat = build_features(B, spec.features, spec.delay_features, M=int(spec.env_kw.get("M", 6)))
     kw: dict[str, Any] = dict(spec.env_kw)
     if spec.action_mode == "residual":
         kw["base_fn"] = residual_base_from_controllers(make_base_factory(spec, profile), B)
@@ -287,6 +289,7 @@ class ChaseTrainer(Trainer):
         progress_fn: Callable[[dict[str, Any]], None] | None = None,
         env: ChaseEnv | None = None,
         eval_env: ChaseEnv | None = None,
+        aux_cfg: AuxConfig | dict[str, Any] | None = None,
     ) -> None:
         if train_cfg.threads:
             torch.set_num_threads(int(train_cfg.threads))
@@ -305,6 +308,18 @@ class ChaseTrainer(Trainer):
         self.collector = self._new_collector()
         self.best_eval_mean = float("inf")
         self.n_warm_updates = 0
+        ac = aux_cfg if isinstance(aux_cfg, AuxConfig) else AuxConfig.from_dict(aux_cfg)
+        self.aux: AuxTrainer | None = None                     # DA-2 forecast head (chase/rl/aux_head.py)
+        if ac.enabled:
+            self.aux = AuxTrainer(ac, self.agent, self.obs_dim, self.env.num_envs, self.device, train_cfg.seed)
+
+    def _checkpoint(self, name: str) -> Path:
+        extra: dict[str, Any] = {"normalizer": self.norm.state_dict(), "step": self.step}
+        if self.aux is not None:
+            extra["aux"] = self.aux.state_dict()
+        path = self.log_dir / name
+        self.agent.save(path, extra=extra)
+        return path
 
     # ------------------------------------------------------------------------------------------ helpers
     def _new_collector(self):
@@ -361,6 +376,8 @@ class ChaseTrainer(Trainer):
         self.env = build_env(self.spec, self.env.num_envs, prof)
         self.eval_env = build_env(self.spec, self.eval_env.num_envs, prof)
         self.collector = self._new_collector()
+        if self.aux is not None:
+            self.aux.reset()
         return True
 
     def train(self) -> dict[str, Any]:  # type: ignore[override]
@@ -385,6 +402,8 @@ class ChaseTrainer(Trainer):
                 obs, _ = self.env.reset(seed=tc.seed + 7919 * self.stage_index)
                 B = self.env.num_envs
             a = self._warm_action(B) if warm else self.policy_act(obs, False)
+            if self.aux is not None:
+                self.aux.observe(obs, self.env)  # twin sample + register obs for delayed labelling
             next_obs, _r, _term, _trunc, info = self.env.step(self.to_env_action(a))
             self.collector.on_step(obs, a, next_obs, info)
             self.norm.update(next_obs)
@@ -407,12 +426,16 @@ class ChaseTrainer(Trainer):
                         self.n_warm_updates += 1
                     else:
                         stats = self.agent.update(batch)
+                    if self.aux is not None:
+                        stats = {**stats, **self.aux.update(self._norm_t)}
                     update_debt -= 1.0
 
             if next_reset is not None and self.step >= next_reset:
                 next_reset += self.spec.reset_every_steps
                 obs, _ = self.env.reset()
                 self.collector = self._new_collector()
+                if self.aux is not None:
+                    self.aux.reset()
 
             if self.step >= next_log:
                 next_log += tc.log_every
