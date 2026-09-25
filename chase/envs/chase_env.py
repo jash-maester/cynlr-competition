@@ -444,6 +444,15 @@ class ChaseEnv:
             scale = self.cfg.max_delay_ticks * v_tick + st.two_t
         return base, scale
 
+    def clip_hi(self) -> np.ndarray:
+        """(B, 2) far edge of the command clamp box: the nominal pane's inset edge, grown with the observed green
+        extremes — the client's pane knowledge, the rule of the classical controllers' ``PaneEstimate`` /
+        ``PaneBox``.  A fixed nominal edge (the pre-2026-09-26 behaviour) pinned blue at x = 1492 on
+        ``pane_random`` panes wider than 1520 px (harsh / ood): up to 62 % Error % per path even for the oracle
+        (``NOTES_harsh_anomaly.md``).  The app coerces to its true box anyway; the observed greens (clamped to that
+        box by the app) never lead the far edge past it except by the packet noise."""
+        return np.maximum(self.box_hi[None, :], self.obs_builder.gmax.astype(np.int64))
+
     def command_from_action(self, action) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """-> (cmd int32 (B, 2), base, scale, gated bool (B,)).  ``action`` is ignored in controller mode; envs
         whose send the guard withholds get the last command actually sent (nothing goes on the wire)."""
@@ -453,7 +462,7 @@ class ChaseEnv:
             a = np.clip(np.asarray(action, np.float64).reshape(self.B, self.act_dim), -1.0, 1.0)
         base, scale = self.base_scale()
         cmd = np.rint(base + a[:, :2] * scale[:, None]).astype(np.int64)
-        cmd = np.clip(cmd, self.box_lo, self.box_hi).astype(np.int32)
+        cmd = np.clip(cmd, self.box_lo, self.clip_hi()).astype(np.int32)
         gated = np.zeros(self.B, bool)
         if self.action_mode == "gate":
             st = self.state

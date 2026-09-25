@@ -368,7 +368,10 @@ class LiveSacPolicy:
             a[:, :2] *= sp.scale_mult
         af = np.clip(np.asarray(a, np.float64).reshape(1, sp.act_dim), -1.0, 1.0)
         cmd = np.rint(base + af[:, :2] * scale[:, None]).astype(np.int64)
-        cmd = np.clip(cmd, self.box_lo, self.box_hi).astype(np.int32)
+        # far edge grown with the observed green extremes (ChaseEnv.clip_hi; a fixed 1520 x 1170 edge pinned blue at
+        # x = 1492 on wider panes: chase/envs/NOTES_harsh_anomaly.md)
+        hi = np.maximum(self.box_hi[None, :], self.ob.gmax.astype(np.int64))
+        cmd = np.clip(cmd, self.box_lo, hi).astype(np.int32)
         if sp.action_mode == "gate" and af[0, 2] < 0.0 and bool(st.has_cmd[0]):
             cmd = st.prev_cmd.astype(np.int32).copy()
         self.ob.on_command(t_send, cmd)
