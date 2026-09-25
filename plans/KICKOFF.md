@@ -135,7 +135,7 @@ When done: run `uv run pytest tests/<area> -q`, summarise results + deviations i
 | WF-0 bootstrap | ✅ done 2026-09-24 | uv/py3.12/torch 2.14, git, layout, protocol codec |
 | WF-1 RE → SPEC | ✅ done 2026-09-24 (`re/SPEC.md`, `re/REVIEW.md`) | awaiting Jash's sign-off → WF-2 |
 | WF-2 sim | ✅ done 2026-09-24 (path, bounds, timing, VecTwin, stub server, TcpBackend, replay, ChaseEnv, aligned reward, oracle) | 121 tests; oracle 0 % at wide boxes; (500,10) floor ≈14 % with one cmd/packet → command clock needed (WF-3a) |
-| WF-3 classical ∥ SAC | ◐ RL-1/RL-2 done (SAC core, sanity passed) | classical tier waits for the sim |
+| WF-3 classical ∥ SAC | ✅ 2026-09-25 05:00 — SAC core; command clock; classical tier + grid (`reports/classical.md`) | best nominal: (100,10) 7.6 %, (200,50) 2.0 %, (300,25) 1.5 %, (500,100) 2.1 %, (500,10) ~85 %; misses are the post-junction transient → RL scope = active sensing with the fresh flags. MVS packaging (run_live --controller) pending |
 | WF-4 residual / delay-aware | ☐ | |
 | WF-5 eval + report | ☐ | |
 | WF-6 Windows | ☐ blocked | no hardware yet (2026-09-24) |
