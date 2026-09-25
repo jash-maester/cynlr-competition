@@ -16,3 +16,4 @@
 - 13:17 — Report draft committed (reports/REPORT.md, SUMMARY_FOR_EMAIL.md); 12 placeholders pending wf4b, ablations, active sensing, SAC packaging.
 - 13:42 — SAC live packaging committed (exact live/eval equivalence; bundle deploy/residual_lead_s200z50_seed1; run_live guard bug fixed). 6 env/eval tests currently failing due to the in-progress guard work in chase_env.py (expected until that agent finishes).
 - 13:45 — DECISION (Jash): live SAC runs with the in-flight guard ON by default (safety on unknown Windows RX floor); retrain with guard on.
+- 14:19 — Active-sensing study committed. KEY: belief-state (particle) hedge at junctions with given timing: (200,50) 0.42 % / 81 % pass vs lead 1.93 %; (100,10) 5.7 % vs 8.8 %. Flags help (−35..55 % window misses); VOI probing ~no gain. Next: estimate junction timing from structure (3N−2 ticks, predicted end point) → deployable PF controller; SAC residual on top.
