@@ -144,3 +144,23 @@ def test_trace_and_figures(tmp_path: Path) -> None:
     assert np.all(tr["applies"]["d_ms"] >= 0) and np.isfinite(tr["err_tol"]).all()
     written = make_figures.trace_figures(["env:lead"], "ideal", (200, 50.0), 100_000, 2, 1, tmp_path, "t_")
     assert len(written) == 3 and all(p.exists() and p.stat().st_size > 0 for p in written)
+
+
+def test_sac_eval_env_pins_cell_despite_training_mix(tmp_path):
+    """A run trained with cell/profile mixing must be evaluated on exactly the requested cell and profile."""
+    import yaml
+
+    from chase.eval.harness import MethodSpec, build_env_method
+    from chase.rl.residual import EnvSpec
+
+    es = EnvSpec()
+    d = es.to_dict() if hasattr(es, "to_dict") else dict(vars(es))
+    d.update(cells=[[200, 50.0], [100, 10.0], [300, 25.0]], cell_weights=[0.4, 0.3, 0.3],
+             profile_mix={"nominal": 0.6, "harsh": 0.4})
+    (tmp_path / "config.yaml").write_text(yaml.safe_dump({"env": d}))
+    for spd, sz in [(100, 10.0), (300, 25.0)]:
+        env, _, _ = build_env_method(MethodSpec(kind="sac_base", label="x", run_dir=str(tmp_path)),
+                                     "nominal", spd, sz, 5.5)
+        env.reset(seed=100000)
+        assert int(np.atleast_1d(env.cfg.speed)[0]) == spd and float(np.atleast_1d(env.cfg.size)[0]) == sz
+        assert getattr(env, "randomiser", None) is None

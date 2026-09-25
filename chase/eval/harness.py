@@ -207,6 +207,9 @@ def build_env_method(spec: MethodSpec, profile: str, speed: int, size: float, co
         cfg = yaml.safe_load((rd / "config.yaml").read_text())
         es = EnvSpec.from_dict(cfg["env"])
         es.profile, es.curriculum, es.speed, es.size, es.n_envs = profile, None, int(speed), float(size), 1
+        # Evaluate exactly the requested cell and profile: drop the run's training-time cell/profile mixing,
+        # otherwise ResetRandomiser re-samples both on reset and overrides the cell being evaluated.
+        es.cells, es.cell_weights, es.profile_mix = None, None, None
         es.command_clock_ms = command_clock_ms
         es.env_kw = {**es.env_kw, "max_inflight": int(max_inflight)}  # guard: default on on a command clock
         env = build_env(es, 1, profile)
