@@ -27,3 +27,4 @@
 - 17:25 tick — 700–900k evals noisy (32 paths, mixed): jpf s0 5.81→7.70, s1 7.42→6.13, lead ctrl 6.37→9.00 (bases 7.4). |a|≈0.55–0.59, alpha 4e-4 (collapsed). 96-path finals decide; finish ~17:47–17:55.
 - 18:01 tick — retrain finished. Final 96-path mixed: jpf-residual s0 6.88 %, s1 7.11 % (base 7.38); lead-ctrl 7.59 % (base 7.47). Launched wf4c comparison eval (nominal+harsh × 3 cells, 96 paths, baseline jpf).
 - 18:26 — BUG: wf4c env-route rows invalid (harness kept the run's cell/profile mixing → random cells). Fixed + test; old results renamed *_INVALID; wf4c re-launched.
+- 19:01 — wf4c (corrected) committed. Nominal: SAC-on-jpf 0.63 % (300,25), 6.37 % (100,10); jpf 0.85 % (200,50). Harsh: SAC worse than base; env route ~2 pp worse than grid route for the same controller → suspect ack-count guard. Open question for Jash: next steps.
