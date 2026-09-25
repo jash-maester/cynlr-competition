@@ -22,3 +22,4 @@
 - 15:50 — Ablations evaluated & committed: delay-aware layers ≈ no material effect (1 seed each); proxy+n-step worse than credit-aligned on both cells. Retrain on jpf: config written, launch pending (agent measuring throughput).
 - 16:07 — Retrain launched: residual_jpf s0/s1 + lead control (PIDs 43205/43203/43204), finish ~17:45. First evals (100k, mixed cells/profiles) worse than base (8.9/11.7/11.3 % vs base 7.4 %) — early; watch.
 - 16:08 tick — 3 retrain runs alive, still at 100k eval (8.8/11.7/11.3 % vs base 7.4 %). Next eval at 200k.
+- 16:25 tick — 200k evals: jpf s0 9.28 %, s1 9.65 %, lead ctrl 8.48 % (bases 7.38 / 7.47 %). Still above base; harsh mixing started at ~150k. Decision point at 300–400k.
