@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from chase.classical.base import Controller, ControllerConfig
+from chase.classical.eval_grid import AckGuard
 from chase.classical.registry import make
 from chase.sim import bounds
 from chase.sim.core import KIND_P, MS, VecTwin, load_spec
@@ -152,20 +153,29 @@ def run_episode(ctrl: Controller | str, profile: str, speed: int, size: float, n
     t0 = time.perf_counter()
     clock_us = None if command_clock_ms is None else round(command_clock_ms * MS)
     t_cmd = None
+    own = getattr(ctrl, "lat", None) or getattr(ctrl, "delay", None)
+    # a controller without its own in-flight count (echo, foreign ones) gets the harness-side AckGuard
+    # (client-observable data only) so a command clock faster than the RX floor cannot queue without bound
+    guard = None if hasattr(own, "inflight") else AckGuard(obs_mode=cfg.obs_mode, max_inflight=max_inflight)
 
     def inflight() -> int:
-        lat = getattr(ctrl, "lat", None) or getattr(ctrl, "delay", None)
-        return int(getattr(lat, "inflight", 0)) if lat is not None else 0
+        return int(own.inflight) if guard is None else guard.inflight
 
     def send(t_us: int) -> None:
         nonlocal n_skipped, cmd_secs, n_cmd
-        if inflight() > max_inflight:
+        if guard is not None:
+            if not guard.may_send(t_us / MS):
+                n_skipped += 1
+                return
+        elif inflight() > max_inflight:
             n_skipped += 1
             return
         c0 = time.perf_counter()
         x, y = ctrl.command(int(t_us))
         cmd_secs += time.perf_counter() - c0
         n_cmd += 1
+        if guard is not None:
+            guard.record_command(t_us / MS, int(x), int(y))
         seq = int(tw.send_command(x, y, np.array([t_us], np.int64))[0])
         t_send[seq] = int(t_us)
         last = getattr(ctrl, "last", None)
@@ -185,6 +195,8 @@ def run_episode(ctrl: Controller | str, profile: str, speed: int, size: float, n
     def observe(pkt) -> None:
         ctrl.observe(int(pkt.t_us[0]), int(pkt.gx[0]), int(pkt.gy[0]), int(pkt.f8[0]), int(pkt.f9[0]),
                      bool(pkt.ex[0]), bool(pkt.ey[0]))
+        if guard is not None:
+            guard.observe(int(pkt.t_us[0]) / MS, int(pkt.gx[0]), int(pkt.gy[0]), int(pkt.f8[0]), int(pkt.f9[0]))
 
     while len(tw.path_done) < n_paths and n_pk < max_packets:
         if clock_us is None:

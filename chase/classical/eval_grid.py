@@ -25,6 +25,7 @@ per-tick ground truth (:class:`_RecordingTwin`):
 from __future__ import annotations
 
 import time
+from collections import deque
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -33,12 +34,132 @@ from typing import Any
 import numpy as np
 
 from chase.classical.base import ControllerConfig
-from chase.classical.delay import DelayEstimator
 from chase.classical.registry import make
 from chase.sim.core import KIND_P, MS, VecTwin, load_spec
 from chase.sim.timing import load_profiles
 
-__all__ = ["CellResult", "bootstrap_ci", "markdown_table", "run_cell", "run_grid"]
+__all__ = ["AckGuard", "CellResult", "bootstrap_ci", "markdown_table", "run_cell", "run_grid"]
+
+
+class AckGuard:
+    """Client-side in-flight / send-rate guard for controllers that expose no in-flight count.
+
+    It sees exactly what a client sees: its own command log and the packets' bytes 8-15 (``|g − b|`` or the
+    blue position, per ``obs_mode``).  A command is *acknowledged* when a packet shows it.  The app applies
+    commands in arrival order, so when a packet shows value ``v`` the OLDEST not-yet-acknowledged command
+    with that value is taken as the one shown and everything before it as applied: a queue of identical
+    commands is drained one per packet in this count (≈ the RX apply rate), never all at once — the earlier
+    fallback (``DelayEstimator``'s "identical commands are as good as applied") marked the whole queue landed
+    on the first match, so on a 5.5 ms clock against a 6–8 ms RX floor spline / hedge / echo (which repeat a
+    command while the snapshot is unchanged) queued without bound (d = 0.3–1.4 s: reports/classical.md).
+
+    ``may_send(t_ms)`` is False while more than ``max_inflight`` commands are unacknowledged or the last
+    send was less than ``min_send_ms`` ago (SPEC §4: one apply per ≥ 5 ms RX iteration), except that the
+    client is never kept silent longer than ``max_idle_ms`` (SPEC §4: the 30 ms idle event).  With no
+    acknowledgement for ``stale_ms`` (idle jump, lost commands) everything is assumed landed (no dead-lock).
+    """
+
+    def __init__(self, obs_mode: str = "abs_diff", max_inflight: int = 1, min_send_ms: float = 5.0,
+                 max_idle_ms: float = 20.0, stale_ms: float = 60.0, max_age_ms: float = 500.0,
+                 log_len: int = 256) -> None:
+        self.obs_mode = obs_mode
+        self.max_inflight = int(max_inflight)
+        self.min_send_ms = float(min_send_ms)
+        self.max_idle_ms = float(max_idle_ms)
+        self.stale_ms = float(stale_ms)
+        self.max_age_ms = float(max_age_ms)
+        self.log_len = int(log_len)
+        self.reset()
+
+    def reset(self) -> None:
+        self.log: deque[tuple[int, float, int, int]] = deque(maxlen=self.log_len)  # (seq, t_send, x, y)
+        self.seq_next = 0
+        self.active_seq = -1
+        self.t_last_send: float | None = None
+        self.t_last_ack: float | None = None
+        self.n_acked = 0
+        self.n_unmatched = 0
+        self.n_stale = 0
+        self.n_skipped_inflight = 0
+        self.n_skipped_rate = 0
+        self.n_forced = 0
+
+    @property
+    def inflight(self) -> int:
+        """Commands sent after the one currently shown (0 when everything has landed)."""
+        return (self.seq_next - 1 - self.active_seq) if self.seq_next else 0
+
+    def record_command(self, t_send_ms: float, x: int, y: int) -> int:
+        seq = self.seq_next
+        self.seq_next += 1
+        self.log.append((seq, float(t_send_ms), int(x), int(y)))
+        self.t_last_send = float(t_send_ms)
+        return seq
+
+    def observe(self, t_ms: float, gx: int, gy: int, f8: int, f9: int) -> bool:
+        """One packet; True when it acknowledged a new command."""
+        if not self.log:
+            return False
+        if self.obs_mode == "blue_pos":
+            cands = {(int(f8), int(f9))}
+        else:
+            cands = {(int(gx) + sx * int(f8), int(gy) + sy * int(f9)) for sx in (-1, 1) for sy in (-1, 1)}
+        hit = None
+        shown_old = False
+        for seq, t_send, x, y in self.log:  # oldest first
+            if t_send > t_ms or t_ms - t_send > self.max_age_ms:
+                continue
+            if (x, y) in cands:
+                if seq <= self.active_seq:
+                    shown_old = True
+                    continue
+                hit = seq
+                break
+        if hit is not None:
+            # unambiguous (no acknowledged command has this value): everything up to `hit` has been applied.
+            # Ambiguous (the shown value may still be the old command): a queue of identical commands drains
+            # at most one per packet, and only when the next queued command is that same value — a dithered
+            # ping-pong (A, A', A, A') must not skip A' on the strength of an old A.
+            if not shown_old or hit == self.active_seq + 1:
+                self.active_seq = hit
+            else:
+                self.t_last_ack = t_ms
+                return False
+            self.t_last_ack = t_ms
+            self.n_acked += 1
+            return True
+        if shown_old:
+            self.t_last_ack = t_ms
+            return False
+        self.n_unmatched += 1
+        t_ref = self.t_last_ack if self.t_last_ack is not None else self.log[0][1]
+        if t_ms - t_ref > self.stale_ms:
+            self.active_seq = self.seq_next - 1
+            self.t_last_ack = t_ms
+            self.n_stale += 1
+        return False
+
+    def may_send(self, t_ms: float, inflight: int | None = None) -> bool:
+        """Send gate at client time ``t_ms``; ``inflight`` overrides the guard's own count (a controller's)."""
+        if self.t_last_send is None:
+            return True
+        since = float(t_ms) - self.t_last_send
+        if since >= self.max_idle_ms:
+            self.n_forced += 1
+            return True
+        if since < self.min_send_ms:
+            self.n_skipped_rate += 1
+            return False
+        n = self.inflight if inflight is None else int(inflight)
+        if n > self.max_inflight:
+            self.n_skipped_inflight += 1
+            return False
+        return True
+
+    def diagnostics(self) -> dict:
+        return {"guard_inflight": self.inflight, "guard_acked": self.n_acked, "guard_unmatched": self.n_unmatched,
+                "guard_stale": self.n_stale, "guard_skipped_inflight": self.n_skipped_inflight,
+                "guard_skipped_rate": self.n_skipped_rate, "guard_forced": self.n_forced}
 
 REPO = Path(__file__).resolve().parents[2]
 TICK_DTYPE = np.dtype(
@@ -137,11 +258,19 @@ def _pred_of(ctrl) -> tuple[float, float]:
     return float("nan"), float("nan")
 
 
-def _inflight(ctrl, fallback: DelayEstimator | None = None) -> int:
-    """Commands pending at the app: the controller's own estimate, else the harness's client-side one."""
+def _own_inflight(ctrl) -> int | None:
+    """The controller's own in-flight count (the filters' ``DelayEstimator``), None when it exposes none."""
     d = getattr(ctrl, "delay", None)
     if d is not None and hasattr(d, "inflight"):
         return int(d.inflight)
+    return None
+
+
+def _inflight(ctrl, fallback: AckGuard | None = None) -> int:
+    """Commands pending at the app: the controller's own estimate, else the harness's client-side one."""
+    n = _own_inflight(ctrl)
+    if n is not None:
+        return n
     return int(fallback.inflight) if fallback is not None else 0
 
 
@@ -215,9 +344,12 @@ def run_cell(name: str, profile: str, speed: int, size: float, n_paths: int = 32
              command_clock_ms: float | None = None, max_inflight: int = 1, ctrl_kw: dict | None = None,
              tuned: dict | str | None = None, spec: dict | None = None, profiles: dict | None = None,
              junction_ticks: int = 5, transient_ticks: int = 20, max_packets: int = 2_000_000,
-             mode: str = "testing", max_idle_ms: float = 20.0) -> CellResult:
+             mode: str = "testing", max_idle_ms: float = 20.0, min_send_ms: float = 5.0) -> CellResult:
     """Run one controller on one cell (see the module docstring).  ``max_idle_ms``: the in-flight guard never
-    keeps the client silent longer than this (SPEC §4: the app's 30 ms idle event)."""
+    keeps the client silent longer than this (SPEC §4: the app's 30 ms idle event).  Controllers that expose
+    their own in-flight count (``ctrl.delay.inflight``) are guarded by it exactly as before; every other
+    controller gets an :class:`AckGuard` (in-flight count from the packets' acknowledgements + a
+    ``min_send_ms`` rate floor)."""
     spec = spec or load_spec(REPO / "configs" / "spec.yaml")
     profiles = profiles or load_profiles(REPO / "configs" / "sim_profiles.yaml")
     prof = profiles[profile]
@@ -230,9 +362,10 @@ def run_cell(name: str, profile: str, speed: int, size: float, n_paths: int = 32
                            snapshot_ms_guess=float(spec["timing_ms"]["tx_snapshot_refresh"]["value"]))
     ctrl = make(name, profile=profile, tuned=tuned, **(ctrl_kw or {}))
     ctrl.reset(cfg)
-    # controllers without a delay estimator (echo, foreign ones) get a harness-side one for the in-flight guard:
-    # it sees only packets and the command log, exactly what a client can see
-    guard = None if hasattr(getattr(ctrl, "delay", None), "inflight") else DelayEstimator(dither=False, obs_mode=obs_mode)
+    # controllers without a delay estimator (echo, spline, hedge, foreign ones) get the harness-side guard:
+    # it sees only packets and the command log, exactly what a client can see (default since 2026-09-25)
+    guard = None if _own_inflight(ctrl) is not None else AckGuard(
+        obs_mode=obs_mode, max_inflight=max_inflight, min_send_ms=min_send_ms, max_idle_ms=max_idle_ms)
     preds: dict[int, tuple[float, float]] = {}
     cmds: dict[int, tuple[int, int]] = {}
     t_send: dict[int, int] = {}
@@ -249,7 +382,11 @@ def run_cell(name: str, profile: str, speed: int, size: float, n_paths: int = 32
 
     def send(t_us: int) -> None:
         nonlocal n_skipped, t_last_send
-        if _inflight(ctrl, guard) > max_inflight and t_us - t_last_send < max_idle_us:
+        if guard is not None:
+            if not guard.may_send(t_us / MS):
+                n_skipped += 1
+                return
+        elif _inflight(ctrl) > max_inflight and t_us - t_last_send < max_idle_us:
             n_skipped += 1
             return
         t_last_send = int(t_us)
@@ -319,6 +456,8 @@ def run_cell(name: str, profile: str, speed: int, size: float, n_paths: int = 32
         diag = {k: v for k, v in ctrl.diagnostics().items() if isinstance(v, (int, float, np.integer, np.floating))}
     except (AttributeError, TypeError, KeyError):  # pragma: no cover - foreign controllers
         diag = {}
+    if guard is not None:
+        diag.update(guard.diagnostics())
     return CellResult(
         name=name, profile=profile, speed=int(speed), size=float(size), command_clock_ms=command_clock_ms,
         n_paths=int(errs.size), errors=errs.tolist(),

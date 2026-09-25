@@ -8,10 +8,17 @@ Metric: the app's Error % per path (flagged UI ticks / ticks, from the twin's ow
 
 - One timing draw per cell: the twin is reset once per cell and its 32 paths run inside that episode, so the
   `harsh` rows (timing randomised per episode) are one realisation each, not an average over the profile.
-- `echo`, `spline` and `hedge` expose no in-flight count; in this run the guard never withheld their sends, so on
-  the `harsh` 5.5 ms clock (RX floor 6–8 ms) their commands queued without bound (true delay 350–1400 ms): those
-  rows are a harness artefact, see `reports/classical_harsh_clock_guarded.md` for the rerun with a harness-side
-  guard. Their packet-driven rows are unaffected.
+- `echo`, `spline` and `hedge` expose no in-flight count (`ctrl.delay.inflight`); in the original run the guard
+  never withheld their sends, so on the `harsh` 5.5 ms clock (RX floor 6–8 ms) their commands queued without
+  bound (true delay 350–1400 ms, 90–100 % error): a harness artefact. **Fixed 2026-09-25 (MVS gate):** the
+  harness now gives such controllers a client-side acknowledgement guard by default (`eval_grid.AckGuard`: bytes
+  8–15 acknowledge commands, a queue of identical commands drains at most one per packet, 5 ms rate floor, 20 ms
+  idle cap) and the 15 `harsh` / 5.5 ms rows of these three controllers below were re-run with it (same seeds;
+  true delay now 1–8 ms, ≈ the RX floor, as for the filters). Controllers with their own count are guarded exactly
+  as before (their rows are bit-identical to the original run, checked on `lead`). The first attempt at this
+  rerun, `reports/classical_harsh_clock_guarded.md`, used `DelayEstimator` as the guard and is superseded: its
+  "identical commands are as good as applied" rule let queues of repeated commands through (d = 50–200 ms).
+  Packet-driven rows are unaffected.
 - Design notes, error budget discussion and the delay/snapshot findings: `chase/classical/NOTES_filters.md`.
 
 ## Best controller per cell
@@ -28,11 +35,11 @@ Metric: the app's Error % per path (flagged UI ticks / ticks, from the twin's ow
 | nominal | 300 | 25 | 38.41 | **lead** 1.45 % (pass 38 %, p95 2.67) | **lead** 1.18 % (pass 50 %, p95 2.34) |
 | nominal | 500 | 10 | 99.91 | **abg** 84.94 % (pass 0 %, p95 92.02) | **abg** 82.81 % (pass 0 %, p95 90.76) |
 | nominal | 500 | 100 | 58.43 | **abg** 2.13 % (pass 25 %, p95 2.09) | **abg** 2.21 % (pass 22 %, p95 2.30) |
-| harsh | 100 | 10 | 80.77 | **lead** 13.42 % (pass 0 %, p95 30.51) | **lead** 14.30 % (pass 0 %, p95 33.05) |
-| harsh | 200 | 50 | 98.35 | **lead** 0.71 % (pass 66 %, p95 1.67) | **abg** 0.70 % (pass 66 %, p95 1.84) |
-| harsh | 300 | 25 | 55.65 | **lead** 0.95 % (pass 59 %, p95 2.49) | **abg** 0.90 % (pass 69 %, p95 2.88) |
-| harsh | 500 | 10 | 99.85 | **abg** 95.90 % (pass 0 %, p95 98.26) | **abg** 96.22 % (pass 0 %, p95 97.96) |
-| harsh | 500 | 100 | 87.74 | **abg** 8.19 % (pass 3 %, p95 17.79) | **abg** 21.74 % (pass 0 %, p95 42.79) |
+| harsh | 100 | 10 | 65.76 | **lead** 13.42 % (pass 0 %, p95 30.51) | **lead** 14.30 % (pass 0 %, p95 33.05) |
+| harsh | 200 | 50 | 53.63 | **lead** 0.71 % (pass 66 %, p95 1.67) | **abg** 0.70 % (pass 66 %, p95 1.84) |
+| harsh | 300 | 25 | 15.97 | **lead** 0.95 % (pass 59 %, p95 2.49) | **abg** 0.90 % (pass 69 %, p95 2.88) |
+| harsh | 500 | 10 | 99.70 | **abg** 95.90 % (pass 0 %, p95 98.26) | **abg** 96.22 % (pass 0 %, p95 97.96) |
+| harsh | 500 | 100 | 75.54 | **abg** 8.19 % (pass 3 %, p95 17.79) | **abg** 21.74 % (pass 0 %, p95 42.79) |
 
 
 ## Full table
@@ -264,48 +271,48 @@ Metric: the app's Error % per path (flagged UI ticks / ticks, from the twin's ow
 | 5.5 ms | nominal | 500 | 100 | imm | 4.02 | 6.38 | 3 | [0, 9] | 4 % | 26 % | 7 % | 93 % | 0 % | 66 | 0.6 | 0.1 | 18 |
 | 5.5 ms | nominal | 500 | 100 | spline | 26.63 | 42.09 | 0 | [0, 0] | 1 % | 6 % | 3 % | 97 % | 0 % | 65 | nan | 0.1 | 0 |
 | 5.5 ms | nominal | 500 | 100 | hedge | 28.30 | 48.63 | 0 | [0, 0] | 1 % | 5 % | 4 % | 96 % | 0 % | 64 | nan | 0.1 | 0 |
-| 5.5 ms | harsh | 100 | 10 | echo | 95.85 | 100.00 | 0 | [0, 0] | 3 % | 13 % | 0 % | 100 % | 0 % | nan | nan | 352.9 | 0 |
+| 5.5 ms | harsh | 100 | 10 | echo | 65.85 | 88.97 | 0 | [0, 0] | 3 % | 14 % | 6 % | 94 % | 0 % | nan | nan | 1.2 | 2198 |
 | 5.5 ms | harsh | 100 | 10 | **lead** | 14.30 | 33.05 | 0 | [0, 0] | 5 % | 34 % | 17 % | 82 % | 1 % | 71 | 1.8 | 2.2 | 568 |
 | 5.5 ms | harsh | 100 | 10 | poly | 18.98 | 39.21 | 0 | [0, 0] | 5 % | 30 % | 14 % | 85 % | 1 % | 69 | 1.8 | 2.3 | 558 |
 | 5.5 ms | harsh | 100 | 10 | abg | 30.64 | 64.24 | 0 | [0, 0] | 3 % | 18 % | 12 % | 87 % | 0 % | 71 | 1.8 | 2.2 | 567 |
 | 5.5 ms | harsh | 100 | 10 | kalman_ca | 20.58 | 36.33 | 0 | [0, 0] | 5 % | 31 % | 11 % | 89 % | 1 % | 70 | 1.8 | 2.3 | 567 |
 | 5.5 ms | harsh | 100 | 10 | kalman_cj | 32.93 | 52.63 | 0 | [0, 0] | 4 % | 20 % | 9 % | 91 % | 0 % | 70 | 1.8 | 2.2 | 696 |
 | 5.5 ms | harsh | 100 | 10 | imm | 21.28 | 34.98 | 0 | [0, 0] | 4 % | 26 % | 12 % | 88 % | 0 % | 69 | 1.8 | 2.3 | 547 |
-| 5.5 ms | harsh | 100 | 10 | spline | 89.54 | 100.00 | 0 | [0, 0] | 3 % | 14 % | 1 % | 99 % | 0 % | 284 | nan | 352.9 | 0 |
-| 5.5 ms | harsh | 100 | 10 | hedge | 89.77 | 100.00 | 0 | [0, 0] | 3 % | 13 % | 1 % | 99 % | 0 % | 151 | nan | 352.9 | 0 |
-| 5.5 ms | harsh | 200 | 50 | echo | 98.87 | 100.00 | 0 | [0, 0] | 2 % | 7 % | 0 % | 100 % | 0 % | nan | nan | 1379.1 | 0 |
+| 5.5 ms | harsh | 100 | 10 | spline | 33.29 | 57.39 | 0 | [0, 0] | 4 % | 20 % | 9 % | 91 % | 0 % | 68 | nan | 2.0 | 1084 |
+| 5.5 ms | harsh | 100 | 10 | hedge | 29.01 | 53.84 | 0 | [0, 0] | 5 % | 24 % | 11 % | 89 % | 0 % | 67 | nan | 2.2 | 653 |
+| 5.5 ms | harsh | 200 | 50 | echo | 9.43 | 25.46 | 28 | [12, 44] | 2 % | 10 % | 47 % | 53 % | 0 % | nan | nan | 6.4 | 4870 |
 | 5.5 ms | harsh | 200 | 50 | lead | 0.88 | 2.32 | 59 | [44, 78] | 15 % | 85 % | 21 % | 79 % | 0 % | 73 | 6.7 | 6.5 | 4709 |
 | 5.5 ms | harsh | 200 | 50 | poly | 0.83 | 1.91 | 62 | [47, 78] | 15 % | 72 % | 24 % | 76 % | 0 % | 70 | 6.8 | 6.5 | 4683 |
 | 5.5 ms | harsh | 200 | 50 | **abg** | 0.70 | 1.84 | 66 | [47, 81] | 15 % | 84 % | 19 % | 81 % | 0 % | 73 | 6.7 | 6.5 | 4701 |
 | 5.5 ms | harsh | 200 | 50 | kalman_ca | 2.72 | 6.26 | 12 | [3, 25] | 9 % | 47 % | 12 % | 88 % | 0 % | 71 | 6.7 | 6.4 | 4697 |
 | 5.5 ms | harsh | 200 | 50 | kalman_cj | 9.50 | 17.99 | 0 | [0, 0] | 4 % | 20 % | 11 % | 89 % | 0 % | 72 | 6.7 | 6.4 | 4722 |
 | 5.5 ms | harsh | 200 | 50 | imm | 3.83 | 9.07 | 6 | [0, 16] | 5 % | 33 % | 12 % | 88 % | 0 % | 70 | 6.8 | 6.5 | 4710 |
-| 5.5 ms | harsh | 200 | 50 | spline | 98.39 | 100.00 | 0 | [0, 0] | 2 % | 7 % | 0 % | 100 % | 0 % | 78 | nan | 1379.1 | 0 |
-| 5.5 ms | harsh | 200 | 50 | hedge | 98.30 | 100.00 | 0 | [0, 0] | 2 % | 7 % | 0 % | 100 % | 0 % | 57 | nan | 1379.1 | 0 |
-| 5.5 ms | harsh | 300 | 25 | echo | 97.16 | 100.00 | 0 | [0, 0] | 1 % | 5 % | 0 % | 100 % | 0 % | nan | nan | 1337.3 | 0 |
+| 5.5 ms | harsh | 200 | 50 | spline | 18.38 | 46.73 | 6 | [0, 16] | 3 % | 16 % | 3 % | 97 % | 0 % | 53 | nan | 14.7 | 4774 |
+| 5.5 ms | harsh | 200 | 50 | hedge | 23.65 | 84.21 | 3 | [0, 9] | 2 % | 11 % | 2 % | 98 % | 0 % | 53 | nan | 30.5 | 4741 |
+| 5.5 ms | harsh | 300 | 25 | echo | 17.80 | 52.02 | 19 | [6, 34] | 1 % | 7 % | 32 % | 68 % | 0 % | nan | nan | 2.7 | 4999 |
 | 5.5 ms | harsh | 300 | 25 | lead | 1.09 | 2.70 | 44 | [28, 62] | 8 % | 63 % | 13 % | 87 % | 0 % | 72 | 2.5 | 2.9 | 2825 |
 | 5.5 ms | harsh | 300 | 25 | poly | 1.36 | 3.39 | 34 | [19, 53] | 10 % | 48 % | 19 % | 81 % | 0 % | 70 | 2.6 | 2.9 | 2834 |
 | 5.5 ms | harsh | 300 | 25 | **abg** | 0.90 | 2.88 | 69 | [53, 84] | 11 % | 54 % | 25 % | 75 % | 0 % | 72 | 2.6 | 2.9 | 2815 |
 | 5.5 ms | harsh | 300 | 25 | kalman_ca | 3.97 | 7.46 | 0 | [0, 0] | 2 % | 22 % | 12 % | 88 % | 0 % | 72 | 2.6 | 2.9 | 2849 |
 | 5.5 ms | harsh | 300 | 25 | kalman_cj | 25.35 | 35.23 | 0 | [0, 0] | 1 % | 7 % | 9 % | 91 % | 0 % | 71 | 2.6 | 2.9 | 2861 |
 | 5.5 ms | harsh | 300 | 25 | imm | 10.26 | 16.42 | 0 | [0, 0] | 3 % | 13 % | 12 % | 88 % | 0 % | 70 | 2.6 | 2.9 | 2832 |
-| 5.5 ms | harsh | 300 | 25 | spline | 95.95 | 100.00 | 0 | [0, 0] | 1 % | 4 % | 0 % | 100 % | 0 % | 148 | nan | 1337.3 | 0 |
-| 5.5 ms | harsh | 300 | 25 | hedge | 96.63 | 100.00 | 0 | [0, 0] | 1 % | 4 % | 0 % | 100 % | 0 % | 75 | nan | 1337.3 | 0 |
-| 5.5 ms | harsh | 500 | 10 | echo | 100.00 | 100.00 | 0 | [0, 0] | 1 % | 3 % | 0 % | 100 % | 0 % | nan | nan | 1402.6 | 0 |
+| 5.5 ms | harsh | 300 | 25 | spline | 10.74 | 40.81 | 0 | [0, 0] | 2 % | 12 % | 8 % | 92 % | 0 % | 53 | nan | 2.6 | 4474 |
+| 5.5 ms | harsh | 300 | 25 | hedge | 9.94 | 32.91 | 0 | [0, 0] | 3 % | 12 % | 9 % | 91 % | 0 % | 54 | nan | 2.6 | 4320 |
+| 5.5 ms | harsh | 500 | 10 | echo | 99.71 | 100.00 | 0 | [0, 0] | 1 % | 3 % | 0 % | 100 % | 0 % | nan | nan | 6.8 | 12136 |
 | 5.5 ms | harsh | 500 | 10 | lead | 98.75 | 99.52 | 0 | [0, 0] | 1 % | 3 % | 2 % | 98 % | 0 % | 82 | 7.8 | 8.7 | 11215 |
 | 5.5 ms | harsh | 500 | 10 | poly | 98.32 | 99.36 | 0 | [0, 0] | 1 % | 3 % | 3 % | 97 % | 0 % | 78 | 7.8 | 7.5 | 11255 |
 | 5.5 ms | harsh | 500 | 10 | **abg** | 96.22 | 97.96 | 0 | [0, 0] | 1 % | 3 % | 6 % | 94 % | 0 % | 82 | 7.8 | 7.6 | 11245 |
 | 5.5 ms | harsh | 500 | 10 | kalman_ca | 99.22 | 99.83 | 0 | [0, 0] | 1 % | 3 % | 1 % | 99 % | 0 % | 80 | 7.7 | 7.3 | 11284 |
 | 5.5 ms | harsh | 500 | 10 | kalman_cj | 99.86 | 100.00 | 0 | [0, 0] | 1 % | 3 % | 0 % | 100 % | 0 % | 80 | 7.6 | 7.0 | 11301 |
 | 5.5 ms | harsh | 500 | 10 | imm | 99.60 | 99.90 | 0 | [0, 0] | 1 % | 3 % | 1 % | 99 % | 0 % | 79 | 7.7 | 7.6 | 11293 |
-| 5.5 ms | harsh | 500 | 10 | spline | 100.00 | 100.00 | 0 | [0, 0] | 1 % | 3 % | 0 % | 100 % | 0 % | 60 | nan | 1402.6 | 0 |
-| 5.5 ms | harsh | 500 | 10 | hedge | 100.00 | 100.00 | 0 | [0, 0] | 1 % | 3 % | 0 % | 100 % | 0 % | 110 | nan | 1402.6 | 0 |
-| 5.5 ms | harsh | 500 | 100 | echo | 99.94 | 100.00 | 0 | [0, 0] | 1 % | 3 % | 0 % | 100 % | 0 % | nan | nan | 1404.8 | 0 |
+| 5.5 ms | harsh | 500 | 10 | spline | 98.75 | 99.93 | 0 | [0, 0] | 1 % | 3 % | 1 % | 99 % | 0 % | 54 | nan | 6.9 | 11367 |
+| 5.5 ms | harsh | 500 | 10 | hedge | 98.66 | 99.70 | 0 | [0, 0] | 1 % | 3 % | 2 % | 98 % | 0 % | 54 | nan | 7.0 | 11446 |
+| 5.5 ms | harsh | 500 | 100 | echo | 75.53 | 94.42 | 0 | [0, 0] | 1 % | 3 % | 0 % | 100 % | 0 % | nan | nan | 8.1 | 13061 |
 | 5.5 ms | harsh | 500 | 100 | lead | 22.35 | 35.37 | 0 | [0, 0] | 1 % | 7 % | 7 % | 93 % | 0 % | 62 | 8.5 | 8.2 | 12833 |
 | 5.5 ms | harsh | 500 | 100 | poly | 24.84 | 42.30 | 0 | [0, 0] | 1 % | 6 % | 6 % | 94 % | 0 % | 59 | 8.4 | 8.2 | 12805 |
 | 5.5 ms | harsh | 500 | 100 | **abg** | 21.74 | 42.79 | 0 | [0, 0] | 2 % | 7 % | 9 % | 91 % | 0 % | 61 | 8.4 | 8.3 | 12818 |
 | 5.5 ms | harsh | 500 | 100 | kalman_ca | 35.71 | 59.68 | 0 | [0, 0] | 1 % | 5 % | 3 % | 97 % | 0 % | 60 | 8.5 | 8.3 | 12880 |
 | 5.5 ms | harsh | 500 | 100 | kalman_cj | 60.91 | 70.03 | 0 | [0, 0] | 1 % | 3 % | 1 % | 99 % | 0 % | 60 | 8.4 | 8.2 | 12915 |
 | 5.5 ms | harsh | 500 | 100 | imm | 47.83 | 63.49 | 0 | [0, 0] | 1 % | 4 % | 2 % | 98 % | 0 % | 59 | 8.4 | 8.3 | 12800 |
-| 5.5 ms | harsh | 500 | 100 | spline | 99.90 | 100.00 | 0 | [0, 0] | 1 % | 3 % | 0 % | 100 % | 0 % | 295 | nan | 1404.8 | 0 |
-| 5.5 ms | harsh | 500 | 100 | hedge | 99.76 | 100.00 | 0 | [0, 0] | 1 % | 3 % | 0 % | 100 % | 0 % | 373 | nan | 1404.8 | 0 |
+| 5.5 ms | harsh | 500 | 100 | spline | 35.18 | 54.42 | 0 | [0, 0] | 1 % | 5 % | 4 % | 96 % | 0 % | 55 | nan | 8.1 | 12865 |
+| 5.5 ms | harsh | 500 | 100 | hedge | 34.48 | 56.07 | 0 | [0, 0] | 1 % | 5 % | 4 % | 96 % | 0 % | 54 | nan | 8.1 | 12937 |
