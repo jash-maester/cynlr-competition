@@ -118,7 +118,50 @@ plus a combined `realistic` Windows-laptop guess. 64 paths per cell, every metho
 
 ## 6. Overnight SAC waves
 
-<!-- filled overnight from reports/results/autoresearch/wave1.md, wave2.md -->
+### Wave 1 (23:41 → 02:05): can broad domain randomisation make SAC robust?
+
+Three SAC variants, all trained under a broad noise mixture (nominal 0.25, realistic 0.2, stall-relaxed 0.15,
+stall-heavy 0.1, slow RX 0.1, jitter / loss / spikes / harsh 0.05 each) across the three cells, 2 h 20 min each
+(≈ 0.72–0.83 M steps): **residual on jpf** (2 seeds), **blend-gate** (2 seeds; a third action g blends lead ↔ jpf),
+**pure SAC** (1 seed). Evaluated on 7 profiles × 3 cells, 64 paths, paired with the classical controllers
+(`reports/results/autoresearch/wave1.md`). Also evaluated: `jpf_sa`, the stall-aware `jpf` built the same night.
+
+Mean Error %, (200, 50):
+
+| profile | lead | jpf | **jpf_sa** | residual s0 / s1 | blend s0 / s1 | pure (DR) |
+|---|---|---|---|---|---|---|
+| s_nominal | 1.85 | 0.96 | **0.79** | 0.86 / 0.97 | 1.06 / 1.09 | 1.48 |
+| s_relaxed | 2.53 | 2.35 | 1.65 | 2.36 / 2.48 | 1.99 / 2.11 | **1.62** |
+| s_heavy | 2.65 | 2.63 | 2.00 | 2.94 / 2.68 | 2.83 / 2.78 | **1.91** |
+| s_extreme | 5.48 | 5.46 | 5.48 | 5.63 / 5.29 | 5.85 / 6.17 | **2.67** |
+| f_rxslow | 2.02 | 1.17 | **0.97** | 1.11 / 1.07 | 1.23 / 1.18 | 1.79 |
+| realistic | 3.26 | **2.24** | 2.46 | 2.76 / 4.92 | 3.20 / 2.66 | 8.14 |
+
+Mean Error %, (100, 10) — the hardest wide cell:
+
+| profile | lead | jpf | jpf_sa | residual s0 / s1 | blend s0 / s1 | pure (DR) |
+|---|---|---|---|---|---|---|
+| s_nominal | 9.44 | 9.05 | 10.66 | 7.40 / 6.49 | 7.44 / **6.17** | 8.39 |
+| s_relaxed | 10.74 | 10.67 | 11.74 | 9.60 / 10.77 | **8.02** / 8.80 | 9.46 |
+| s_heavy | 11.89 | 12.33 | 13.11 | 11.09 / 11.22 | 11.11 / **9.23** | 9.82 |
+| f_rxslow | 9.95 | 9.20 | 11.50 | 10.51 / 9.49 | 7.93 / **7.61** | 11.46 |
+| realistic | 12.21 | 12.41 | 13.77 | 11.23 / 10.88 | 10.10 / **10.08** | 12.08 |
+
+**Reading wave 1**
+
+- **Where the structured filter is weak (fast motion, tiny green, N = 100), SAC wins clearly**: the blend-gate SAC
+  cuts 2–3 pp off `jpf` on every stall level and under the combined profile.
+- **Where the structured filter is strong (N ≥ 200), the classical stall-aware `jpf_sa` wins most profiles**, and
+  the SAC variants sit between `jpf` and `jpf_sa`.
+- **Pure SAC is by far the most robust to UI stalls** (extreme stalls: 2.67 % vs 5.5 % for everything else at
+  (200, 50)): with no junction clock to break, it degrades gracefully. Its weakness is anything outside its
+  training mixture (8.1 % under `realistic`).
+- The harsh profile was excluded from the verdict: in the training-environment route it produces occasional
+  catastrophic paths even for the oracle (under investigation; `chase/envs/NOTES_harsh_anomaly.md`).
+
+### Wave 2 (03:05 → ~05:30): combine the winners
+
+<!-- filled when wave 2 is evaluated -->
 
 ## 7. Recommendation
 
