@@ -137,7 +137,7 @@ When done: run `uv run pytest tests/<area> -q`, summarise results + deviations i
 | WF-2 sim | ✅ done 2026-09-24 (path, bounds, timing, VecTwin, stub server, TcpBackend, replay, ChaseEnv, aligned reward, oracle) | 121 tests; oracle 0 % at wide boxes; (500,10) floor ≈14 % with one cmd/packet → command clock needed (WF-3a) |
 | WF-3 classical ∥ SAC | ✅ 2026-09-25 05:00 — SAC core; command clock; classical tier + grid (`reports/classical.md`) | best nominal: (100,10) 7.6 %, (200,50) 2.0 %, (300,25) 1.5 %, (500,100) 2.1 %, (500,10) ~85 %; misses are the post-junction transient → RL scope = active sensing with the fresh flags. MVS packaging (run_live --controller) pending |
 | WF-4 residual / delay-aware | ◐ RS-1, DA-1/2, EV-1 done; 5 main runs finished 10:25 (residual 200/50: 1.89/1.76/2.06 %, base 2.24; 100/10: 7.99 %; pure 1.71 %); 6 ablation runs training | unified eval → reports/results/wf4.md next |
-| WF-5 eval + report | ☐ | |
+| WF-5 eval + report | ◐ 13:15: evaluate.py done; wf4 (nominal valid); fix (env in-flight guard + label collision) → wf4b running; REPORT.md draft running; active-sensing study running; SAC live packaging running | after fix + ablations: eval ablations → retrain best variant with guard + profile/cell randomisation |
 | WF-6 Windows | ☐ blocked | no hardware yet (2026-09-24) |
 
 Update this table at every check-in.
