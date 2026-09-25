@@ -28,3 +28,4 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   s_heavy / realistic). Candidate classical fix to test in parallel: a **stall-aware clock** (detect a frozen snapshot
   stream, stop extrapolating, shift jpf's junction prediction by the measured stall). R4 not triggered (jpf ≈ lead
   under stalls, not worse). Wave 1 (5 runs) launched 23:41, ends ≈ 02:15.
+- 23:44 — P1'' — Stall-awareness agent launched (StallDetector, lead_sa/jpf_sa, stall features for SAC; low priority). Rule R5 added: if jpf_sa helps under stalls, wave 2 builds on it.
