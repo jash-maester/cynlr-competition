@@ -9,3 +9,4 @@
 - 08:42 tick — no change; 5 runs at 250–300k steps (residual 200/50: 1.96/1.77/2.17 %, base 2.24; 100/10: 8.71 %; pure 2.36 %).
 - 09:01 tick — no change; runs at 375–450k (residual 200/50: 1.91/1.84/2.01 %, pass 22–28 %; 100/10: 8.50 %; pure 1.99 %).
 - 09:25 tick — no change; runs at 550–675k (residual 200/50: 1.87/1.89/1.93 %; 100/10: 8.66 %; pure 1.88 %).
+- 10:01 tick — pure (200,50) finished: final 1.71 %. Launched ablations residual_aug (200,50) and (100,10); the other four ablations after the remaining runs finish.
