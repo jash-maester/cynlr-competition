@@ -48,9 +48,11 @@ The overnight experiments (noise sweep, wave-1/2 SAC) are in §5–§6 and `repo
 |---|---|---|---|---|
 | lead (client route) | 2.31 | 2.14 | **4.96** | harsh-tuned knobs in these rows |
 | jpf (client route) | **2.19** | **1.93** | 6.34 | junction clock hurt by stalls |
-| jpf inside the training env | 4.01 | 3.08 | 9.80 | env route ≈ 2 pp more pessimistic (guard study) |
-| residual SAC on jpf (env route) | 4.26–4.40 | 5.42–7.22 | 10.27–10.57 | worse than its base |
-| oracle | 2.07 | 1.17 | 4.87 | even perfect knowledge misses under these stalls |
+| jpf inside the training env | ~~4.01~~ | ~~3.08~~ | ~~9.80~~ | **invalid**: fixed clip-box bug (see note) |
+| residual SAC on jpf (env route) | ~~4.26–4.40~~ | ~~5.42–7.22~~ | ~~10.27–10.57~~ | **invalid** (same bug) |
+| oracle (env route) | ~~2.07~~ | ~~1.17~~ | ~~4.87~~ | **invalid** (same bug); after the fix ≈ 0 % |
+
+> Note (03:35): the environment clipped commands to a fixed nominal-pane box; `harsh` randomises the pane width, so on wide panes the blue got stuck at the box edge. Fixed in env and live SAC (`chase/envs/NOTES_harsh_anomaly.md`). The client-route rows (lead, jpf) were never affected. Robustness is judged on the nominal-pane sweep profiles in §5–§6 instead.
 
 ## 4. Why each approach wins or loses
 
