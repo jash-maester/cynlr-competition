@@ -29,3 +29,16 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   stream, stop extrapolating, shift jpf's junction prediction by the measured stall). R4 not triggered (jpf ≈ lead
   under stalls, not worse). Wave 1 (5 runs) launched 23:41, ends ≈ 02:15.
 - 23:44 — P1'' — Stall-awareness agent launched (StallDetector, lead_sa/jpf_sa, stall features for SAC; low priority). Rule R5 added: if jpf_sa helps under stalls, wave 2 builds on it.
+- 01:28 — P1'' done — **Stall awareness** (`results/autoresearch/stall_aware.md`, `chase/classical/NOTES_stall.md`).
+  *Hypothesis:* detecting stalls from packets and shifting `jpf`'s junction clock recovers the stall loss.
+  *Result:* mechanism confirmed (the stale snapshot means most 10–60 ms stalls are over before the client can see
+  them; re-anchoring `lead` with *exact* stall times changes nothing — the loss is in `jpf`'s junction clock).
+  Detector recall/precision 0.5–0.65 / 0.4–0.9. `jpf_sa` vs `jpf` at (200, 50): s_nominal 0.79 vs 0.96 (ns),
+  **s_relaxed 1.65 vs 2.35 (−0.70 pp, sig.)**, **s_heavy 2.00 vs 2.63 (−0.62, sig.)**, extreme and realistic ≈ flat;
+  better at (300, 25) everywhere (−0.3…−0.8); **worse at (100, 10)** everywhere (+0.8…+3.4); ~+0.2 pp false-alarm cost
+  without stalls. Caveat: one no-knob rule was added after seeing an eval-seed regression (documented).
+  Stall features for SAC are wired (`features.stall_diag`) but carry a weak signal.
+  *Decision (R5, partially met):* wave 2 may use `jpf_sa` as the base for N ≥ 200 cells; keep `jpf` for N = 100.
+  Wave 1 at ~500k steps (blend-gate leads in its in-training mixed eval: 4.37 / 4.58 % vs residual 5.04 / 5.27 %,
+  pure 7.74 %); ends ≈ 02:05 + final evals. Note: the 00:07–01:07 scheduler ticks did not fire while a subagent was
+  running (cron only fires when idle); no work was lost.
