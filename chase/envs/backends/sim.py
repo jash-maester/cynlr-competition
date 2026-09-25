@@ -199,8 +199,9 @@ class SimBackend:
     def client_delay_us(self) -> np.ndarray:
         return self._tw().client_delay_us()
 
-    def send_position(self, x, y, t_send_us) -> np.ndarray:
-        return self._tw().send_command(x, y, t_send_us)
+    def send_position(self, x, y, t_send_us, mask=None) -> np.ndarray:
+        """'P' per env (``mask`` bool[B]: only those envs send; seq -1 elsewhere)."""
+        return self._tw().send_command(x, y, t_send_us, mask=mask)
 
     def send_config(self, speed, size, t_send_us) -> np.ndarray:
         return self._tw().send_config(speed, size, t_send_us)
@@ -223,6 +224,10 @@ class SimBackend:
 
     def error_pct(self) -> np.ndarray:
         return self._tw().error_pct()
+
+    def pkt_queue(self) -> np.ndarray:
+        """Packets the app has sent that the client has not ingested yet, per env (ground truth)."""
+        return self._tw().pq_count.copy()
 
     def pending_cmds(self) -> np.ndarray:
         """Commands sent but not yet applied by the app's RX loop, per env (queue backlog; ground truth)."""

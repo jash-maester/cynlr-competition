@@ -8,7 +8,10 @@ application until the next 'P' command was applied).  It is known only once a la
 tuples when they are final.
 
 Never-active commands (superseded before any tick was scored with them, or dropped on the wire) get the
-reward of the next command that *was* scored, with ``n_ticks = 0`` as the ``never_active`` flag.
+reward of the next command that *was* scored, with ``n_ticks = 0`` as the ``never_active`` flag.  Steps whose
+'P' the client-side in-flight guard withheld (``ChaseEnv`` ``inflight_guard``) are registered against the last
+command actually sent (``register(..., withheld=mask)``): they inherit the reward of that command once it is
+final (or, if it was never active itself, of the next scored one), again with ``n_ticks = 0``.
 
 :func:`proxy_reward` is the immediate stand-in returned by ``env.step`` (current packet flags and |diff|);
 :class:`PathStats` turns the same tick records into the app's per-path Error % (flagged ticks / ticks).
@@ -41,7 +44,8 @@ def proxy_reward(ex, ey, diff, sg, sb: int, two_t, lam: float) -> np.ndarray:
 class RewardAligner:
     """Accumulates per-tick ground truth per active command and finalises step rewards.
 
-    ``register(seq, step_id, snap_tick)`` after every send; ``update(tick_chunks, apply_chunks)`` after every
+    ``register(seq, step_id, snap_tick, withheld)`` after every step (``seq`` = the command sent in this step,
+    or for a withheld step the last command sent before it); ``update(tick_chunks, apply_chunks)`` after every
     packet.  Chunks must be passed in the order the twin produced them (time order per env).
     """
 
@@ -52,19 +56,22 @@ class RewardAligner:
         self.acc_seq = np.full(self.B, -1, np.int64)
         self.acc_sum = np.zeros(self.B)
         self.acc_n = np.zeros(self.B, np.int64)
-        self.pending: list[deque[tuple[int, int, int]]] = [deque() for _ in range(self.B)]  # (seq, step, snap)
+        # (seq, step, snap, withheld): withheld steps sit right after the entry of the command they inherit from
+        self.pending: list[deque[tuple[int, int, int, bool]]] = [deque() for _ in range(self.B)]
         self.apply_tick: list[dict[int, int]] = [{} for _ in range(self.B)]
         self.last_d_true = np.full(self.B, np.nan)
         self.n_finalised = 0
         self.n_never_active = 0
+        self.n_withheld = 0
 
-    def register(self, seq, step_id, snap_tick) -> None:
+    def register(self, seq, step_id, snap_tick, withheld=None) -> None:
         seq = np.asarray(seq, np.int64)
         step_id = np.asarray(step_id, np.int64)
         snap_tick = np.asarray(snap_tick, np.int64)
+        wh = np.zeros(self.B, bool) if withheld is None else np.asarray(withheld, bool).reshape(self.B)
         for b in range(self.B):
             if seq[b] >= 0:
-                self.pending[b].append((int(seq[b]), int(step_id[b]), int(snap_tick[b])))
+                self.pending[b].append((int(seq[b]), int(step_id[b]), int(snap_tick[b]), bool(wh[b])))
 
     def _close(self, e: np.ndarray, out: list[tuple[int, int, float, int]]) -> None:
         """Finalise the accumulators of envs ``e`` (all with acc_seq >= 0 and acc_n > 0)."""
@@ -73,16 +80,23 @@ class RewardAligner:
             r = s / n
             pend = self.pending[b]
             while pend and pend[0][0] < seq:  # never active: inherit the reward of this (scored) command
-                _, step, _ = pend.popleft()
+                _, step, _, wh = pend.popleft()
                 out.append((b, step, r, 0))
-                self.n_never_active += 1
-            if pend and pend[0][0] == seq:
-                _, step, snap = pend.popleft()
+                if wh:
+                    self.n_withheld += 1
+                else:
+                    self.n_never_active += 1
+            if pend and pend[0][0] == seq and not pend[0][3]:
+                _, step, snap, _ = pend.popleft()
                 out.append((b, step, r, n))
                 at = self.apply_tick[b].pop(seq, None)
                 if at is not None:
                     self.last_d_true[b] = float(at - snap)
                 self.n_finalised += 1
+            while pend and pend[0][0] == seq:  # withheld steps while this command was the last one sent
+                _, step, _, _ = pend.popleft()
+                out.append((b, step, r, 0))
+                self.n_withheld += 1
             # drop stale apply ticks of skipped seqs
             for k in [k for k in self.apply_tick[b] if k < seq]:
                 del self.apply_tick[b][k]

@@ -111,9 +111,9 @@ class DelayFeatures:
                 orig_on_packet(t, gx, gy, f8, f9, ex, ey, mask=mask)
                 feat._own_observe(t, gx, gy, f8, f9, mask)
 
-            def on_command(t_send, xy):
-                orig_on_command(t_send, xy)
-                feat._own_command(t_send, xy)
+            def on_command(t_send, xy, mask=None):
+                orig_on_command(t_send, xy, mask=mask)
+                feat._own_command(t_send, xy, mask)
 
             def reset():
                 orig_reset()
@@ -136,11 +136,11 @@ class DelayFeatures:
         for b in e:
             self.own[b].observe(t[b] / US_PER_MS, int(gx[b]), int(gy[b]), int(diff[b, 0]), int(diff[b, 1]))
 
-    def _own_command(self, t_send, xy) -> None:
+    def _own_command(self, t_send, xy, mask=None) -> None:
         assert self.own is not None
         t_send = np.asarray(t_send, np.int64).reshape(-1)
         xy = np.asarray(xy).reshape(self.B, 2)
-        for b in range(self.B):
+        for b in (range(self.B) if mask is None else np.flatnonzero(np.asarray(mask, bool)).tolist()):
             self.own[b].record_command(t_send[b] / US_PER_MS, int(xy[b, 0]), int(xy[b, 1]))
 
     # ------------------------------------------------------------------------------------------ output

@@ -7,6 +7,8 @@
         --command-clock 5.5 --speed 200 --size 50 --seconds 20 --log runs/live/lead
     uv run python scripts/run_live.py --policy controller --controller abg --controller-kw aim_frac=0.6 \\
         --tuned-cell nominal,200,50 --command-clock 5.5 --log runs/windows_day1
+    uv run python scripts/run_live.py --backend stub --policy sac --run runs/<id> [--ckpt best] --seconds 20
+    uv run python scripts/run_live.py --policy sac --bundle deploy/<name> --seconds 120 --log runs/windows_day1/sac
 
 Legacy policies (echo / hold / random) compute one command per packet.  ``--policy controller`` drives any
 ``chase.classical.registry`` controller: ``observe()`` on every received packet (newest wins; older ones are
@@ -19,6 +21,14 @@ knobs of ``configs/classical_tuned.yaml`` for the profile of ``--tuned-cell`` (o
 it prints the app's Error % proxy per path (flagged packets / packets since the path start; boundaries from
 the controller's junction events or a green jump), the send-interval statistics and the controller's mean
 diagnostics.  Everything is logged with ``SessionLogger`` when ``--log`` is given.
+
+``--policy sac`` drives a trained SAC run (``--run runs/<id> [--ckpt latest|best]``) or an exported bundle
+(``--bundle deploy/<name>``, ``scripts/export_policy.py``) through the same controller path: it is a
+``chase.live.sac_policy.LiveSacPolicy`` (base controller + the training observation / features + frozen
+normaliser + TorchScript actor, identical commands to ``ChaseEnv`` / the eval harness).  Defaults follow the run:
+the command clock, speed / size and the in-flight guard (``max_inflight`` / ``min_send_ms``) of its env, and the
+base's tuned knobs of its training profile (``--tuned-cell`` overrides for ``--run``; a bundle's knobs are frozen,
+``--controller-kw`` overrides single knobs of either).  The summary adds the policy's per-command latency.
 """
 from __future__ import annotations
 
@@ -192,6 +202,9 @@ class ControllerDriver:
                               max_idle_ms=max_idle_ms)
         own = getattr(ctrl, "delay", None)
         self.own = own if hasattr(own, "inflight") else None
+        self._sent_hook = getattr(ctrl, "sent", None)  # policies that track the command actually sent (dither)
+        if hasattr(ctrl, "attach_guard"):
+            ctrl.attach_guard(self.guard)
         self.paths = PathStats(jump_px)
         self.n_withheld = 0
         self.n_mode_switches = 0
@@ -225,6 +238,8 @@ class ControllerDriver:
 
     def sent(self, t_us: int, x: int, y: int) -> None:
         """Book-keep a command that went on the wire (``x, y`` after the backend's dither)."""
+        if self._sent_hook is not None:
+            self._sent_hook(int(t_us), int(x), int(y))
         self.guard.record_command(t_us / 1000.0, x, y)
         try:
             d = self.ctrl.diagnostics()
@@ -249,7 +264,13 @@ class ControllerDriver:
         return {k: round(v / n, 4) for k, v in sorted(self._diag_sum.items())}
 
     def summary(self) -> dict:
+        extra = {}
+        if hasattr(self.ctrl, "latency_stats"):
+            extra["policy_latency_us"] = self.ctrl.latency_stats()
+        if hasattr(self.ctrl, "describe"):
+            extra["policy"] = self.ctrl.describe()
         return {
+            **extra,
             "controller": getattr(self.ctrl, "name", type(self.ctrl).__name__),
             "obs_mode_used": self.cfg.obs_mode,
             "obs_mode_switches": self.n_mode_switches,
@@ -264,7 +285,6 @@ class ControllerDriver:
 def build_controller(a: argparse.Namespace, obs_mode: str = "abs_diff"):
     """Registry controller + ControllerConfig from the CLI (tuned knobs for the tuned-cell / stub profile)."""
     from chase.classical import registry
-    from chase.classical.base import ControllerConfig
 
     if not a.controller:
         raise SystemExit(f"--policy controller needs --controller NAME (one of: {', '.join(registry.available())})")
@@ -283,14 +303,74 @@ def build_controller(a: argparse.Namespace, obs_mode: str = "abs_diff"):
     knobs = dict((tuned or {}).get(a.controller, {}).get(tuned_profile, {}) or {})
     knobs.update(kw)
     ctrl = registry.make(a.controller, profile=tuned_profile, tuned=tuned, **kw)
+    return ctrl, _controller_config(a, obs_mode), tuned_profile, knobs
+
+
+def _controller_config(a: argparse.Namespace, obs_mode: str):
+    from chase.classical.base import ControllerConfig
+
     s = _spec() or {}
     W, H, _M = _pane_defaults()
     tm = s.get("timing_ms", {})
-    cfg = ControllerConfig(
+    return ControllerConfig(
         speed=int(a.speed), size=float(a.size), pane_w_guess=W, pane_h_guess=H,
         tick_ms_guess=float(tm.get("ui_tick", {}).get("value", 5.5)),
         snapshot_ms_guess=float(tm.get("tx_snapshot_refresh", {}).get("value", 36.0)), obs_mode=obs_mode)
-    return ctrl, cfg, tuned_profile, knobs
+
+
+def _scalar(v, default):
+    if isinstance(v, (list, tuple)):
+        return v[0] if v else default
+    return default if v is None else v
+
+
+def build_sac(a: argparse.Namespace, obs_mode: str = "abs_diff"):
+    """LiveSacPolicy (``--run`` or ``--bundle``) + ControllerConfig; fills the run's defaults into ``a``
+    (speed / size / command clock / in-flight guard).  Returns ``(policy, cfg, info)``."""
+    from chase.live.sac_policy import LiveSacPolicy
+
+    if bool(a.run) == bool(a.bundle):
+        raise SystemExit("--policy sac needs exactly one of --run runs/<id> or --bundle deploy/<name>")
+    tuned_profile = None
+    if a.tuned_cell:
+        parts = [p.strip() for p in a.tuned_cell.split(",")]
+        tuned_profile = parts[0]
+        if len(parts) >= 2 and a.speed is None:
+            a.speed = int(parts[1])
+        if len(parts) >= 3 and a.size is None:
+            a.size = float(parts[2])
+    if a.run:
+        pol = LiveSacPolicy.from_run(a.run, a.ckpt, profile=tuned_profile, actor=a.actor if a.actor != "auto"
+                                     else "torchscript", threads=a.policy_threads)
+    else:
+        if tuned_profile is not None:
+            print(f"note: --tuned-cell profile {tuned_profile!r} ignored with --bundle (knobs frozen at export)")
+        pol = LiveSacPolicy.from_bundle(a.bundle, actor=a.actor, threads=a.policy_threads)
+    kw = parse_kw(a.controller_kw)
+    if kw:  # override single base knobs: rebuild with the merged knobs
+        from dataclasses import replace as dc_replace
+
+        spec = dc_replace(pol.spec, base_knobs={**pol.spec.base_knobs, **kw})
+        pol = type(pol)(spec, pol.actor, pol.norm, actor_kind=pol.actor_kind, meta=pol.meta, threads=a.policy_threads)
+    sp = pol.spec
+    tc = sp.train_cell
+    a.speed = int(_scalar(tc.get("speed"), DEFAULT_SPEED)) if a.speed is None else int(a.speed)
+    a.size = float(_scalar(tc.get("size"), DEFAULT_SIZE)) if a.size is None else float(a.size)
+    if a.command_clock is None:
+        a.command_clock = tc.get("command_clock_ms")
+    g = sp.guard or {}
+    if a.max_inflight is None:
+        a.max_inflight = int(g.get("max_inflight", 1)) if g.get("on", False) else 1_000_000
+    if a.min_send_ms is None:
+        a.min_send_ms = float(g.get("min_send_ms", 5.0))
+    if (a.speed, a.size) != (_scalar(tc.get("speed"), None), _scalar(tc.get("size"), None)):
+        print(f"WARNING: policy trained on (speed, size) = ({tc.get('speed')}, {tc.get('size')}); running "
+              f"({a.speed}, {a.size}) is out of distribution")
+    cfg = _controller_config(a, obs_mode)
+    info = {"policy_source": "run" if a.run else "bundle", "run": a.run, "bundle": a.bundle, "ckpt": a.ckpt,
+            **pol.describe(), "command_clock_ms": a.command_clock, "max_inflight": a.max_inflight,
+            "min_send_ms": a.min_send_ms}
+    return pol, cfg, info
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -302,7 +382,7 @@ def build_parser() -> argparse.ArgumentParser:
                     help="stub = start an in-process stub server (FakeTwin / SingleTwin) and connect to it")
     ap.add_argument("--replay", default=None, help="log directory to replay (backend=replay)")
     ap.add_argument("--realtime", action="store_true", help="pace the replay on the wall clock")
-    ap.add_argument("--policy", choices=["echo", "hold", "random", "controller"], default="echo")
+    ap.add_argument("--policy", choices=["echo", "hold", "random", "controller", "sac"], default="echo")
     ap.add_argument("--lead", type=float, default=0.0, help="echo: px of lead along the green's motion")
     ap.add_argument("--hold", type=int, nargs=2, default=None, metavar=("X", "Y"))
     ap.add_argument("--seconds", type=float, default=10.0)
@@ -321,12 +401,21 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--no-tuned", action="store_true", help="controller defaults, ignore classical_tuned.yaml")
     ap.add_argument("--command-clock", type=float, default=None, metavar="MS",
                     help="client command clock (ms); default: one command per packet")
-    ap.add_argument("--max-inflight", type=int, default=1, help="no send while more commands are unacknowledged")
-    ap.add_argument("--min-send-ms", type=float, default=5.0, help="rate floor between sends (SPEC §4 RX floor)")
+    ap.add_argument("--max-inflight", type=int, default=None,
+                    help="no send while more commands are unacknowledged (default 1; sac: the run's env guard)")
+    ap.add_argument("--min-send-ms", type=float, default=None,
+                    help="rate floor between sends (SPEC §4 RX floor; default 5; sac: the run's env guard)")
     ap.add_argument("--max-idle-ms", type=float, default=20.0, help="never stay silent longer (SPEC §4 idle event)")
     ap.add_argument("--jump-px", type=float, default=60.0, help="green jump that counts as a path boundary")
     ap.add_argument("--obs-mode", choices=["auto", "abs_diff", "blue_pos"], default="auto",
                     help="bytes 8-15 semantics; auto = start abs_diff and follow the backend's detection")
+    # sac mode
+    ap.add_argument("--run", default=None, help="sac: training run dir (runs/<id>: config.yaml + <ckpt>.pt)")
+    ap.add_argument("--bundle", default=None, help="sac: exported bundle dir (scripts/export_policy.py)")
+    ap.add_argument("--ckpt", default="latest", help="sac --run: checkpoint stem (latest | best)")
+    ap.add_argument("--actor", choices=["auto", "torchscript", "eager"], default="auto",
+                    help="sac: actor implementation (auto = TorchScript, eager fallback for bundles)")
+    ap.add_argument("--policy-threads", type=int, default=1, help="sac: torch intra-op threads")
     ap.add_argument("--no-gc-freeze", action="store_true", help="skip gc.freeze() after setup")
     ap.add_argument("--quiet", action="store_true", help="no JSON dump at the end")
     return ap
@@ -339,6 +428,8 @@ def run(a: argparse.Namespace) -> dict:
     driver: ControllerDriver | None = None
     ctrl_info: dict = {}
     if a.policy == "controller":
+        a.max_inflight = 1 if a.max_inflight is None else a.max_inflight
+        a.min_send_ms = 5.0 if a.min_send_ms is None else a.min_send_ms
         ctrl, cfg, tuned_profile, knobs = build_controller(a, "abs_diff" if a.obs_mode == "auto" else a.obs_mode)
         driver = ControllerDriver(ctrl, cfg, max_inflight=a.max_inflight, min_send_ms=a.min_send_ms,
                                   max_idle_ms=a.max_idle_ms, jump_px=a.jump_px)
@@ -346,6 +437,13 @@ def run(a: argparse.Namespace) -> dict:
                      "command_clock_ms": a.command_clock, "max_inflight": a.max_inflight}
         print(f"controller {a.controller} (tuned profile {tuned_profile}, knobs {knobs}) speed {a.speed} size {a.size} "
               f"clock {a.command_clock} ms inflight ≤ {a.max_inflight}")
+    elif a.policy == "sac":
+        ctrl, cfg, ctrl_info = build_sac(a, "abs_diff" if a.obs_mode == "auto" else a.obs_mode)
+        driver = ControllerDriver(ctrl, cfg, max_inflight=a.max_inflight, min_send_ms=a.min_send_ms,
+                                  max_idle_ms=a.max_idle_ms, jump_px=a.jump_px)
+        print(f"sac {ctrl_info.get('run_id')} ({ctrl_info['policy_source']}, ckpt {ctrl_info.get('ckpt')}, "
+              f"{ctrl_info['action_mode']} on {ctrl_info['base']}, actor {ctrl_info['actor']}) speed {a.speed} "
+              f"size {a.size} clock {a.command_clock} ms inflight ≤ {a.max_inflight} floor {a.min_send_ms} ms")
     elif a.policy == "echo":
         policy = EchoPolicy(a.lead)
     elif a.policy == "hold":
@@ -505,9 +603,15 @@ def _print_summary(st: dict) -> None:
         print("  per path %: " + " ".join(f"{e:.1f}" for e in shown) + (" …" if p["n_paths"] > 24 else ""))
     if "stub_error_pct_current_path" in st:
         print(f"stub twin ground truth, current path: {st['stub_error_pct_current_path']:.2f} %")
+    lat = c.get("policy_latency_us")
+    if lat:
+        cu, ou = lat["command_us"], lat["observe_us"]
+        if cu.get("n"):
+            print(f"  policy latency µs: command p50 {cu['p50']} p99 {cu['p99']} max {cu['max']} (n {cu['n']}); "
+                  f"observe p50 {ou.get('p50')} p99 {ou.get('p99')}")
     dm = c["diagnostics_mean"]
     keys = [k for k in ("d_hat_ms", "d_sigma_ms", "inflight", "tick_ms_hat", "refresh_ms_hat", "n_hat", "horizon_ms",
-                        "n_junctions", "sigma_x", "sigma_y", "p_inside", "n_delay_samples") if k in dm]
+                        "n_junctions", "sigma_x", "sigma_y", "p_inside", "n_delay_samples", "abs_a") if k in dm]
     print("  mean diagnostics: " + ", ".join(f"{k}={dm[k]:g}" for k in keys)
           + (f" (+{len(dm) - len(keys)} more in the JSON)" if len(dm) > len(keys) else ""))
 

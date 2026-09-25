@@ -229,17 +229,20 @@ class ObsBuilder:
             out[~np.asarray(mask, bool)] = 0
         return out
 
-    def on_command(self, t_send, xy) -> None:
-        t_send = np.asarray(t_send, np.int64)
-        xy = np.asarray(xy, np.int32)
-        rows = np.arange(self.B)
-        self._push(self.cmd_xy, rows, xy)
-        self._push(self.cmd_t, rows, t_send)
-        first = np.flatnonzero(self.n_cmd == 0)
+    def on_command(self, t_send, xy, mask=None) -> None:
+        """A 'P' sent per env (``mask`` bool[B]: only those envs sent one — a guard-withheld step sends nothing)."""
+        t_send = np.broadcast_to(np.asarray(t_send, np.int64), (self.B,))
+        xy = np.asarray(xy, np.int32).reshape(self.B, 2)
+        rows = np.arange(self.B) if mask is None else np.flatnonzero(np.asarray(mask, bool))
+        if rows.size == 0:
+            return
+        self._push(self.cmd_xy, rows, xy[rows])
+        self._push(self.cmd_t, rows, t_send[rows])
+        first = rows[self.n_cmd[rows] == 0]
         if first.size:
             self.cmd_xy[first] = xy[first][:, None]
             self.cmd_t[first] = t_send[first][:, None]
-        self.n_cmd += 1
+        self.n_cmd[rows] += 1
 
     # ------------------------------------------------------------------------------------------ outputs
     @property

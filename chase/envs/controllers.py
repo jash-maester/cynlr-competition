@@ -2,7 +2,9 @@
 
 * :class:`ControllerBank` drives B controllers in lock-step: ``reset`` with the (speed, size) the env configured,
   ``observe`` on every ingested packet (in arrival order, ``abs_diff`` semantics), ``command`` at each send
-  instant (memoised per send instant so ``base_scale()`` may be evaluated more than once per step), and
+  instant (memoised per send instant so ``base_scale()`` may be evaluated more than once per step; envs whose
+  send the env's in-flight guard withholds are *not* asked — ``set_hold`` — and repeat their previous command,
+  exactly like the deployed client, which never calls ``command()`` for a withheld send), and
   ``diagnostics`` gathered into a fixed-order numeric feature block (missing / non-numeric keys -> 0).
 * :func:`residual_base_from_controllers` turns a bank (or a list / factory of controllers) into a ``base_fn`` for
   ``action_mode="residual"``: the base is the controller's own command, so residual SAC can use any controller
@@ -71,6 +73,8 @@ class ControllerBank:
         self.cfgs: list[ControllerConfig] = []
         self._memo_t: np.ndarray | None = None
         self._memo_cmd: np.ndarray | None = None
+        self.hold: np.ndarray | None = None          # bool[B]: envs whose send is withheld this step (not asked)
+        self.last_out = np.zeros((self.B, 2), np.int64)
         self.n_observe = 0
         self.n_command = 0
 
@@ -86,7 +90,18 @@ class ControllerBank:
         for c, cfg in zip(self.controllers, self.cfgs):
             c.reset(cfg)
         self._memo_t = self._memo_cmd = None
+        self.hold = None
+        self.last_out[:] = 0
         self.n_observe = self.n_command = 0
+
+    def set_hold(self, hold) -> None:
+        """Envs (bool[B], or None = none) whose next send is withheld: ``command`` repeats their last output
+        without calling the controller (so its own command log / delay estimator never sees a phantom send)."""
+        h = None if hold is None else np.asarray(hold, bool).reshape(self.B).copy()
+        if h is not None and not h.any():
+            h = None
+        self.hold = h
+        self._memo_t = None
 
     def observe(self, t, gx, gy, diff, ex, ey, mask=None) -> None:
         """One packet per masked env; ``diff`` (B, 2) already in ``abs_diff`` semantics."""
@@ -102,11 +117,15 @@ class ControllerBank:
         t_send = np.asarray(t_send, np.int64).reshape(self.B)
         if self._memo_t is not None and self._memo_cmd is not None and np.array_equal(self._memo_t, t_send):
             return self._memo_cmd.copy()
-        out = np.zeros((self.B, 2), np.int64)
+        out = self.last_out.copy()
+        hold = self.hold
         for b, c in enumerate(self.controllers):
+            if hold is not None and hold[b]:
+                continue
             x, y = c.command(int(t_send[b]))
             out[b] = (round(float(x)), round(float(y)))
             self.n_command += 1
+        self.last_out = out.copy()
         self._memo_t, self._memo_cmd = t_send.copy(), out
         return out.copy()
 

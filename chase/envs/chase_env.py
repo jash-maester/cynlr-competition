@@ -15,6 +15,18 @@ Step semantics (``command_clock_ms``)
     ``done_bootstrap`` for SAC is always False.  ``reset(seed)`` rebuilds the twin, sends the 'C' (speed,
     size) the client would send on connect and returns the first observation.
 
+In-flight guard (``inflight_guard``; default ON whenever ``command_clock_ms`` is set, OFF packet-driven)
+    The deployed client never sends blindly: ``chase.classical.eval_grid.AckGuard`` (the same object the classical
+    grid and ``scripts/run_live.py`` use) counts commands not yet acknowledged by a packet (bytes 8-15 read with
+    the per-env semantics of the obs builder's vote, a switch resets the guard as in ``run_live``) and enforces a
+    ``min_send_ms`` rate floor and a 20 ms idle cap.  One guard per env; at every observation instant ``may_send(t_send)`` decides whether the coming
+    step's 'P' goes out.  A withheld step sends nothing (the previous command stays active), its controllers are
+    not asked (``ControllerBank.set_hold``), ``info["withheld"]`` flags it and its credit-aligned reward is that of
+    the command that was actually active (``n_ticks = 0``, like a never-active command).  The guard sees only
+    what a client sees (packets + its own log), never the twin's queue; ``info["backlog"]`` is that ground-truth
+    queue for monitoring only.  ``guard_obs`` (default off: pre-guard checkpoints keep their obs dim) appends
+    the guard state (in-flight count / (max_inflight + 1), will-send flag) to the observation.
+
 Action (``action_mode``)
     a in [-1, 1]^2 (^3 for ``gate``); ``cmd = round(base + a * scale)`` clipped to the inset box.
     pure:       base = newest snapshot green + (Sg - 20), scale = max_delay_ticks * v_tick + 2T with
@@ -45,6 +57,7 @@ from typing import Any
 import numpy as np
 import yaml
 
+from chase.classical.eval_grid import AckGuard
 from chase.envs.backends.sim import SimBackend
 from chase.envs.controllers import ControllerBank
 from chase.envs.obs import EnvState, ObsBuilder
@@ -82,6 +95,12 @@ class EnvConfig:
     turn_cos: float = 0.5
     command_clock_ms: float | None = None      # None = packet-driven; else one step per client clock slot
     command_clock_jitter_ms: float = 0.0       # Gaussian sigma on each slot instant (non-accumulating)
+    inflight_guard: bool | None = None         # client-side AckGuard; None = on iff command_clock_ms is set
+    max_inflight: int = 1                      # guard: no send while more commands are unacknowledged
+    min_send_ms: float = 5.0                   # guard: rate floor between sends (SPEC section 4: >= 5 ms RX loop)
+    guard_inflight_source: str = "auto"        # auto: the controller's own count when it has one (as run_live /
+                                               # eval_grid), else the AckGuard's; ack: always the AckGuard's
+    guard_obs: bool = False                    # append the guard state (2 features) to the observation
     diag_keys: list = field(default_factory=list)  # controller.diagnostics() keys appended to the obs
     controller_kw: dict = field(default_factory=dict)  # extra ControllerConfig fields (pane guesses ...)
     spec_path: str = "configs/spec.yaml"
@@ -168,6 +187,27 @@ class ChaseEnv:
         self.diag_keys = [str(k) for k in (cfg.diag_keys or [])]
         if self.bank is not None and self.diag_keys:
             extra_features, extra_dim = self._with_diagnostics(extra_features, extra_dim)
+        # client-side in-flight guard (one AckGuard per env)
+        guard_on = cfg.command_clock_ms is not None if cfg.inflight_guard is None else bool(cfg.inflight_guard)
+        self.guards: list[AckGuard] | None = None
+        if guard_on:
+            self.guards = [AckGuard(obs_mode="abs_diff", max_inflight=int(cfg.max_inflight),
+                                    min_send_ms=float(cfg.min_send_ms)) for _ in range(self.B)]
+        self.send_ok = np.ones(self.B, bool)         # will the coming step's 'P' be sent (guard decision)
+        self.n_withheld = np.zeros(self.B, np.int64)  # steps withheld by the guard since reset
+        self.last_seq = np.full(self.B, -1, np.int64)  # seq of the last 'P' actually sent
+        if cfg.guard_inflight_source not in ("auto", "ack"):
+            raise ValueError(f"guard_inflight_source must be 'auto' or 'ack', got {cfg.guard_inflight_source!r}")
+        # per env: the controller's own in-flight estimator (``ctrl.delay.inflight``: FilterController's
+        # DelayEstimator) — exactly what run_live's ControllerDriver / eval_grid.run_cell hand to may_send
+        self._own_inflight: list | None = None
+        if self.guards is not None and self.bank is not None and cfg.guard_inflight_source == "auto":
+            own = [getattr(c, "delay", None) for c in self.bank.controllers]
+            own = [d if d is not None and hasattr(d, "inflight") else None for d in own]
+            self._own_inflight = own if any(d is not None for d in own) else None
+        self.guard_obs = bool(cfg.guard_obs)
+        if self.guard_obs:
+            extra_features, extra_dim = self._with_guard_features(extra_features, extra_dim)
         self.backend = SimBackend(self.B, self.spec, self.profile, mode=cfg.mode, seeds_file=cfg.seeds_file)
         self.obs_builder = ObsBuilder(self.B, cfg.K, cfg.M, window=cfg.window, flag_window=cfg.flag_window,
                                       extra_features=extra_features, extra_dim=extra_dim, inset=self.inset,
@@ -209,11 +249,56 @@ class ChaseEnv:
 
         return ef, int(user_dim) + len(keys)
 
+    def _with_guard_features(self, user_fn, user_dim: int):
+        """Append (guard in-flight / (max_inflight + 1), will-send flag) after every other extra feature."""
+        env = self
+
+        def ef(st: EnvState) -> np.ndarray:
+            g = np.zeros((env.B, 2))
+            if env.guards is not None:
+                g[:, 0] = env.guard_inflight()
+                g[:, 0] /= float(env.cfg.max_inflight) + 1.0
+            g[:, 1] = env.send_ok
+            if user_fn is None:
+                return g
+            return np.concatenate([np.asarray(user_fn(st), np.float64).reshape(env.B, -1), g], axis=1)
+
+        return ef, int(user_dim) + 2
+
     def feature_names(self) -> list[str]:
         names = self.obs_builder.feature_names()
+        n_guard = 2 if self.guard_obs else 0
         if self.diag_keys:
-            names[len(names) - len(self.diag_keys):] = [f"diag_{k}" for k in self.diag_keys]
+            end = len(names) - n_guard
+            names[end - len(self.diag_keys):end] = [f"diag_{k}" for k in self.diag_keys]
+        if n_guard:
+            names[len(names) - 2:] = ["guard_inflight", "guard_send_ok"]
         return names
+
+    def guard_inflight(self) -> np.ndarray:
+        """The in-flight count the guard decides on, per env (controller's own or the AckGuard's; 0 if off)."""
+        out = np.zeros(self.B, np.int64)
+        if self.guards is None:
+            return out
+        for b, g in enumerate(self.guards):
+            d = None if self._own_inflight is None else self._own_inflight[b]
+            out[b] = int(d.inflight) if d is not None else g.inflight
+        return out
+
+    @property
+    def guard_on(self) -> bool:
+        return self.guards is not None
+
+    def guard_diagnostics(self) -> dict[str, int]:
+        """AckGuard counters summed over envs (+ ``withheld``); empty when the guard is off."""
+        if self.guards is None:
+            return {}
+        out: dict[str, int] = {}
+        for g in self.guards:
+            for k, v in g.diagnostics().items():
+                out[k] = out.get(k, 0) + int(v)
+        out["withheld"] = int(self.n_withheld.sum())
+        return out
 
     def _choose(self, v, n: int, dtype):
         v = np.asarray(v)
@@ -241,6 +326,35 @@ class ChaseEnv:
         if self.bank is not None:
             diff = self.obs_builder.abs_diff(pkt.gx, pkt.gy, pkt.f8, pkt.f9, mask)
             self.bank.observe(pkt.t_us, pkt.gx, pkt.gy, diff, pkt.ex, pkt.ey, mask)
+        if self.guards is not None:
+            # raw bytes 8-15 with the per-env semantics of the obs builder's vote, exactly as run_live's
+            # ControllerDriver (set_obs_mode: a semantics switch resets the guard)
+            e = range(self.B) if mask is None else np.flatnonzero(mask).tolist()
+            t, gx, gy, f8, f9 = pkt.t_us, pkt.gx, pkt.gy, pkt.f8, pkt.f9
+            blue = self.obs_builder.mode_blue
+            for b in e:
+                g = self.guards[b]
+                mode = "blue_pos" if blue[b] else "abs_diff"
+                if mode != g.obs_mode:
+                    g.obs_mode = mode
+                    g.reset()
+                g.observe(int(t[b]) / MS, int(gx[b]), int(gy[b]), int(f8[b]), int(f9[b]))
+
+    def _guard_decide(self) -> None:
+        """The guard's verdict for the coming step's send (at its send instant); controllers of withheld envs
+        are put on hold so they are not asked for a command that will not be sent."""
+        if self.guards is None:
+            self.send_ok[:] = True
+            return
+        t = self.t_send_next
+        own = self._own_inflight
+        for b, g in enumerate(self.guards):
+            n = None
+            if own is not None and own[b] is not None:
+                n = int(own[b].inflight)
+            self.send_ok[b] = self.last_seq[b] < 0 or g.may_send(int(t[b]) / MS, inflight=n)
+        if self.bank is not None:
+            self.bank.set_hold(~self.send_ok)
 
     def _next_slot(self) -> np.ndarray:
         assert self.clock_us is not None
@@ -273,6 +387,7 @@ class ChaseEnv:
                 self._ingest_packet(pkt, mask)
             self.obs_builder.set_now(t_now)
         self.t_send_next = t_now + self.backend.client_delay_us()
+        self._guard_decide()
         self.state = self.obs_builder.state(self.t_send_next, self.sg, self.two_t, self.speed, self.size,
                                             backend=self.backend)
         return ticks, applies
@@ -302,7 +417,8 @@ class ChaseEnv:
         return base, scale
 
     def command_from_action(self, action) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-        """-> (cmd int32 (B, 2), base, scale, gated bool (B,)).  ``action`` is ignored in controller mode."""
+        """-> (cmd int32 (B, 2), base, scale, gated bool (B,)).  ``action`` is ignored in controller mode; envs
+        whose send the guard withholds get the last command actually sent (nothing goes on the wire)."""
         if action is None or self.action_mode == "controller":
             a = np.zeros((self.B, self.act_dim))
         else:
@@ -316,6 +432,8 @@ class ChaseEnv:
             assert st is not None
             gated = (a[:, 2] < 0.0) & st.has_cmd
             cmd = np.where(gated[:, None], st.prev_cmd, cmd).astype(np.int32)
+        if not self.send_ok.all():
+            cmd = np.where(self.send_ok[:, None], cmd, self.last_cmd).astype(np.int32)
         return cmd, base, scale, gated
 
     # ------------------------------------------------------------------------------------------ API
@@ -340,6 +458,12 @@ class ChaseEnv:
         self.step_id[:] = 0
         self.last_cmd[:] = 0
         self.t_send_used[:] = 0
+        self.last_seq[:] = -1
+        self.n_withheld[:] = 0
+        self.send_ok[:] = True
+        if self.guards is not None:
+            for g in self.guards:
+                g.reset()
         # the client's 'C' on connect (the twin is already configured; this mirrors the wire traffic)
         self.backend.send_config(self.speed, self.size, twin.t_now + self.backend.client_delay_us())
         ticks, applies = self._advance(first=True)  # the first packet: t_0 of the command clock
@@ -347,18 +471,33 @@ class ChaseEnv:
         self.path_stats.update(ticks)
         self.prev_path_id = twin.path_id.copy()
         obs = self._obs()
-        return obs, self._info(np.zeros(self.B, bool), [], [], np.zeros(self.B, np.float32), np.zeros(self.B, bool))
+        return obs, self._info(np.zeros(self.B, bool), [], [], np.zeros(self.B, np.float32), np.zeros(self.B, bool),
+                               withheld=np.zeros(self.B, bool))
 
     def step(self, action=None) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
         assert self.aligner is not None and self.path_stats is not None, "call reset() first"
+        send = self.send_ok.copy()
         cmd, base, scale, gated = self.command_from_action(action)
         t_send = self.t_send_next
-        seq = self.backend.send_position(cmd[:, 0], cmd[:, 1], t_send)
+        if send.all():
+            seq = self.backend.send_position(cmd[:, 0], cmd[:, 1], t_send)
+            self.obs_builder.on_command(t_send, cmd)
+        else:
+            seq = np.full(self.B, -1, np.int64)
+            if send.any():
+                seq = self.backend.send_position(cmd[:, 0], cmd[:, 1], t_send, mask=send)
+                self.obs_builder.on_command(t_send, cmd, mask=send)
+        withheld = ~send
         ids = self.step_id.copy()
-        self.aligner.register(seq, ids, self.snap_tick)
-        self.obs_builder.on_command(t_send, cmd)
+        # a withheld step is credited to the command that stays active (the last one sent)
+        self.aligner.register(np.where(send, seq, self.last_seq), ids, self.snap_tick, withheld)
+        self.last_seq = np.where(send, seq, self.last_seq)
+        if self.guards is not None:
+            for b in np.flatnonzero(send).tolist():
+                self.guards[b].record_command(int(t_send[b]) / MS, int(cmd[b, 0]), int(cmd[b, 1]))
+        self.n_withheld += withheld
         self.last_cmd, self.last_base, self.last_scale = cmd, base, scale
-        self.t_send_used = t_send
+        self.t_send_used = np.where(send, t_send, self.t_send_used)
         ticks, applies = self._advance()
         aligned = self.aligner.update(ticks, applies)
         path_done = self.path_stats.update(ticks)
@@ -371,11 +510,11 @@ class ChaseEnv:
         self.prev_path_id = twin.path_id.copy()
         term = np.zeros(self.B, bool)
         obs = self._obs()
-        info = self._info(trunc, aligned, path_done, r, gated, ids)
+        info = self._info(trunc, aligned, path_done, r, gated, ids, withheld=withheld)
         self.step_id += 1
         return obs, r, term, trunc, info
 
-    def _info(self, trunc, aligned, path_done, r, gated, ids=None) -> dict[str, Any]:
+    def _info(self, trunc, aligned, path_done, r, gated, ids=None, withheld=None) -> dict[str, Any]:
         twin = self.backend.twin
         assert twin is not None and self.aligner is not None and self.state is not None
         return {
@@ -403,6 +542,10 @@ class ChaseEnv:
             "t_send_next": self.t_send_next.copy(),     # send instant the next step's command will use (us)
             "n_pkt_step": self.n_pkt_step.copy(),       # packets ingested in this step (always 1 packet-driven)
             "pending_cmds": self.backend.pending_cmds(),  # commands sent but not yet applied (ground truth)
+            "withheld": withheld,             # this step's 'P' was withheld by the in-flight guard (per env)
+            "backlog": self.backend.pending_cmds(),   # = pending_cmds: the app's command queue (monitoring only)
+            "pkt_queue": self.backend.pkt_queue(),  # packets sent by the app, not yet ingested
+            "guard_inflight": self.guard_inflight(),  # the client's own in-flight estimate the guard used
         }
 
     def close(self) -> None:

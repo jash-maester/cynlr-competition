@@ -245,7 +245,9 @@ class EnvRecorder:
             rec._hook_twin(tw)
             return tw
 
-        def send_position(x, y, t_send_us):
+        def send_position(x, y, t_send_us, mask=None):
+            if mask is not None and not np.asarray(mask, bool).reshape(-1)[0]:
+                return orig_send(x, y, t_send_us, mask=mask)  # nothing sent (B = 1)
             seq = orig_send(x, y, t_send_us)
             s = int(np.asarray(seq).reshape(-1)[0])
             rec.cmds[s] = (int(np.asarray(x).reshape(-1)[0]), int(np.asarray(y).reshape(-1)[0]))
