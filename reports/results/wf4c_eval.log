@@ -1,0 +1,125 @@
+9 methods (lead, jpf, oracle, sac:residual_jpf@200x50/seed0, base:residual_jpf@200x50/seed0, sac:residual_jpf@200x50/seed1, base:residual_jpf@200x50/seed1, sac:residual_jpf_ctrl_lead@200x50/seed0, base:residual_jpf_ctrl_lead@200x50/seed0) x 2 profiles x 3 cells = 54 jobs, 96 paths/cell, clock 5.5, workers 4
+[  1/54] nominal  (200, 50.0) lead                         mean   1.74 p95   3.18 pass  28.1 % [20, 38] (96 paths, 26 s)
+[  2/54] nominal  (200, 50.0) jpf                          mean   1.05 p95   3.26 pass  57.3 % [47, 68] (96 paths, 34 s)
+[  3/54] nominal  (200, 50.0) oracle                       mean   0.00 p95   0.00 pass 100.0 % [100, 100] (96 paths, 29 s)
+[  4/54] nominal  (200, 50.0) sac:residual_jpf@200x50/seed0 mean   1.11 p95   3.43 pass  61.5 % [51, 71] (96 paths, 86 s)
+[  5/54] nominal  (200, 50.0) base:residual_jpf@200x50/seed0 mean   0.85 p95   2.68 pass  65.6 % [56, 75] (96 paths, 88 s)
+[  6/54] nominal  (200, 50.0) sac:residual_jpf@200x50/seed1 mean   0.96 p95   2.63 pass  59.4 % [50, 69] (96 paths, 93 s)
+[  7/54] nominal  (200, 50.0) base:residual_jpf@200x50/seed1 mean   0.85 p95   2.68 pass  65.6 % [56, 75] (96 paths, 88 s)
+[  8/54] nominal  (200, 50.0) sac:residual_jpf_ctrl_lead@200x50/seed0 mean   1.59 p95   3.39 pass  27.1 % [19, 36] (96 paths, 68 s)
+[  9/54] nominal  (200, 50.0) base:residual_jpf_ctrl_lead@200x50/seed0 mean   1.72 p95   3.39 pass  24.0 % [16, 33] (96 paths, 64 s)
+[ 10/54] nominal  (100, 10.0) lead                         mean   9.71 p95  20.47 pass   3.1 % [0, 7] (96 paths, 15 s)
+[ 11/54] nominal  (100, 10.0) jpf                          mean   8.14 p95  20.22 pass   7.3 % [3, 12] (96 paths, 23 s)
+[ 12/54] nominal  (100, 10.0) oracle                       mean   0.00 p95   0.00 pass 100.0 % [100, 100] (96 paths, 17 s)
+[ 13/54] nominal  (100, 10.0) sac:residual_jpf@200x50/seed0 mean   6.37 p95  15.69 pass   2.1 % [0, 5] (96 paths, 47 s)
+[ 14/54] nominal  (100, 10.0) base:residual_jpf@200x50/seed0 mean   9.62 p95  23.07 pass   3.1 % [0, 7] (96 paths, 46 s)
+[ 15/54] nominal  (100, 10.0) sac:residual_jpf@200x50/seed1 mean   7.25 p95  19.97 pass   3.1 % [0, 7] (96 paths, 47 s)
+[ 16/54] nominal  (100, 10.0) base:residual_jpf@200x50/seed1 mean   9.62 p95  23.07 pass   3.1 % [0, 7] (96 paths, 46 s)
+[ 17/54] nominal  (100, 10.0) sac:residual_jpf_ctrl_lead@200x50/seed0 mean   8.34 p95  18.54 pass   0.0 % [0, 0] (96 paths, 34 s)
+[ 18/54] nominal  (100, 10.0) base:residual_jpf_ctrl_lead@200x50/seed0 mean   9.90 p95  22.48 pass   3.1 % [0, 7] (96 paths, 32 s)
+[ 19/54] nominal  (300, 25.0) lead                         mean   1.42 p95   2.78 pass  30.2 % [21, 40] (96 paths, 46 s)
+[ 20/54] nominal  (300, 25.0) jpf                          mean   0.70 p95   2.23 pass  76.0 % [68, 83] (96 paths, 57 s)
+[ 21/54] nominal  (300, 25.0) oracle                       mean   0.00 p95   0.00 pass 100.0 % [100, 100] (96 paths, 52 s)
+[ 22/54] nominal  (300, 25.0) sac:residual_jpf@200x50/seed0 mean   0.63 p95   1.56 pass  78.1 % [70, 86] (96 paths, 131 s)
+[ 23/54] nominal  (300, 25.0) base:residual_jpf@200x50/seed0 mean   0.86 p95   2.84 pass  67.7 % [58, 77] (96 paths, 125 s)
+[ 24/54] nominal  (300, 25.0) sac:residual_jpf@200x50/seed1 mean   0.76 p95   1.81 pass  70.8 % [61, 79] (96 paths, 133 s)
+[ 25/54] nominal  (300, 25.0) base:residual_jpf@200x50/seed1 mean   0.86 p95   2.84 pass  67.7 % [58, 77] (96 paths, 125 s)
+[ 26/54] nominal  (300, 25.0) sac:residual_jpf_ctrl_lead@200x50/seed0 mean   1.29 p95   2.45 pass  37.5 % [28, 47] (96 paths, 111 s)
+[ 27/54] nominal  (300, 25.0) base:residual_jpf_ctrl_lead@200x50/seed0 mean   1.43 p95   2.56 pass  27.1 % [19, 36] (96 paths, 109 s)
+[ 28/54] harsh    (200, 50.0) lead                         mean   2.31 p95   5.28 pass  21.9 % [14, 30] (96 paths, 34 s)
+[ 29/54] harsh    (200, 50.0) jpf                          mean   2.19 p95   5.61 pass  28.1 % [19, 38] (96 paths, 40 s)
+[ 30/54] harsh    (200, 50.0) oracle                       mean   2.07 p95  11.39 pass  84.4 % [77, 92] (96 paths, 44 s)
+[ 31/54] harsh    (200, 50.0) sac:residual_jpf@200x50/seed0 mean   4.26 p95  13.11 pass  18.8 % [11, 27] (96 paths, 105 s)
+[ 32/54] harsh    (200, 50.0) base:residual_jpf@200x50/seed0 mean   4.10 p95  13.61 pass  34.4 % [25, 44] (96 paths, 97 s)
+[ 33/54] harsh    (200, 50.0) sac:residual_jpf@200x50/seed1 mean   4.40 p95  12.86 pass  13.5 % [7, 21] (96 paths, 98 s)
+[ 34/54] harsh    (200, 50.0) base:residual_jpf@200x50/seed1 mean   4.10 p95  13.61 pass  34.4 % [25, 44] (96 paths, 92 s)
+[ 35/54] harsh    (200, 50.0) sac:residual_jpf_ctrl_lead@200x50/seed0 mean   4.31 p95  13.19 pass  18.8 % [11, 27] (96 paths, 73 s)
+[ 36/54] harsh    (200, 50.0) base:residual_jpf_ctrl_lead@200x50/seed0 mean   4.40 p95  12.10 pass  18.8 % [11, 27] (96 paths, 68 s)
+[ 37/54] harsh    (100, 10.0) lead                         mean   4.96 p95  10.82 pass   7.3 % [2, 12] (96 paths, 22 s)
+[ 38/54] harsh    (100, 10.0) jpf                          mean   6.34 p95  13.51 pass   5.2 % [1, 10] (96 paths, 31 s)
+[ 39/54] harsh    (100, 10.0) oracle                       mean   4.87 p95  31.21 pass  74.0 % [65, 82] (96 paths, 24 s)
+[ 40/54] harsh    (100, 10.0) sac:residual_jpf@200x50/seed0 mean  10.27 p95  38.09 pass   1.0 % [0, 3] (96 paths, 57 s)
+[ 41/54] harsh    (100, 10.0) base:residual_jpf@200x50/seed0 mean   9.38 p95  37.42 pass   6.2 % [2, 11] (96 paths, 55 s)
+[ 42/54] harsh    (100, 10.0) sac:residual_jpf@200x50/seed1 mean  10.57 p95  38.09 pass   5.2 % [1, 10] (96 paths, 64 s)
+[ 43/54] harsh    (100, 10.0) base:residual_jpf@200x50/seed1 mean   9.38 p95  37.42 pass   6.2 % [2, 11] (96 paths, 56 s)
+[ 44/54] harsh    (100, 10.0) sac:residual_jpf_ctrl_lead@200x50/seed0 mean  10.85 p95  37.75 pass   3.1 % [0, 7] (96 paths, 49 s)
+[ 45/54] harsh    (100, 10.0) base:residual_jpf_ctrl_lead@200x50/seed0 mean   9.52 p95  33.14 pass   4.2 % [1, 8] (96 paths, 46 s)
+[ 46/54] harsh    (300, 25.0) lead                         mean   2.14 p95   4.60 pass  24.0 % [16, 32] (96 paths, 48 s)
+[ 47/54] harsh    (300, 25.0) jpf                          mean   1.93 p95   4.38 pass  27.1 % [19, 36] (96 paths, 54 s)
+[ 48/54] harsh    (300, 25.0) oracle                       mean   1.17 p95   9.48 pass  86.5 % [79, 93] (96 paths, 62 s)
+[ 49/54] harsh    (300, 25.0) sac:residual_jpf@200x50/seed0 mean   5.42 p95  16.64 pass  10.4 % [5, 17] (96 paths, 131 s)
+[ 50/54] harsh    (300, 25.0) base:residual_jpf@200x50/seed0 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 111 s)
+[ 51/54] harsh    (300, 25.0) sac:residual_jpf@200x50/seed1 mean   7.22 p95  16.39 pass   2.1 % [0, 5] (96 paths, 134 s)
+[ 52/54] harsh    (300, 25.0) base:residual_jpf@200x50/seed1 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 109 s)
+[ 53/54] harsh    (300, 25.0) sac:residual_jpf_ctrl_lead@200x50/seed0 mean   4.66 p95  11.73 pass   0.0 % [0, 0] (96 paths, 96 s)
+[ 54/54] harsh    (300, 25.0) base:residual_jpf_ctrl_lead@200x50/seed0 mean   3.10 p95  11.01 pass  18.8 % [11, 27] (96 paths, 90 s)
+Profile **nominal**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:residual_jpf@200x50 | base:residual_jpf@200x50 | sac:residual_jpf_ctrl_lead@200x50 | base:residual_jpf_ctrl_lead@200x50 | oracle |
+|---|---|---|---|---|---|---|---|
+| 100 | 10 | **jpf** 8.14 (7) | 6.81 ± 0.44 (3 ± 1) [2 seeds] | 9.62 ± 0.00 (3 ± 0) [2 seeds] | 8.34 (0) | 9.90 (3) | 0.00 (100) |
+| 200 | 50 | **jpf** 1.05 (57) | 1.04 ± 0.08 (60 ± 1) [2 seeds] | 0.85 ± 0.00 (66 ± 0) [2 seeds] | 1.59 (27) | 1.72 (24) | 0.00 (100) |
+| 300 | 25 | **jpf** 0.70 (76) | 0.70 ± 0.07 (74 ± 4) [2 seeds] | 0.86 ± 0.00 (68 ± 0) [2 seeds] | 1.29 (38) | 1.43 (27) | 0.00 (100) |
+
+Profile **harsh**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:residual_jpf@200x50 | base:residual_jpf@200x50 | sac:residual_jpf_ctrl_lead@200x50 | base:residual_jpf_ctrl_lead@200x50 | oracle |
+|---|---|---|---|---|---|---|---|
+| 100 | 10 | **lead** 4.96 (7) | 10.42 ± 0.15 (3 ± 2) [2 seeds] | 9.38 ± 0.00 (6 ± 0) [2 seeds] | 10.85 (3) | 9.52 (4) | 4.87 (74) |
+| 200 | 50 | **jpf** 2.19 (28) | 4.33 ± 0.07 (16 ± 3) [2 seeds] | 4.10 ± 0.00 (34 ± 0) [2 seeds] | 4.31 (19) | 4.40 (19) | 2.07 (84) |
+| 300 | 25 | **jpf** 1.93 (27) | 6.32 ± 0.90 (6 ± 4) [2 seeds] | 3.10 ± 0.00 (19 ± 0) [2 seeds] | 4.66 (0) | 3.10 (19) | 1.17 (86) |
+
+Baseline: **jpf** (paired over path index; negative Δ mean / positive Δ pass = better).
+
+| profile | speed | size | method | n | Δ mean % [95 % CI] | Δ pass % [95 % CI] | win % |
+|---|---|---|---|---|---|---|---|
+| nominal | 100 | 10 | lead | 96 | +1.57 [+1.01, +2.11] | -4 [-9, +0] | 18 |
+| nominal | 100 | 10 | oracle | 96 | -8.14 [-9.47, -6.85] | +93 [+86, +97] | 98 |
+| nominal | 100 | 10 | sac:residual_jpf@200x50/seed0 | 96 | -1.78 [-2.63, -0.92] | -5 [-10, -1] | 58 |
+| nominal | 100 | 10 | base:residual_jpf@200x50/seed0 | 96 | +1.48 [+0.76, +2.23] | -4 [-8, -1] | 31 |
+| nominal | 100 | 10 | sac:residual_jpf@200x50/seed1 | 96 | -0.90 [-1.90, +0.09] | -4 [-10, +1] | 54 |
+| nominal | 100 | 10 | base:residual_jpf@200x50/seed1 | 96 | +1.48 [+0.76, +2.23] | -4 [-8, -1] | 31 |
+| nominal | 100 | 10 | sac:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +0.19 [-0.58, +0.95] | -7 [-14, -3] | 39 |
+| nominal | 100 | 10 | base:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +1.75 [+1.09, +2.41] | -4 [-9, +0] | 25 |
+| nominal | 200 | 50 | lead | 96 | +0.70 [+0.47, +0.92] | -29 [-41, -18] | 23 |
+| nominal | 200 | 50 | oracle | 96 | -1.05 [-1.28, -0.83] | +43 [+32, +53] | 82 |
+| nominal | 200 | 50 | sac:residual_jpf@200x50/seed0 | 96 | +0.07 [-0.23, +0.36] | +4 [-8, +17] | 40 |
+| nominal | 200 | 50 | base:residual_jpf@200x50/seed0 | 96 | -0.20 [-0.47, +0.08] | +8 [-4, +21] | 53 |
+| nominal | 200 | 50 | sac:residual_jpf@200x50/seed1 | 96 | -0.09 [-0.32, +0.14] | +2 [-10, +15] | 45 |
+| nominal | 200 | 50 | base:residual_jpf@200x50/seed1 | 96 | -0.20 [-0.47, +0.08] | +8 [-4, +21] | 53 |
+| nominal | 200 | 50 | sac:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +0.54 [+0.25, +0.81] | -30 [-43, -17] | 26 |
+| nominal | 200 | 50 | base:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +0.67 [+0.37, +0.96] | -33 [-45, -21] | 24 |
+| nominal | 300 | 25 | lead | 96 | +0.72 [+0.56, +0.88] | -46 [-56, -35] | 12 |
+| nominal | 300 | 25 | oracle | 96 | -0.70 [-0.89, -0.54] | +24 [+16, +33] | 82 |
+| nominal | 300 | 25 | sac:residual_jpf@200x50/seed0 | 96 | -0.07 [-0.23, +0.07] | +2 [-7, +10] | 42 |
+| nominal | 300 | 25 | base:residual_jpf@200x50/seed0 | 96 | +0.16 [-0.04, +0.35] | -8 [-19, +2] | 36 |
+| nominal | 300 | 25 | sac:residual_jpf@200x50/seed1 | 96 | +0.06 [-0.12, +0.23] | -5 [-16, +5] | 35 |
+| nominal | 300 | 25 | base:residual_jpf@200x50/seed1 | 96 | +0.16 [-0.04, +0.35] | -8 [-19, +2] | 36 |
+| nominal | 300 | 25 | sac:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +0.59 [+0.40, +0.77] | -39 [-49, -28] | 21 |
+| nominal | 300 | 25 | base:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +0.72 [+0.51, +0.91] | -49 [-61, -36] | 16 |
+| harsh | 100 | 10 | lead | 96 | -1.38 [-2.13, -0.63] | +2 [-3, +7] | 54 |
+| harsh | 100 | 10 | oracle | 96 | -1.47 [-3.72, +0.85] | +69 [+59, +78] | 78 |
+| harsh | 100 | 10 | sac:residual_jpf@200x50/seed0 | 96 | +3.93 [+1.58, +6.36] | -4 [-9, +0] | 45 |
+| harsh | 100 | 10 | base:residual_jpf@200x50/seed0 | 96 | +3.04 [+0.74, +5.48] | +1 [-5, +8] | 52 |
+| harsh | 100 | 10 | sac:residual_jpf@200x50/seed1 | 96 | +4.23 [+1.91, +6.64] | +0 [-6, +5] | 42 |
+| harsh | 100 | 10 | base:residual_jpf@200x50/seed1 | 96 | +3.04 [+0.74, +5.48] | +1 [-5, +8] | 52 |
+| harsh | 100 | 10 | sac:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +4.51 [+2.19, +7.00] | -2 [-7, +3] | 43 |
+| harsh | 100 | 10 | base:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +3.18 [+0.89, +5.59] | -1 [-6, +4] | 44 |
+| harsh | 200 | 50 | lead | 96 | +0.12 [-0.28, +0.52] | -6 [-15, +2] | 33 |
+| harsh | 200 | 50 | oracle | 96 | -0.12 [-1.53, +1.71] | +56 [+44, +68] | 83 |
+| harsh | 200 | 50 | sac:residual_jpf@200x50/seed0 | 96 | +2.07 [+0.66, +3.86] | -9 [-19, +0] | 33 |
+| harsh | 200 | 50 | base:residual_jpf@200x50/seed0 | 96 | +1.91 [+0.48, +3.68] | +6 [-5, +19] | 45 |
+| harsh | 200 | 50 | sac:residual_jpf@200x50/seed1 | 96 | +2.21 [+0.79, +4.00] | -15 [-25, -3] | 34 |
+| harsh | 200 | 50 | base:residual_jpf@200x50/seed1 | 96 | +1.91 [+0.48, +3.68] | +6 [-5, +19] | 45 |
+| harsh | 200 | 50 | sac:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +2.12 [+0.76, +3.88] | -9 [-19, +0] | 41 |
+| harsh | 200 | 50 | base:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +2.21 [+0.82, +4.00] | -9 [-19, -1] | 35 |
+| harsh | 300 | 25 | lead | 96 | +0.21 [-0.11, +0.53] | -3 [-11, +5] | 42 |
+| harsh | 300 | 25 | oracle | 96 | -0.75 [-1.51, +0.08] | +59 [+49, +70] | 88 |
+| harsh | 300 | 25 | sac:residual_jpf@200x50/seed0 | 96 | +3.49 [+2.63, +4.48] | -17 [-26, -8] | 14 |
+| harsh | 300 | 25 | base:residual_jpf@200x50/seed0 | 96 | +1.18 [+0.45, +2.02] | -8 [-17, +0] | 36 |
+| harsh | 300 | 25 | sac:residual_jpf@200x50/seed1 | 96 | +5.29 [+4.30, +6.31] | -25 [-34, -16] | 6 |
+| harsh | 300 | 25 | base:residual_jpf@200x50/seed1 | 96 | +1.18 [+0.45, +2.02] | -8 [-17, +0] | 36 |
+| harsh | 300 | 25 | sac:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +2.74 [+2.02, +3.50] | -27 [-36, -18] | 11 |
+| harsh | 300 | 25 | base:residual_jpf_ctrl_lead@200x50/seed0 | 96 | +1.18 [+0.45, +2.02] | -8 [-17, +0] | 36 |
+
+wrote /Users/jash/Work/CynLR/reports/results/wf4c.md and /Users/jash/Work/CynLR/reports/results/wf4c.json (957 s)
