@@ -173,6 +173,29 @@ What to read in the summary (in addition to section 4):
 - `Error % proxy` vs the lead run next to it; simulator expectation (nominal, 200/50): SAC 1.68 % vs base 2.24 %
   mean Error % on the same eval seed (`runs/registry.csv`).
 
+**Bundles for the Windows day** (`deploy/README.md`: what each is for, latency, re-export commands). All five load
+with `--bundle` and gave 0 differing commands against the eval env at export. Pick by the measured stalls (section 2,
+`sysid.py passive`; decision tree in `deploy/README.md`), and alternate each with its classical base at the same cell:
+
+```powershell
+# extreme stalls (>= 40 ms @ >= 1 %): pure SAC, no base (command p50 0.5 ms)
+uv run python scripts/run_live.py --policy sac --bundle deploy\pure_dr2_s0 --speed 200 --size 50 --seconds 120 --log runs\windows_day1\pure_s0
+# relaxed / nominal stalls, N >= 200: residual SAC on jpf_sa (p50 1.7 ms, p99 3.8 ms on the loaded Mac)
+uv run python scripts/run_live.py --policy sac --bundle deploy\residual_jpf_sa_s0 --speed 200 --size 50 --seconds 120 --log runs\windows_day1\res_jpf_sa_s0
+# speed 100 / size 10: blend-gate SAC on jpf (p50 1.6 ms, p99 4.0 ms)
+uv run python scripts/run_live.py --policy sac --bundle deploy\blend_jpf_s1 --speed 100 --size 10 --seconds 120 --log runs\windows_day1\blend_jpf_s1
+# alternative for (100, 10) / (300, 25) under stalls: blend-gate SAC on jpf_sa (p50 1.8 ms, p99 4.5 ms)
+uv run python scripts/run_live.py --policy sac --bundle deploy\blend_jpf_sa_s1 --speed 100 --size 10 --seconds 120 --log runs\windows_day1\blend_jpf_sa_s1
+# A/B partner (classical): the same base without SAC
+uv run python scripts/run_live.py --policy controller --controller jpf_sa --command-clock 5.5 --speed 200 --size 50 --seconds 120 --log runs\windows_day1\jpf_sa_ab
+```
+
+These four were trained on a cell mix {(200, 50), (100, 10), (300, 25)}: any of the three is in distribution (no
+WARNING); another cell prints the out-of-distribution WARNING. `jpf` / `jpf_sa` bundles build a path table on start
+(0.5–2.4 s) and cost ≈ 3× a `lead`-base command (the particle filter in the junction window): check `late ticks` and
+`policy latency … p99`; p99 > 5 ms → process priority High, else prefer `pure_dr2_s0` / the classical base. The blend
+bundles also log `blend_g` / `blend_in_window` in `mean diagnostics` (only g inside the window means anything).
+
 Other forms: `--policy sac --run runs\<id> [--ckpt best]` (needs the run dir + training code; `--tuned-cell PROFILE`
 then picks the base knobs of another profile), `--actor eager`, `--controller-kw k=v` (override one base knob — out of
 distribution, for diagnosis only). Replays work as for the controllers (`--backend replay --replay runs\windows_day1\sac

@@ -11,9 +11,14 @@ did in training and what ``chase.eval.harness`` (``sac:runs/<id>``) does in eval
 * the frozen observation normaliser (float64 numpy, bit-identical to ``RunningNormalizer.normalize``);
 * the deterministic actor ``tanh(mu)``: TorchScript (``torch.jit.freeze`` of ``SAC.scriptable_actor``, no
   normaliser baked in), eager fallback;
-* ``cmd = rint(base + clip(a * scale_mult) * 2T)`` clipped to the inset box (residual), or the pure / gate mapping;
-  ``sync_base`` semantics: the base's delay log is overwritten with the command actually sent (also after the
-  wire's CRLF dither, via :meth:`LiveSacPolicy.sent`).
+* ``cmd = rint(base + clip(a * scale_mult) * 2T)`` clipped to the env's clip box (residual; far edge grown with the
+  observed green extremes, ``ChaseEnv.clip_hi``), the blend-gate mapping (``action_mode: blend``,
+  :func:`chase.rl.blend.blend_command`: ``g = min(1, 1 + a_g)``, ``c_lead + g (c_jpf - c_lead) + a_xy scale_mult 2T``
+  with jpf's ``expose_lead`` on), or the pure / gate mapping; ``sync_base`` semantics: the base's delay log is
+  overwritten with the command actually sent (also after the wire's CRLF dither, via :meth:`LiveSacPolicy.sent`);
+* the base bank's diagnostics cache (:func:`chase.rl.features.install_diag_cache`, as ``build_env``), and
+  profile-aware bases (``jpf`` / ``jpf_sa`` / ``lead_sa``) built with ``registry.make(name, profile, tuned=<frozen
+  table>)`` so their internal lead gets lead's tuned knobs exactly as in training.
 
 The order of work inside :meth:`command` is the env's: the observation is built first (the features read the
 base's diagnostics *before* this step's ``command`` call, then ``bank.command(t_send)`` - memoised - gives the
@@ -42,7 +47,9 @@ import yaml
 from chase.classical import registry
 from chase.envs.controllers import ControllerBank
 from chase.envs.obs import ObsBuilder
+from chase.rl.blend import blend_command, lead_commands
 from chase.rl.delay_aware import CombinedFeatures, build_features
+from chase.rl.features import install_diag_cache, raw_diagnostics
 from chase.sim import bounds
 
 __all__ = ["BUNDLE_FILES", "LiveSacPolicy", "PolicySpec", "export_bundle", "resolve_run_dir"]
@@ -61,7 +68,7 @@ GUARD_OFF = {"on": False, "max_inflight": 1, "min_send_ms": 5.0, "obs": False, "
 class PolicySpec:
     """Everything the live policy needs, fully resolved (JSON-serialisable: the bundle's ``policy.json``)."""
 
-    action_mode: str                  # residual | pure | gate
+    action_mode: str                  # residual | blend | pure | gate
     obs_dim: int
     act_dim: int
     base: str | None                  # registry name of the base controller (residual)
@@ -84,6 +91,11 @@ class PolicySpec:
     train_cell: dict[str, Any]        # profile, speed, size, command_clock_ms of the training env
     guard: dict[str, Any] = field(default_factory=lambda: dict(GUARD_OFF))  # the env's client in-flight guard
     env_kw: dict[str, Any] = field(default_factory=dict)  # the run's raw env_kw
+    # the tuned-knob table (``registry.load_tuned()``, restricted to the tuned profile + nominal) the base is built
+    # with: profile-aware bases (jpf / jpf_sa / lead_sa) give lead's tuned knobs to their internal lead from it.
+    # None (bundles before 2026-09-26): ``registry.make(base, **base_knobs)`` (exact for lead only)
+    tuned_table: dict[str, Any] | None = None
+    blend: dict[str, Any] | None = None   # blend mode: chase.rl.blend.BlendConfig (scale_mult, window_diag_key)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> PolicySpec:
@@ -151,7 +163,7 @@ class LiveSacPolicy:
 
     def __init__(self, spec: PolicySpec, actor: torch.nn.Module, norm: _Normaliser, *, actor_kind: str,
                  meta: dict[str, Any] | None = None, threads: int | None = 1) -> None:
-        if spec.action_mode not in ("residual", "pure", "gate"):
+        if spec.action_mode not in ("residual", "blend", "pure", "gate"):
             raise ValueError(f"LiveSacPolicy: action_mode {spec.action_mode!r} is not a policy mode")
         if threads:
             torch.set_num_threads(int(threads))
@@ -161,15 +173,32 @@ class LiveSacPolicy:
         self.norm = norm
         self.meta = dict(meta or {})
         self.residual = spec.action_mode == "residual"
+        self.is_blend = spec.action_mode == "blend"
+        self.uses_base = self.residual or self.is_blend   # the env's base is the controller bank
         self.box_lo = np.asarray(spec.box_lo, np.int64)
         self.box_hi = np.asarray(spec.box_hi, np.int64)
         self.sb = int(spec.blue_size)
         self.bank: ControllerBank | None = None
-        if self.residual:
+        self.last_g = 1.0
+        self.last_in_window = False
+        if self.uses_base:
             if not spec.base:
-                raise ValueError("residual policy without a base controller")
+                raise ValueError(f"{spec.action_mode} policy without a base controller")
             name, knobs = spec.base, dict(spec.base_knobs)
-            self.bank = ControllerBank(lambda: registry.make(name, **knobs), 1, config_kw=spec.controller_kw)
+            if spec.tuned_table is not None and spec.tuned_profile:  # = chase.rl.residual.make_base_factory
+                prof, table = spec.tuned_profile, spec.tuned_table
+
+                def factory():
+                    return registry.make(name, profile=prof, tuned=table, **knobs)
+            else:
+                def factory():
+                    return registry.make(name, **knobs)
+            self.bank = ControllerBank(factory, 1, config_kw=spec.controller_kw)
+            install_diag_cache(self.bank)                 # build_env does the same for every bank
+            if self.is_blend:                             # chase.rl.blend.install_blend
+                for c in self.bank.controllers:
+                    if hasattr(c, "expose_lead"):
+                        c.expose_lead = True
             self._time_base(self.bank.controllers[0])
         o = spec.obs_kw
         feat = build_features(1, spec.features, spec.delay_features, M=int(o["M"]))
@@ -367,16 +396,24 @@ class LiveSacPolicy:
             a = a.copy()
             a[:, :2] *= sp.scale_mult
         af = np.clip(np.asarray(a, np.float64).reshape(1, sp.act_dim), -1.0, 1.0)
-        cmd = np.rint(base + af[:, :2] * scale[:, None]).astype(np.int64)
         # far edge grown with the observed green extremes (ChaseEnv.clip_hi; a fixed 1520 x 1170 edge pinned blue at
         # x = 1492 on wider panes: chase/envs/NOTES_harsh_anomaly.md)
         hi = np.maximum(self.box_hi[None, :], self.ob.gmax.astype(np.int64))
-        cmd = np.clip(cmd, self.box_lo, hi).astype(np.int32)
+        if self.is_blend:                                 # chase.rl.blend.install_blend's command_from_action
+            assert self.bank is not None
+            c_lead = lead_commands(self.bank, base)
+            cmd, _b, g = blend_command(c_lead, base, af, st.two_t, float(sp.scale_mult), self.box_lo, hi)
+            self.last_g = float(g[0])
+            key = (sp.blend or {}).get("window_diag_key", "jpf_in_window")
+            self.last_in_window = bool(self.bank.diagnostics([key])[0, 0] > 0.5)
+        else:
+            cmd = np.rint(base + af[:, :2] * scale[:, None]).astype(np.int64)
+            cmd = np.clip(cmd, self.box_lo, hi).astype(np.int32)
         if sp.action_mode == "gate" and af[0, 2] < 0.0 and bool(st.has_cmd[0]):
             cmd = st.prev_cmd.astype(np.int32).copy()
         self.ob.on_command(t_send, cmd)
         x, y = int(cmd[0, 0]), int(cmd[0, 1])
-        if self.residual and sp.sync_base:
+        if self.uses_base and sp.sync_base:
             self._sync_base(x, y)
         self.last_a = a.reshape(-1)
         self.last_base = base.reshape(-1)
@@ -402,24 +439,26 @@ class LiveSacPolicy:
         if self._own_delay is not None and self._own_delay.log:
             last = self._own_delay.log[-1]
             last.x, last.y = x, y
-        if self.residual and self.spec.sync_base:
+        if self.uses_base and self.spec.sync_base:
             self._sync_base(x, y)
         self.last_cmd = (x, y)
 
     def diagnostics(self) -> dict:
         d: dict[str, Any] = {}
-        if self.bank is not None:
-            d.update(self.bank.controllers[0].diagnostics() or {})
+        if self.bank is not None:  # through the diagnostics cache: the command's own dict (no recompute)
+            d.update(raw_diagnostics(self.bank)[0] or {})
         a = self.last_a
         d.update({"a_x": float(a[0]), "a_y": float(a[1]), "abs_a": float(np.abs(a[:2]).mean()),
                   "base_x": float(self.last_base[0]), "base_y": float(self.last_base[1]),
                   "policy_cmd_us": self._cmd_us})
+        if self.is_blend:
+            d.update({"blend_g": self.last_g, "blend_in_window": float(self.last_in_window)})
         return d
 
     # ------------------------------------------------------------------------------------------ internals
     def _base_scale(self, st) -> tuple[np.ndarray, np.ndarray]:
-        """``ChaseEnv.base_scale`` for B = 1."""
-        if self.residual:
+        """``ChaseEnv.base_scale`` for B = 1 (blend: the env runs in residual mode, base = c_jpf)."""
+        if self.uses_base:
             assert self.bank is not None
             return self.bank.command(st.t_send).astype(np.float64), st.two_t.copy()
         base = st.green.astype(np.float64) + (st.sg - self.sb)[:, None]
@@ -469,7 +508,7 @@ class LiveSacPolicy:
 
     def describe(self) -> dict[str, Any]:
         sp = self.spec
-        return {"action_mode": sp.action_mode, "base": sp.base, "base_knobs": sp.base_knobs,
+        return {"action_mode": sp.action_mode, "base": sp.base, "base_knobs": sp.base_knobs, "blend": sp.blend,
                 "tuned_profile": sp.tuned_profile, "obs_dim": sp.obs_dim, "scale_mult": sp.scale_mult,
                 "actor": self.actor_kind, "train_cell": sp.train_cell, "guard": sp.guard,
                 **{k: v for k, v in self.meta.items() if k in ("source", "run_id", "run_dir", "bundle", "ckpt",
@@ -497,11 +536,21 @@ def _resolve_run(run_dir, ckpt: str, profile: str | None):
     inset = int(geom["clamp_margin"])
     ck = rd / (ckpt if ckpt.endswith(".pt") else f"{ckpt}.pt")
     agent, extra = SAC.from_checkpoint(ck, "cpu")
+    uses_base = es.action_mode in ("residual", "blend")
     knobs: dict[str, Any] = {}
-    if es.action_mode == "residual":
+    table: dict[str, Any] | None = None
+    if uses_base:
         if es.base_tuned:
-            knobs.update(registry.load_tuned().get(es.base, {}).get(prof, {}) or {})
+            full = registry.load_tuned()
+            per = full.get(es.base, {})
+            knobs.update(per.get(prof) or per.get("nominal", {}) or {})   # = registry.make's merge
+            table = {k: {p: v[p] for p in (prof, "nominal") if p in v} for k, v in full.items()}
         knobs.update(dict(es.base_kw))
+    blend_cfg = None
+    if es.action_mode == "blend":
+        from chase.rl.blend import BlendConfig
+
+        blend_cfg = asdict(BlendConfig.from_dict(es.blend))
     from chase.rl.delay_aware import DelayFeatureConfig
     from chase.rl.features import FeatureConfig
 
@@ -509,8 +558,8 @@ def _resolve_run(run_dir, ckpt: str, profile: str | None):
     ac = agent.cfg
     spec = PolicySpec(
         action_mode=es.action_mode, obs_dim=int(agent.obs_dim), act_dim=int(agent.act_dim),
-        base=es.base if es.action_mode == "residual" else None, base_knobs=_plain(knobs),
-        tuned_profile=prof if (es.action_mode == "residual" and es.base_tuned) else None,
+        base=es.base if uses_base else None, base_knobs=_plain(knobs),
+        tuned_profile=prof if (uses_base and es.base_tuned) else None,
         sync_base=bool(es.sync_base), controller_kw=_plain(dict(ec.controller_kw or {})),
         features=_plain(asdict(FeatureConfig.from_dict(es.features))),
         delay_features=_plain(asdict(DelayFeatureConfig.from_dict(es.delay_features))),
@@ -521,13 +570,19 @@ def _resolve_run(run_dir, ckpt: str, profile: str | None):
         nominal_tick_ms=float(ec.nominal_tick_ms), max_delay_ticks=float(ec.max_delay_ticks),
         box_lo=[inset, inset], box_hi=[int(geom["pane_w"]) - inset, int(geom["pane_h"]) - inset],
         blue_size=int(geom["blue_size"]), scoring=_plain(spec_values(spec_yaml["scoring"])),
-        scale_mult=float(rc.scale_mult) if es.action_mode == "residual" else 1.0,
+        scale_mult=(float(rc.scale_mult) if es.action_mode == "residual"
+                    else float(blend_cfg["scale_mult"]) if blend_cfg is not None else 1.0),
         actor_arch={"hidden": [int(h) for h in ac.hidden], "activation": ac.activation,
                     "actor_layer_norm": bool(ac.actor_layer_norm)},
         train_cell={"profile": train_profile, "speed": _plain(es.speed), "size": _plain(es.size),
-                    "command_clock_ms": es.command_clock_ms},
+                    "command_clock_ms": es.command_clock_ms,
+                    # per-reset (speed, size) cells / profile mix of the training env (ResetRandomiser; None = off)
+                    "cells": _plain(es.cells) if es.cells else None,
+                    "profile_mix": _plain(es.profile_mix) if es.profile_mix else None},
         guard=_guard_of(ec),
         env_kw=_plain(dict(es.env_kw)),
+        tuned_table=_plain(table) if table is not None else None,
+        blend=_plain(blend_cfg),
     )
     info = {"source": "run", "run_dir": str(rd), "run_id": rd.name, "ckpt": ck.stem,
             "ckpt_step": int(extra.get("step", -1)) if isinstance(extra, dict) else -1}

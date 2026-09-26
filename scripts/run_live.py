@@ -367,9 +367,11 @@ def build_sac(a: argparse.Namespace, obs_mode: str = "abs_diff"):
         a.max_inflight = int(g.get("max_inflight", 1)) if g.get("on", False) else 1_000_000
     if a.min_send_ms is None:
         a.min_send_ms = float(g.get("min_send_ms", 5.0))
-    if (a.speed, a.size) != (_scalar(tc.get("speed"), None), _scalar(tc.get("size"), None)):
-        print(f"WARNING: policy trained on (speed, size) = ({tc.get('speed')}, {tc.get('size')}); running "
-              f"({a.speed}, {a.size}) is out of distribution")
+    cells = [(int(c[0]), float(c[1])) for c in (tc.get("cells") or [])]  # runs trained on a cell mix
+    trained = cells or [(_scalar(tc.get("speed"), None), _scalar(tc.get("size"), None))]
+    if (a.speed, a.size) not in trained:
+        print(f"WARNING: policy trained on (speed, size) in {trained}; running ({a.speed}, {a.size}) is out of "
+              f"distribution")
     cfg = _controller_config(a, obs_mode)
     info = {"policy_source": "run" if a.run else "bundle", "run": a.run, "bundle": a.bundle, "ckpt": a.ckpt,
             **pol.describe(), "command_clock_ms": a.command_clock, "max_inflight": a.max_inflight,

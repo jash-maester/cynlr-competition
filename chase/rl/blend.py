@@ -6,7 +6,8 @@ to ``c_jpf`` outside jpf's junction window, and for bases without a ``lead_cmd``
 the policy action ``a = (a_x, a_y, a_g)`` in [-1, 1]^3::
 
     g   = min(1, 1 + a_g)                     in [0, 1]   (a_g >= 0 -> g = 1: pure jpf)
-    cmd = round(c_lead + g (c_jpf - c_lead) + (a_x, a_y) * scale_mult * 2T), clipped to the inset box
+    cmd = round(c_lead + g (c_jpf - c_lead) + (a_x, a_y) * scale_mult * 2T), clipped to the env's clip box
+          (inset near edge, far edge ``ChaseEnv.clip_hi()``: grown with the observed green extremes)
 
 so a zero-initialised actor (deterministic a = 0) sends exactly jpf's commands, and g = 0 with a zero residual
 sends lead's.  ``scale_mult`` lives in the env spec (``env.blend.scale_mult``) and is applied here, not by the
@@ -102,7 +103,9 @@ def install_blend(env, cfg: BlendConfig | dict | None = None) -> None:
             a = np.clip(np.asarray(action, np.float64).reshape(B, 3), -1.0, 1.0)
         c_jpf, two_t = env.base_scale()                     # residual: (bank command, 2T); memoised per instant
         c_lead = lead_commands(bank, c_jpf)
-        cmd, base, g = blend_command(c_lead, c_jpf, a, two_t, bc.scale_mult, env.box_lo, env.box_hi)
+        # far edge grown with the observed green extremes (ChaseEnv.clip_hi; the fixed nominal edge pinned blue on
+        # wider panes: chase/envs/NOTES_harsh_anomaly.md)
+        cmd, base, g = blend_command(c_lead, c_jpf, a, two_t, bc.scale_mult, env.box_lo, env.clip_hi())
         if not env.send_ok.all():
             cmd = np.where(env.send_ok[:, None], cmd, env.last_cmd).astype(np.int32)
         env.blend_g = g

@@ -25,14 +25,16 @@ VARIANTS = {
 }
 
 
-def make_run(root: Path, variant: str = "residual", seed: int = 0, scale_mult: float = 0.5) -> Path:
+def make_run(root: Path, variant: str = "residual", seed: int = 0, scale_mult: float = 0.5,
+             env_over: dict | None = None, n_norm: int = 300) -> Path:
     """A run dir whose actor is randomly initialised (non-zero output layer: the residual matters) and whose
-    frozen normaliser holds statistics of a short base rollout."""
+    frozen normaliser holds statistics of a short base rollout.  ``env_over``: extra env-section keys (a variant
+    not in :data:`VARIANTS`, named ``variant``)."""
     from chase.rl.normalizer import RunningNormalizer
     from chase.rl.residual import EnvSpec, build_env
     from chase.rl.sac import SAC, SACConfig
 
-    env_cfg = {**BASE_ENV, **VARIANTS[variant]}
+    env_cfg = {**BASE_ENV, **(VARIANTS[variant] if env_over is None else env_over)}
     rd = root / f"synthetic_{variant}_seed{seed}"
     rd.mkdir(parents=True, exist_ok=True)
     cfg = {"env": env_cfg, "residual": {"scale_mult": scale_mult}, "sac": {"hidden": [64, 64]},
@@ -41,7 +43,7 @@ def make_run(root: Path, variant: str = "residual", seed: int = 0, scale_mult: f
     env = build_env(EnvSpec.from_dict(env_cfg), 1, "nominal")
     norm = RunningNormalizer((env.obs_dim,))
     obs, _ = env.reset(seed=seed + 7)
-    for _ in range(300):
+    for _ in range(n_norm):
         norm.update(obs)
         obs, *_ = env.step(np.zeros((1, env.act_dim), np.float32))
     norm.freeze()

@@ -125,7 +125,10 @@ Run directories are `runs/<tag>_pmix_smix_seed<N>_<hash>/`, with tags `residual_
 
 - **g = 0 and lead's dither.** At g = 0, lead's in-window command is sent without lead's dither. The sync logs
   what was sent, and the delay estimator still matches the echoes, as with residual SAC.
-- **Deployment is not wired.** `scripts/run_live.py` and `export_policy.py` have no blend path yet. A blend
-  checkpoint can be evaluated in simulation (`scripts/evaluate.py --methods sac:<run_dir>`) but not deployed.
+- **Deployment is wired (2026-09-26).** `LiveSacPolicy` / `export_policy.py` / `run_live.py --policy sac` load blend
+  runs (bundles `deploy/blend_jpf_s1`, `deploy/blend_jpf_sa_s1`; 0 differing commands vs the eval env,
+  `chase/live/NOTES_live.md`). The blend env now clips to `env.clip_hi()` (the growing far edge of the clip-box fix,
+  which had missed this hook; the blend runs trained with the fixed nominal edge, which only binds on panes wider
+  than 1520 px).
 - **The periodic eval is noisy.** It is 48 mixed paths. Judge runs with `scripts/evaluate.py` over the sweep's
   profiles × cells.

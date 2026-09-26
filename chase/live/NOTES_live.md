@@ -38,3 +38,34 @@
 Only 8–11 paths, and the in-process stub shares the GIL under this load: a plumbing check, not a ranking. Sim (32
 paths, seed 100000): SAC 1.77 % vs base 2.04 % with the guard, 1.68 vs 2.15 without it (pre-guard runs were trained
 without it; `--max-inflight 1000000` reproduces that regime live).
+
+## jpf-family variants (2026-09-26): blend-gate, residual on jpf / jpf_sa, pure DR
+- **Blend** (`action_mode: blend`, act_dim 3): the bank's `expose_lead` is switched on, `command()` maps with
+  `chase.rl.blend.blend_command(lead_commands(bank, c_jpf), c_jpf, a, 2T, blend.scale_mult, lo, clip_hi)` (no
+  `residual.scale_mult` pre-multiplication, as the harness), `sync_base` logs the blended command; `diagnostics()`
+  adds `blend_g` / `blend_in_window`. `policy.json` carries `blend` (BlendConfig).
+- **Profile-aware bases** (`jpf`, `jpf_sa`, `lead_sa`) took `registry.make(name, **knobs)` before: no `profile` /
+  `tuned`, so jpf's internal lead ran with lead's *default* knobs (aim_frac 0.5 vs the tuned 0.7) — a silent
+  divergence from training. The spec now freezes the tuned table (`tuned_table`: every controller, the tuned profile
+  + nominal) and the bank is built exactly as `make_base_factory` (`registry.make(name, profile, tuned=table, **kw)`).
+  Old bundles (no `tuned_table`) keep the old path (exact for `lead`).
+- **Diagnostics cache**: the live bank gets `install_diag_cache` like `build_env` (jpf's growing `cmd_ms` medians are
+  swapped out; `diagnostics()` reads the cached dict of the command, so the driver's per-send diagnostics cost ~0).
+- **Blend env clip box**: `chase/rl/blend.py` still clipped to the fixed `env.box_hi` (the clip-box fix c0cc2e2 missed
+  that hook); fixed to `env.clip_hi()`, live uses the same growing edge.
+- **Training cell mix**: `train_cell.cells` / `profile_mix` recorded; `run_live` warns out-of-distribution only
+  outside the trained cells.
+
+| run (latest.pt) | mode / base | commands compared | differing | command p50 / p99 (µs) |
+|---|---|---|---|---|
+| blend_jpf_dr_pmix_smix_seed1_d4ec48 | blend / jpf | 1985 | 0 | 1657 / 4199 |
+| blend_jpf_sa_dr2_pmix_smix_seed1_5fa555 | blend / jpf_sa | 1970 | 0 | 1821 / 4205 |
+| residual_jpf_sa_dr2_pmix_smix_seed0_e779b1 | residual / jpf_sa | 1974 | 0 | 1799 / 4158 |
+| residual_jpf_dr_pmix_smix_seed0_989f4d | residual / jpf | 1985 | 0 | 1569 / 3818 |
+| pure_dr2_pmix_smix_seed0_3a9c7a | pure | 1979 | 0 | 472 / 799 |
+
+`from_run`, twin seed 100000, nominal, (200, 50), 2000 steps, `nice 19` next to 5 training runs (load ≈ 17). Also 0
+differing on s_heavy (100, 10), harsh (300, 25) and realistic (200, 50) for both blends and residual-on-jpf_sa
+(1230–1500 commands each, jpf window open on 1–10 % of commands), and on the exported bundles (1470–1485 each).
+Stage p50: base 0.6 ms (jpf; p99 2.8–3.0 ms, the particle filter in the window), obs + features 0.7–0.9 ms (flag/blue,
+jpf / stall blocks), actor 0.13 ms, normaliser 0.01 ms. The jpf-family policies cost ≈ 3.5× the pure one.
