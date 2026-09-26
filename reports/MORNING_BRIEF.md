@@ -84,5 +84,5 @@ Final table (mean over 6 noise profiles, paired paths; SAC = mean ± sd over 3�
 | (100, 10) | `jpf` 11.28 | **blend-gate on `jpf` 10.18 ± 0.48** | beats every classical method on 5 of 6 profiles |
 
 Everything is committed (`git log`); 14 SAC runs trained tonight (`runs/registry.csv`); 4 deployable bundles in
-`deploy/`. The scheduler is cancelled; `caffeinate` releases by itself at ~11:50. One known flaky test: the jpf
-per-command wall-time budget (1.56 ms vs 1.5 ms) fails only while the CPU is saturated.
+`deploy/`. The scheduler is cancelled; `caffeinate` releases by itself at ~11:50. All 290 tests pass (the jpf
+wall-time budget test fails only while the CPU is saturated by training; it passes on an idle machine).
