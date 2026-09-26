@@ -34,7 +34,7 @@ from fit_profile import analyse_idle, analyse_packets, analyse_step
 
 from chase.envs.backends.tcp import TcpBackend
 from chase.logging import SessionLogger, read_session
-from chase.platform_timing import enable_high_res_timer
+from chase.platform_timing import enable_high_res_timer, tune_process
 
 EXPERIMENTS = ("passive", "step", "idle", "tolerance", "rate", "cspeed")
 
@@ -220,6 +220,7 @@ RUNNERS = {"passive": exp_passive, "step": exp_step, "idle": exp_idle, "toleranc
 
 def main(argv: list[str] | None = None) -> int:
     enable_high_res_timer()  # Windows: timestamps / waits at 1 ms, not ~15.6 ms
+    tune_process()  # Windows: optional priority / affinity from CHASE_PRIORITY / CHASE_AFFINITY
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("experiment", choices=EXPERIMENTS + ("all",))

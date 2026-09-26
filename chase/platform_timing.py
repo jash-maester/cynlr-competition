@@ -34,6 +34,37 @@ def enable_high_res_timer(ms: int = 1) -> bool:
     return True
 
 
+_PRIORITY = {"normal": 0x00000020, "above_normal": 0x00008000, "high": 0x00000080}
+
+
+def tune_process(priority: str | None = None, affinity_mask: int | None = None) -> dict:
+    """Windows only, this process only (undone when it exits): set the priority class and/or CPU affinity.
+
+    Defaults come from the environment: ``CHASE_PRIORITY`` (normal | above_normal | high) and ``CHASE_AFFINITY``
+    (hex or decimal logical-CPU mask, e.g. ``0x30`` = CPUs 4-5). Realtime is deliberately not offered.
+    """
+    import os
+
+    priority = priority or os.environ.get("CHASE_PRIORITY")
+    if affinity_mask is None and os.environ.get("CHASE_AFFINITY"):
+        affinity_mask = int(os.environ["CHASE_AFFINITY"], 0)
+    out: dict = {}
+    if sys.platform != "win32" or (priority is None and affinity_mask is None):
+        return out
+    import ctypes
+
+    k32 = ctypes.WinDLL("kernel32")
+    k32.GetCurrentProcess.restype = ctypes.c_void_p
+    h = ctypes.c_void_p(k32.GetCurrentProcess())
+    if priority is not None:
+        if priority not in _PRIORITY:
+            raise ValueError(f"priority must be one of {sorted(_PRIORITY)}, got {priority!r}")
+        out["priority"] = (priority, bool(k32.SetPriorityClass(h, _PRIORITY[priority])))
+    if affinity_mask is not None:
+        out["affinity"] = (hex(affinity_mask), bool(k32.SetProcessAffinityMask(h, ctypes.c_size_t(affinity_mask))))
+    return out
+
+
 def _release() -> None:
     global _ACTIVE_MS
     if _ACTIVE_MS is None:

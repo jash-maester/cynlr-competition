@@ -52,7 +52,7 @@ if str(ROOT) not in sys.path:
 from chase.envs.backends.replay import ReplayBackend
 from chase.envs.backends.tcp import TcpBackend
 from chase.logging import SessionLogger
-from chase.platform_timing import enable_high_res_timer
+from chase.platform_timing import enable_high_res_timer, tune_process
 from chase.protocol import Observation
 
 DEFAULT_SPEED = 200
@@ -628,6 +628,7 @@ def _print_summary(st: dict) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     enable_high_res_timer()  # Windows: the 5.5 ms command clock needs 1 ms timer resolution
+    tune_process()  # Windows: optional priority / affinity from CHASE_PRIORITY / CHASE_AFFINITY
     run(build_parser().parse_args(argv))
     return 0
 
