@@ -78,3 +78,27 @@ Screenshots were used only to look at the desktop; nothing in the code uses them
   - Eval windows with any reachable packets hit 35.9 % (05:51, n = 39) and 36.4 % (06:10, n = 22). The other eval and echo windows had no reachable packets at all.
   - The reachable-hit numbers rest on tens of packets per window, so no conclusion about the policy is possible yet.
 - **Action**: none. Nothing is dead.
+
+## 07:45: hourly check (2 h 15 min into overnight2)
+
+- **Processes**: actor and learner alive.
+  - Actor: 0 restarts.
+  - Learner: the 1 deliberate restart only.
+  - 0 exceptions, 0 reconnects, 2 probes (start only), 771 weight reloads.
+- **Outputs**:
+  - Log rotation at 05:30, 06:30 and 07:30.
+  - Latest checkpoint 07:35 (346k updates).
+- **Actor**: 528k packets; 312k verified transitions; ~61–67 packets/s and 63–69 % applied in train mode.
+  - 431 HOLDs in total, all recovered.
+- **Learner**: ~47 updates/s, 374k updates.
+  - Critic loss 0.125, α ≈ 0.006, Q ≈ −7.96.
+- **Reachable packets**: 10,087 of 528,395 (1.9 %).
+- **Signal worth noting (not a fix)**: on reachable packets, pooled over all windows so far, the echo baseline beats the learned policy.
+
+  | Policy | Reachable packets | Hit rate |
+  |---|---|---|
+  | Echo | ~338 | ~75 % |
+  | Eval (deterministic) | ~600 | ~26 % |
+
+  - Likely cause: ~98 % of the training transitions are at the box edge with reward −1 whatever the action. The critic's gradient there says nothing about the offset that works when the green is reachable, and the policy is shared across both regimes.
+  - Candidate follow-up for the morning, not applied tonight: sample reachable transitions preferentially (or train only on them). The `unreachable` tag is already stored per transition.
