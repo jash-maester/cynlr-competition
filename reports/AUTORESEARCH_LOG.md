@@ -91,3 +91,4 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   jpf s3) so every main SAC variant has ≥ 3 seeds (≥ 2 for pure); auto-eval after training (≈ 08:20 → 08:50). Final
   docs written in parallel.
 - 05:44 — docs + deploy — COMPARATIVE_STUDY §4/§6/§7 and MORNING_BRIEF.md written. Agent launched to add live/export support for blend-gate and jpf/jpf_sa-based SAC bundles (the gap flagged in the brief). Wave 3 training until ≈ 08:10, auto-eval after.
+- 06:11 — deploy done — live/export for all SAC variants (0 differing commands vs env); bugs fixed: live jpf base with untuned knobs; blend clip box. Bundles in deploy/.

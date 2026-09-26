@@ -49,6 +49,7 @@ Read this first. Details: `reports/COMPARATIVE_STUDY.md` (all approaches, all ta
 | Bug | Effect | Would it hit Windows? |
 |---|---|---|
 | Unknown timing profiles fell back to **untuned** classical knobs | the robustness sweep would have understated `lead`/`jpf` | no (evaluation-only) |
+| The live `jpf`/`jpf_sa` base inside the SAC bundle was built **without the tuned knobs** (its internal lead used aim 0.5 instead of the tuned 0.7) | live SAC would have underperformed its simulator numbers | **yes** — fixed; tuned knobs are now frozen into each bundle |
 | The env and the **live SAC client** clipped commands to a fixed box sized for a 1520 px pane | on wider panes the blue got stuck at x = 1492; explained the mysterious "≈ 2 pp env pessimism under harsh" (harsh randomises the pane); invalidated all earlier harsh env-route rows | **yes** — on a real screen wider than 1520 px the live SAC would have pinned the blue. Fixed |
 
 ## Decision tree for the Windows day
@@ -63,9 +64,7 @@ Read this first. Details: `reports/COMPARATIVE_STUDY.md` (all approaches, all ta
  3. fit_profile.py → a 'windows' profile → re-run the sweep on it → pick per cell
 ```
 
-⚠️ Two deployment gaps to close before live SAC: `export_policy.py` / `run_live.py` have **no path yet for the
-blend-gate policy** and for `jpf_sa`-based residuals with stall features (the residual-on-`lead` bundle works). That
-is ~1–2 h of work; say the word and I'll do it first thing.
+✅ **Deployment gap closed overnight:** every SAC variant (blend-gate on `jpf`/`jpf_sa`, residual on `jpf`/`jpf_sa`, pure SAC) loads in `run_live.py --policy sac --bundle deploy/<name>` and sends *exactly* the commands the evaluation environment sends (0 of ~2,000 differ per run). Bundles: `deploy/blend_jpf_s1`, `deploy/blend_jpf_sa_s1`, `deploy/residual_jpf_sa_s0`, `deploy/pure_dr2_s0` (table and command lines in `deploy/README.md` and `WINDOWS_README.md` §4b). Per-command latency 1.6–1.8 ms p50 / ~4.2 ms p99 for the jpf-family (upper bounds, measured under load), 0.5 ms for pure SAC — all inside the 5.5 ms clock.
 
 ## Questions for you
 
