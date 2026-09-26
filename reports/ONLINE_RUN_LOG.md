@@ -102,3 +102,28 @@ Screenshots were used only to look at the desktop; nothing in the code uses them
 
   - Likely cause: ~98 % of the training transitions are at the box edge with reward −1 whatever the action. The critic's gradient there says nothing about the offset that works when the green is reachable, and the policy is shared across both regimes.
   - Candidate follow-up for the morning, not applied tonight: sample reachable transitions preferentially (or train only on them). The `unreachable` tag is already stored per transition.
+
+## 08:46: hourly check (3 h 16 min into overnight2)
+
+- **Processes**: actor and learner alive.
+  - Actor: 0 restarts.
+  - Learner: the 1 deliberate restart only.
+  - 0 exceptions, 0 reconnects, 2 probes (start only), 1,120 weight reloads.
+- **Outputs**:
+  - Log rotation at 05:30, 06:30, 07:30 and 08:30.
+  - Latest checkpoint 08:35 (518k updates).
+- **Actor**: 765k packets; 463k verified transitions; ~64 packets/s and 64–69 % applied.
+  - 620 HOLDs in total, all recovered.
+- **Learner**: ~48 updates/s, 549k updates.
+  - Critic loss 0.071 (falling), α ≈ 0.0027, Q ≈ −7.75.
+- **Reachable packets**: 14,319 of 765,550 (1.9 %).
+- **Pooled hit rate on reachable packets, whole run**:
+
+  | Mode | Reachable packets | Hit rate |
+  |---|---|---|
+  | Echo | 408 | 67.2 % |
+  | Eval (deterministic) | 810 | 30.2 % |
+  | Train (with exploration) | 4,850 | 34.7 % |
+
+  - Eval since 07:40: 42.9 % (n = 210). Rising, but still below echo.
+- **Action**: none. Nothing is dead.
