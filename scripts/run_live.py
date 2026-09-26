@@ -202,6 +202,10 @@ class ControllerDriver:
         self.guard = AckGuard(obs_mode=cfg.obs_mode, max_inflight=max_inflight, min_send_ms=min_send_ms,
                               max_idle_ms=max_idle_ms)
         self._sent_hook = getattr(ctrl, "sent", None)  # policies that track the command actually sent (dither)
+        from chase.live.reach import ReachLimiter
+
+        self.reach = ReachLimiter()  # learns the app's command clamp from bytes 8-15 (chase/live/reach.py)
+        ctrl.reach = self.reach
         if hasattr(ctrl, "attach_guard"):
             ctrl.attach_guard(self.guard)
         self.paths = PathStats(jump_px)
@@ -230,6 +234,8 @@ class ControllerDriver:
     def observe(self, t_us: int, o: Observation) -> None:
         self.ctrl.observe(int(t_us), o.gx, o.gy, o.bx, o.by, bool(o.ex), bool(o.ey))
         self.guard.observe(t_us / 1000.0, o.gx, o.gy, o.bx, o.by)
+        if self.cfg.obs_mode == "abs_diff":
+            self.reach.observe(t_us / 1000.0, o.gx, o.gy, o.bx, o.by)
         self.paths.observe(o)
 
     def command(self, t_us: int) -> tuple[int, int] | None:
@@ -246,8 +252,9 @@ class ControllerDriver:
         if self._sent_hook is not None:
             self._sent_hook(int(t_us), int(x), int(y))
         self.guard.record_command(t_us / 1000.0, x, y)
+        self.reach.record(t_us / 1000.0, x, y)
         try:
-            d = self.ctrl.diagnostics()
+            d = {**self.ctrl.diagnostics(), **self.reach.diagnostics()}
         except Exception:  # noqa: BLE001 - a foreign controller's diagnostics must never stop the loop
             return
         self._diag_n += 1

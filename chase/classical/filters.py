@@ -599,6 +599,9 @@ class FilterController:
                 fc_mean = base.astype(float)
                 sig = np.zeros(2)
         cmd = self.pane.clip(base + self.offset)
+        reach = getattr(self, "reach", None)  # live: the app's learned command range (chase/live/reach.py)
+        if reach is not None:
+            cmd = np.asarray(reach.clip(int(cmd[0]), int(cmd[1])), dtype=np.int64)
         seq, x, y = self.delay.record_command(t_ms, int(cmd[0]), int(cmd[1]))
         self.n_commands += 1
         self.last = {"horizon_ms": float(horizon), "pred_x": float(fc_mean[0]), "pred_y": float(fc_mean[1]),
