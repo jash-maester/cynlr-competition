@@ -70,3 +70,23 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   earlier harsh env-route rows (SAC, env:jpf, oracle) are invalid; wave-1 SACs saw harsh in 5 % of training with the
   bug; wave 2 excludes harsh (unaffected, and its running processes keep the old code, which only matters on
   randomised panes). P5 eval runs with the fixed code.
+- 05:42 — P4 done — **Wave 2** (`results/autoresearch/wave2.md`, same paths as wave 1). Average Error % over the 6
+  noise profiles (s_nominal, s_relaxed, s_heavy, s_extreme, f_rxslow, realistic):
+  | method | (200,50) | (300,25) | (100,10) |
+  |---|---|---|---|
+  | lead | 2.96 | 2.39 | 11.34 |
+  | jpf | 2.47 | 2.07 | 11.28 |
+  | jpf_sa (classical, stall-aware) | **2.23** | 1.62 | 13.03 |
+  | residual SAC on jpf (w1, 2 seeds) | 2.76 | 2.03 | 10.83 |
+  | blend-gate SAC on jpf (3 seeds) | 2.58 | 1.99 | **10.02** |
+  | blend-gate SAC on jpf_sa (2 seeds) | 2.55 | 1.98 | 10.76 |
+  | residual SAC on jpf_sa (1 seed) | 2.63 | 1.77 | 11.84 |
+  | pure SAC (w1 / w2) | 2.93 / 2.73 | **1.61** / 1.68 | 10.71 / 10.55 |
+  Per profile: residual-on-jpf_sa is best of all under relaxed stalls at (200,50) 1.34 and (300,25) 1.02; pure SAC
+  is best under extreme stalls everywhere (≈ 2.7 vs ≈ 5–5.5); every jpf-based method (classical or SAC) suffers under
+  extreme stalls; pure SAC remains weak under `realistic` at (200,50) (7.0–8.1).
+  *Verdict:* no single winner. SAC wins where the structured filter is weak (N = 100) or its assumptions break
+  (extreme stalls); the stall-aware classical filter wins where its assumptions hold (N ≥ 200, moderate noise).
+  *Decision:* with ~3 h left, **wave 3 = extra seeds** (blend on jpf_sa s2, residual on jpf_sa s1/s2, pure s1, blend on
+  jpf s3) so every main SAC variant has ≥ 3 seeds (≥ 2 for pure); auto-eval after training (≈ 08:20 → 08:50). Final
+  docs written in parallel.
