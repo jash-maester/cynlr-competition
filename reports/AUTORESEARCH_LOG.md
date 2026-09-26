@@ -90,3 +90,4 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   *Decision:* with ~3 h left, **wave 3 = extra seeds** (blend on jpf_sa s2, residual on jpf_sa s1/s2, pure s1, blend on
   jpf s3) so every main SAC variant has ≥ 3 seeds (≥ 2 for pure); auto-eval after training (≈ 08:20 → 08:50). Final
   docs written in parallel.
+- 05:44 — docs + deploy — COMPARATIVE_STUDY §4/§6/§7 and MORNING_BRIEF.md written. Agent launched to add live/export support for blend-gate and jpf/jpf_sa-based SAC bundles (the gap flagged in the brief). Wave 3 training until ≈ 08:10, auto-eval after.
