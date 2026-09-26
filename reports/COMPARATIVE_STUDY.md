@@ -69,7 +69,10 @@ The overnight experiments (noise sweep, wave-1/2 SAC) are in §5–§6 and `repo
 | delay-aware layers | — | the delay is already well estimated by the base; no measurable gain |
 | proxy reward + n-step | needs no twin ground truth | noisier credit than the aligned reward: worse on both cells |
 | residual SAC on jpf | best nominal results at (300, 25) and (100, 10) | slightly worse than jpf at (200, 50); does not generalise to stall-heavy timing |
-| blend-gate SAC (overnight) | *hypothesis:* learns to fall back to lead when jpf's clock is unreliable | *to be measured* (§6) |
+| **jpf_sa** (stall-aware jpf, overnight) | detects stalls from packets and shifts the junction clock: best classical under 10–60 ms stalls at N ≥ 200 (§6) | detection recall only 0.5–0.65; hurts at N = 100 (false alarms at slow per-tick motion); no help under extreme stalls |
+| **blend-gate SAC** (overnight) | learns how much to trust jpf vs lead; best at N = 100 (−1.3 pp vs jpf on average, 3 seeds) | at N ≥ 200 it hovers near its base; cannot rescue a confidently wrong junction clock (extreme stalls) |
+| residual SAC on jpf_sa (overnight) | best of all methods under relaxed stalls (1.34 % at (200, 50)) | inherits jpf_sa's weaknesses at N = 100 and under extreme stalls; 1 seed so far |
+| pure SAC with broad randomisation (overnight) | no junction clock → the only method that survives extreme stalls (≈ 2.7 % vs ≈ 5.5 %) | brittle outside its training mixture (7–8 % under `realistic` at (200, 50)) |
 
 ## 5. Sim-to-real stress test (overnight noise sweep)
 
