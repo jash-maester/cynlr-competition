@@ -1,0 +1,79 @@
+# Morning brief — overnight autoresearch (2026-09-25 22:48 → 2026-09-26 ~09:00)
+
+Read this first. Details: `reports/COMPARATIVE_STUDY.md` (all approaches, all tables), `reports/RL_FORMULATION.md`
+(the RL problem from first principles, with diagrams), `reports/AUTORESEARCH_LOG.md` (every decision and why).
+
+## TL;DR
+
+1. **You were right: the nominal simulator is optimistic, in one specific way — UI-thread stalls.** With stalls of
+   10–60 ms at ≥ 0.3 % (plausible on a busy Windows laptop), the sub-1 % result at the default cell becomes ~1.3–2.5 %,
+   and `jpf`'s advantage over `lead` disappears. Every other noise factor is second-order except a network hop.
+2. **SAC earns its place where the hand-built model is weak or its assumptions break:**
+   - fast motion, tiny target (speed 100 / size 10): blend-gate SAC is 1.3 pp better than `jpf` on average over six
+     noise profiles (3 seeds);
+   - relaxed stalls at N ≥ 200: residual SAC on the stall-aware `jpf_sa` is the best method of all (1.34 % vs 2.35 %
+     for `jpf` at (200, 50));
+   - extreme stalls: pure SAC is the only method that survives (≈ 2.7 % vs ≈ 5.5 % for everything with a junction clock).
+3. **Where the model's assumptions hold, the structured classical filter still wins** (stall-aware `jpf_sa`, built
+   tonight: 0.79 % at the default cell under nominal stalls). The best systems combine the two.
+4. **Two real bugs found and fixed**, one of which would have hurt on the real machine (below).
+
+## The night as a flow
+
+```
+ 22:48  setup ── caffeinate · 14 noise profiles (stall axis s_*, one-factor f_*, 'realistic')
+   │            fairness fix: unknown profiles used UNTUNED knobs → now nominal-tuned
+   ▼
+ 22:52  P1  noise sweep (lead, jpf, oracle, SAC-on-jpf, pure SAC × 14 profiles × 3 cells)
+   │        ⇒ UI stalls dominate; jpf's junction clock is the single point of failure
+   ├──────► P1'  build blend-gate SAC (3rd action g: lead ↔ jpf) + broad-DR configs
+   ├──────► P1'' stall awareness: StallDetector, jpf_sa, stall features   ⇒ jpf_sa −0.6/−0.7 pp under stalls (N≥200)
+   ▼
+ 23:41  P2  wave 1: residual-on-jpf ×2, blend-gate ×2, pure SAC ×1 (broad noise mix, 2 h 20 min each)
+   ▼
+ 02:05  P3  evaluate wave 1 (7 profiles × 3 cells, 64 paths, paired)
+   │        ⇒ SAC wins at N=100; jpf_sa wins at N≥200; pure SAC survives extreme stalls
+   │        ⇒ anomaly: oracle fails on some harsh paths ──► agent ──► BUG: fixed clip box (env + live SAC)
+   ▼
+ 03:05  P4  wave 2 (R2+R5): blend-gate on jpf_sa ×2, residual on jpf_sa ×1, pure SAC v2 ×1, blend on jpf seed 3
+   ▼
+ 05:42  evaluate wave 2 ⇒ no single winner; recommendation = decision tree by measured stall level
+   ▼
+ 05:45  wave 3: extra seeds for the leading SAC variants (auto-eval ≈ 08:20 → 08:50)
+   ▼
+ ~09:00 final numbers into COMPARATIVE_STUDY §6–7 and this brief
+```
+
+## Bugs caught overnight (both fixed, tested, committed)
+
+| Bug | Effect | Would it hit Windows? |
+|---|---|---|
+| Unknown timing profiles fell back to **untuned** classical knobs | the robustness sweep would have understated `lead`/`jpf` | no (evaluation-only) |
+| The env and the **live SAC client** clipped commands to a fixed box sized for a 1520 px pane | on wider panes the blue got stuck at x = 1492; explained the mysterious "≈ 2 pp env pessimism under harsh" (harsh randomises the pane); invalidated all earlier harsh env-route rows | **yes** — on a real screen wider than 1520 px the live SAC would have pinned the blue. Fixed |
+
+## Decision tree for the Windows day
+
+```
+ 1. install app, start it, run:  uv run python scripts/sysid.py passive   (≈ 5 min; logs stall distribution)
+ 2. read the stall stats:
+      ≤ 10–40 ms @ ~0.1 %  → nominal holds → run jpf_sa, then residual SAC on jpf_sa
+      10–60 ms @ 0.2–0.5 % → run residual SAC on jpf_sa (best under relaxed stalls), jpf_sa as fallback
+      ≥ 40 ms @ ≥ 1 %      → run pure SAC
+      speed 100 / size 10  → blend-gate SAC on jpf
+ 3. fit_profile.py → a 'windows' profile → re-run the sweep on it → pick per cell
+```
+
+⚠️ Two deployment gaps to close before live SAC: `export_policy.py` / `run_live.py` have **no path yet for the
+blend-gate policy** and for `jpf_sa`-based residuals with stall features (the residual-on-`lead` bundle works). That
+is ~1–2 h of work; say the word and I'll do it first thing.
+
+## Questions for you
+
+1. Which cell(s) will CynLR evaluate on (speed/size)? The best method differs by cell.
+2. Should the submission lead with the RL results (SAC where it wins) and present `jpf` as the structured base —
+   or the other way round? My suggestion: RL-first narrative, honest about where structure wins.
+3. Windows machine: native Windows laptop or VM? (A VM adds a network hop, which the sweep shows is costly.)
+
+## Status at the end of the night
+
+<!-- updated when wave 3 is evaluated -->
