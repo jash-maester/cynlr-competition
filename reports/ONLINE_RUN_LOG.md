@@ -57,3 +57,24 @@ Screenshots were used only to look at the desktop; nothing in the code uses them
 - **Checked and ruled out**: commands at the low edge (28), at 0.4 % of commands.
 - **Live state**: in train mode the app applies 45–65 % of commands. HOLD triggers ~4×/min and each one recovers in about 1 s.
 - **Reachability**: 93–100 % of packets had the ideal blue outside the measured box (x_hi 593), so the overall hit rate stays near 0 whatever the policy does. The reachable-packet hit rate is the number to read in the morning.
+
+## 06:44: hourly check (74 min into overnight2)
+
+- **Processes**: actor and learner both alive.
+  - Actor: 0 restarts.
+  - Learner: the 1 deliberate restart only.
+  - 0 exceptions, 0 reconnects, 419 weight reloads, 2 probes (both at start).
+- **Outputs**:
+  - Hourly session logs rotated at 05:30 and 06:30.
+  - Checkpoints every 15 min (43k → 173k updates).
+- **Actor**:
+  - 290k packets and 530k commands; 168k verified transitions.
+  - Train windows: ~62–67 packets/s, 60–70 % applied.
+  - 241 HOLDs so far (~3/min), all recovered.
+- **Learner**: ~48 updates/s, 197k updates.
+  - Critic loss 0.14, α ≈ 0.008, Q ≈ −8.1.
+  - Q ≈ −8.1 is consistent with the reward being almost always −1 (miss).
+- **Reachability is the binding constraint**: only **5,253 of 290,815 packets (1.8 %)** had the ideal blue inside the box.
+  - Eval windows with any reachable packets hit 35.9 % (05:51, n = 39) and 36.4 % (06:10, n = 22). The other eval and echo windows had no reachable packets at all.
+  - The reachable-hit numbers rest on tens of packets per window, so no conclusion about the policy is possible yet.
+- **Action**: none. Nothing is dead.
