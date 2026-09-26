@@ -92,3 +92,8 @@ Format: time — phase — what happened → decision. Plan and decision rules: 
   docs written in parallel.
 - 05:44 — docs + deploy — COMPARATIVE_STUDY §4/§6/§7 and MORNING_BRIEF.md written. Agent launched to add live/export support for blend-gate and jpf/jpf_sa-based SAC bundles (the gap flagged in the brief). Wave 3 training until ≈ 08:10, auto-eval after.
 - 06:11 — deploy done — live/export for all SAC variants (0 differing commands vs env); bugs fixed: live jpf base with untuned knobs; blend clip box. Bundles in deploy/.
+- 08:35 — P5 done — **Wave 3** evaluated (`results/autoresearch/wave3.md`). With 3–4 seeds per SAC variant the
+  wave-2 conclusions hold (differences that matter are several seed-sds wide): residual SAC on jpf_sa best under
+  relaxed stalls (200,50) 1.33 ± 0.08 and (300,25) 1.05 ± 0.04; pure SAC best under heavy/extreme stalls (1.82 / 2.78 at
+  (200,50)); blend-gate SAC on jpf best at (100,10) (10.18 ± 0.48 avg vs jpf 11.28); jpf_sa best on average at N ≥ 200.
+  COMPARATIVE_STUDY §6–7 and MORNING_BRIEF finalised. Scheduler cancelled. End of the overnight run.

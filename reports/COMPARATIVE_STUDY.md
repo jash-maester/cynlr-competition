@@ -201,7 +201,49 @@ observation noise and a network hop added. Same 64 paths per cell as wave 1 (`re
    relied on that clock (pure SAC).
 3. The learned gate helps most where it is needed most (N = 100); at N ≥ 200 it hovers near the base.
 
-## 7. Recommendation (provisional until the wave-3 seeds are in)
+### Wave 3 (05:45 → 08:35): seeds, and the final table
+
+Extra seeds so every main SAC variant has 3–4 (`reports/results/autoresearch/wave3.md`; same 64 paths per cell as
+waves 1–2, so all rows are paired). **Mean ± sd across training seeds**, Error %:
+
+**(200, 50)** — the app's default cell
+
+| method (seeds) | s_nominal | s_relaxed | s_heavy | s_extreme | f_rxslow | realistic | avg |
+|---|---|---|---|---|---|---|---|
+| lead | 1.85 | 2.53 | 2.65 | 5.48 | 2.02 | 3.26 | 2.96 |
+| jpf | 0.96 | 2.35 | 2.63 | 5.46 | 1.17 | **2.24** | 2.47 |
+| **jpf_sa** | **0.79** | 1.65 | 2.00 | 5.48 | **0.97** | 2.46 | **2.23** |
+| residual SAC on jpf (2) | 0.92 ± .05 | 2.42 ± .06 | 2.81 ± .13 | 5.46 ± .17 | 1.09 ± .02 | 3.84 ± 1.08 | 2.76 ± .14 |
+| blend-gate SAC on jpf (4) | 0.96 ± .11 | 1.89 ± .17 | 2.77 ± .18 | 5.67 ± .37 | 1.23 ± .06 | 2.87 ± .21 | 2.56 ± .13 |
+| blend-gate SAC on jpf_sa (3) | 0.86 ± .04 | 1.70 ± .14 | 2.06 ± .23 | 6.02 ± .78 | 1.30 ± .11 | 2.73 ± .08 | 2.44 ± .21 |
+| **residual SAC on jpf_sa (3)** | 0.92 ± .05 | **1.33 ± .08** | 2.14 ± .14 | 6.37 ± .25 | 1.22 ± .04 | 3.41 ± .25 | 2.56 ± .05 |
+| **pure SAC (3)** | 1.47 ± .06 | 1.58 ± .06 | **1.82 ± .08** | **2.78 ± .14** | 1.70 ± .06 | 7.82 ± .57 | 2.86 ± .09 |
+
+**(300, 25)**
+
+| method (seeds) | s_nominal | s_relaxed | s_heavy | s_extreme | f_rxslow | realistic | avg |
+|---|---|---|---|---|---|---|---|
+| jpf | 1.22 | 1.68 | 2.33 | 5.18 | 0.92 | 1.10 | 2.07 |
+| **jpf_sa** | **0.64** | 1.20 | **1.51** | 4.87 | **0.75** | **0.78** | **1.62** |
+| blend-gate SAC on jpf_sa (3) | 0.88 ± .29 | 1.21 ± .08 | 2.01 ± .31 | 5.49 ± .24 | 1.03 ± .07 | 0.88 ± .11 | 1.92 ± .14 |
+| residual SAC on jpf_sa (3) | **0.64 ± .03** | **1.05 ± .04** | 1.61 ± .04 | 5.46 ± .27 | 0.97 ± .10 | 0.90 ± .17 | 1.77 ± .01 |
+| pure SAC (3) | 1.24 ± .03 | 1.43 ± .03 | 1.57 ± .05 | **3.25 ± .37** | 1.51 ± .04 | 1.11 ± .03 | 1.68 ± .06 |
+
+**(100, 10)** — fast motion, tiny target
+
+| method (seeds) | s_nominal | s_relaxed | s_heavy | s_extreme | f_rxslow | realistic | avg |
+|---|---|---|---|---|---|---|---|
+| lead | 9.44 | 10.74 | 11.89 | **13.83** | 9.95 | 12.21 | 11.34 |
+| jpf | 9.05 | 10.67 | 12.33 | 14.01 | 9.20 | 12.41 | 11.28 |
+| **blend-gate SAC on jpf (4)** | **7.03 ± .89** | **8.88 ± .60** | 10.50 ± .77 | 16.24 ± 1.00 | **8.33 ± .58** | **10.10 ± .58** | **10.18 ± .48** |
+| blend-gate SAC on jpf_sa (3) | 7.16 ± .57 | 10.01 ± .60 | 9.91 ± 1.40 | 17.59 ± .68 | 8.85 ± .26 | 11.08 ± .69 | 10.76 ± .12 |
+| pure SAC (3) | 8.87 ± .36 | 9.51 ± .10 | **9.92 ± .38** | 13.52 ± .76 | 11.18 ± .20 | 11.56 ± .39 | 10.76 ± .19 |
+
+**The seeds confirm the wave-2 picture:** the differences that matter (residual on `jpf_sa` under relaxed stalls,
+pure SAC under heavy/extreme stalls, blend-gate at N = 100) are several seed-sds wide; the averages at N ≥ 200 between
+the SAC variants are not.
+
+## 7. Recommendation (final, 3–4 seeds per SAC variant)
 
 ```
                                measure UI stalls on Windows (sysid passive)

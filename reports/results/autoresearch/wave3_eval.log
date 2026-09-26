@@ -1,0 +1,253 @@
+6 methods (jpf, sac:blend_jpf_sa_dr2@200x50/seed2, sac:residual_jpf_sa_dr2@200x50/seed1, sac:residual_jpf_sa_dr2@200x50/seed2, sac:pure_dr2@200x50/seed1, sac:blend_jpf_dr2@200x50/seed3) x 6 profiles x 3 cells = 108 jobs, 64 paths/cell, clock 5.5, workers 6
+[  1/108] s_nominal (200, 50.0) jpf                          mean   0.96 p95   2.98 pass  60.9 % [48, 73] (64 paths, 37 s)
+[  2/108] s_nominal (200, 50.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   0.84 p95   2.17 pass  56.2 % [44, 69] (64 paths, 109 s)
+[  3/108] s_nominal (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   0.98 p95   2.93 pass  53.1 % [41, 66] (64 paths, 106 s)
+[  4/108] s_nominal (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   0.92 p95   2.77 pass  60.9 % [48, 73] (64 paths, 106 s)
+[  5/108] s_nominal (200, 50.0) sac:pure_dr2@200x50/seed1    mean   1.40 p95   2.98 pass  26.6 % [16, 38] (64 paths, 48 s)
+[  6/108] s_nominal (200, 50.0) sac:blend_jpf_dr2@200x50/seed3 mean   0.87 p95   2.63 pass  64.1 % [52, 75] (64 paths, 99 s)
+[  7/108] s_nominal (300, 25.0) jpf                          mean   1.22 p95   3.35 pass  50.0 % [38, 62] (64 paths, 69 s)
+[  8/108] s_nominal (300, 25.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   0.69 p95   1.54 pass  75.0 % [64, 84] (64 paths, 175 s)
+[  9/108] s_nominal (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   0.61 p95   1.34 pass  82.8 % [73, 91] (64 paths, 169 s)
+[ 10/108] s_nominal (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   0.63 p95   1.65 pass  78.1 % [67, 88] (64 paths, 169 s)
+[ 11/108] s_nominal (300, 25.0) sac:pure_dr2@200x50/seed1    mean   1.21 p95   2.42 pass  42.2 % [31, 55] (64 paths, 87 s)
+[ 12/108] s_nominal (300, 25.0) sac:blend_jpf_dr2@200x50/seed3 mean   1.23 p95   3.05 pass  45.3 % [33, 58] (64 paths, 159 s)
+[ 13/108] s_nominal (100, 10.0) jpf                          mean   9.05 p95  18.54 pass   3.1 % [0, 8] (64 paths, 27 s)
+[ 14/108] s_nominal (100, 10.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   6.36 p95  14.70 pass   3.1 % [0, 8] (64 paths, 62 s)
+[ 15/108] s_nominal (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   7.91 p95  15.77 pass   0.0 % [0, 0] (64 paths, 63 s)
+[ 16/108] s_nominal (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   7.90 p95  18.79 pass   1.6 % [0, 5] (64 paths, 61 s)
+[ 17/108] s_nominal (100, 10.0) sac:pure_dr2@200x50/seed1    mean   8.96 p95  19.08 pass   3.1 % [0, 8] (64 paths, 30 s)
+[ 18/108] s_nominal (100, 10.0) sac:blend_jpf_dr2@200x50/seed3 mean   8.30 p95  17.30 pass   1.6 % [0, 5] (64 paths, 59 s)
+[ 19/108] s_relaxed (200, 50.0) jpf                          mean   2.35 p95   6.30 pass  29.7 % [19, 41] (64 paths, 49 s)
+[ 20/108] s_relaxed (200, 50.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   1.58 p95   4.46 pass  46.9 % [34, 59] (64 paths, 119 s)
+[ 21/108] s_relaxed (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   1.22 p95   3.70 pass  60.9 % [48, 72] (64 paths, 115 s)
+[ 22/108] s_relaxed (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   1.42 p95   4.22 pass  43.8 % [31, 56] (64 paths, 115 s)
+[ 23/108] s_relaxed (200, 50.0) sac:pure_dr2@200x50/seed1    mean   1.50 p95   3.01 pass  28.1 % [17, 39] (64 paths, 60 s)
+[ 24/108] s_relaxed (200, 50.0) sac:blend_jpf_dr2@200x50/seed3 mean   1.72 p95   3.63 pass  34.4 % [23, 45] (64 paths, 109 s)
+[ 25/108] s_relaxed (300, 25.0) jpf                          mean   1.68 p95   3.99 pass  34.4 % [23, 45] (64 paths, 67 s)
+[ 26/108] s_relaxed (300, 25.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   1.22 p95   3.01 pass  42.2 % [31, 55] (64 paths, 173 s)
+[ 27/108] s_relaxed (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   1.10 p95   2.64 pass  48.4 % [36, 61] (64 paths, 171 s)
+[ 28/108] s_relaxed (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   1.02 p95   2.45 pass  64.1 % [52, 75] (64 paths, 174 s)
+[ 29/108] s_relaxed (300, 25.0) sac:pure_dr2@200x50/seed1    mean   1.47 p95   3.27 pass  28.1 % [19, 39] (64 paths, 89 s)
+[ 30/108] s_relaxed (300, 25.0) sac:blend_jpf_dr2@200x50/seed3 mean   1.49 p95   3.75 pass  45.3 % [33, 56] (64 paths, 161 s)
+[ 31/108] s_relaxed (100, 10.0) jpf                          mean  10.67 p95  26.93 pass   1.6 % [0, 5] (64 paths, 28 s)
+[ 32/108] s_relaxed (100, 10.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   9.90 p95  20.22 pass   0.0 % [0, 0] (64 paths, 63 s)
+[ 33/108] s_relaxed (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean  14.71 p95  27.84 pass   0.0 % [0, 0] (64 paths, 64 s)
+[ 34/108] s_relaxed (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean  10.24 p95  22.80 pass   0.0 % [0, 0] (64 paths, 60 s)
+[ 35/108] s_relaxed (100, 10.0) sac:pure_dr2@200x50/seed1    mean   9.65 p95  18.74 pass   3.1 % [0, 8] (64 paths, 31 s)
+[ 36/108] s_relaxed (100, 10.0) sac:blend_jpf_dr2@200x50/seed3 mean   9.71 p95  21.71 pass   1.6 % [0, 5] (64 paths, 58 s)
+[ 37/108] s_heavy  (200, 50.0) jpf                          mean   2.63 p95   6.16 pass  17.2 % [8, 27] (64 paths, 47 s)
+[ 38/108] s_heavy  (200, 50.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   1.97 p95   4.85 pass  34.4 % [23, 47] (64 paths, 123 s)
+[ 39/108] s_heavy  (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   1.95 p95   5.85 pass  34.4 % [23, 47] (64 paths, 122 s)
+[ 40/108] s_heavy  (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   2.30 p95   7.67 pass  34.4 % [23, 47] (64 paths, 119 s)
+[ 41/108] s_heavy  (200, 50.0) sac:pure_dr2@200x50/seed1    mean   1.72 p95   3.99 pass  26.6 % [16, 38] (64 paths, 63 s)
+[ 42/108] s_heavy  (200, 50.0) sac:blend_jpf_dr2@200x50/seed3 mean   2.97 p95   5.18 pass   6.2 % [2, 12] (64 paths, 112 s)
+[ 43/108] s_heavy  (300, 25.0) jpf                          mean   2.33 p95   5.99 pass  18.8 % [9, 28] (64 paths, 67 s)
+[ 44/108] s_heavy  (300, 25.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   1.59 p95   4.37 pass  31.2 % [20, 42] (64 paths, 177 s)
+[ 45/108] s_heavy  (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   1.61 p95   3.77 pass  31.2 % [20, 44] (64 paths, 171 s)
+[ 46/108] s_heavy  (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   1.56 p95   4.09 pass  39.1 % [28, 52] (64 paths, 171 s)
+[ 47/108] s_heavy  (300, 25.0) sac:pure_dr2@200x50/seed1    mean   1.52 p95   3.07 pass  23.4 % [14, 34] (64 paths, 91 s)
+[ 48/108] s_heavy  (300, 25.0) sac:blend_jpf_dr2@200x50/seed3 mean   2.71 p95   6.02 pass  15.6 % [8, 25] (64 paths, 154 s)
+[ 49/108] s_heavy  (100, 10.0) jpf                          mean  12.33 p95  27.52 pass   0.0 % [0, 0] (64 paths, 27 s)
+[ 50/108] s_heavy  (100, 10.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean  11.87 p95  24.92 pass   0.0 % [0, 0] (64 paths, 60 s)
+[ 51/108] s_heavy  (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean  11.48 p95  24.11 pass   0.0 % [0, 0] (64 paths, 63 s)
+[ 52/108] s_heavy  (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean  11.00 p95  22.15 pass   0.0 % [0, 0] (64 paths, 60 s)
+[ 53/108] s_heavy  (100, 10.0) sac:pure_dr2@200x50/seed1    mean  10.42 p95  24.71 pass   1.6 % [0, 5] (64 paths, 31 s)
+[ 54/108] s_heavy  (100, 10.0) sac:blend_jpf_dr2@200x50/seed3 mean  10.57 p95  22.10 pass   3.1 % [0, 8] (64 paths, 58 s)
+[ 55/108] s_extreme (200, 50.0) jpf                          mean   5.46 p95  11.15 pass   3.1 % [0, 8] (64 paths, 48 s)
+[ 56/108] s_extreme (200, 50.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   5.24 p95  11.45 pass   4.7 % [0, 11] (64 paths, 116 s)
+[ 57/108] s_extreme (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   6.11 p95  12.16 pass   1.6 % [0, 5] (64 paths, 116 s)
+[ 58/108] s_extreme (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   6.28 p95  13.04 pass   3.1 % [0, 8] (64 paths, 112 s)
+[ 59/108] s_extreme (200, 50.0) sac:pure_dr2@200x50/seed1    mean   2.97 p95   8.26 pass  10.9 % [3, 19] (64 paths, 65 s)
+[ 60/108] s_extreme (200, 50.0) sac:blend_jpf_dr2@200x50/seed3 mean   5.50 p95  10.99 pass   3.1 % [0, 8] (64 paths, 109 s)
+[ 61/108] s_extreme (300, 25.0) jpf                          mean   5.18 p95  11.66 pass   7.8 % [2, 14] (64 paths, 70 s)
+[ 62/108] s_extreme (300, 25.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   5.33 p95  10.75 pass   7.8 % [2, 14] (64 paths, 175 s)
+[ 63/108] s_extreme (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   5.83 p95  12.09 pass   1.6 % [0, 5] (64 paths, 169 s)
+[ 64/108] s_extreme (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   5.33 p95   9.99 pass   4.7 % [0, 9] (64 paths, 167 s)
+[ 65/108] s_extreme (300, 25.0) sac:pure_dr2@200x50/seed1    mean   3.64 p95   7.89 pass   9.4 % [3, 17] (64 paths, 99 s)
+[ 66/108] s_extreme (300, 25.0) sac:blend_jpf_dr2@200x50/seed3 mean   4.77 p95   9.97 pass   6.2 % [2, 12] (64 paths, 162 s)
+[ 67/108] s_extreme (100, 10.0) jpf                          mean  14.01 p95  24.78 pass   0.0 % [0, 0] (64 paths, 27 s)
+[ 68/108] s_extreme (100, 10.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean  17.22 p95  31.29 pass   0.0 % [0, 0] (64 paths, 63 s)
+[ 69/108] s_extreme (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean  18.01 p95  33.07 pass   0.0 % [0, 0] (64 paths, 59 s)
+[ 70/108] s_extreme (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean  18.78 p95  35.30 pass   0.0 % [0, 0] (64 paths, 63 s)
+[ 71/108] s_extreme (100, 10.0) sac:pure_dr2@200x50/seed1    mean  14.59 p95  26.51 pass   1.6 % [0, 5] (64 paths, 34 s)
+[ 72/108] s_extreme (100, 10.0) sac:blend_jpf_dr2@200x50/seed3 mean  17.36 p95  35.12 pass   0.0 % [0, 0] (64 paths, 59 s)
+[ 73/108] f_rxslow (200, 50.0) jpf                          mean   1.17 p95   4.26 pass  54.7 % [44, 67] (64 paths, 45 s)
+[ 74/108] f_rxslow (200, 50.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   1.20 p95   2.77 pass  35.9 % [25, 48] (64 paths, 111 s)
+[ 75/108] f_rxslow (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   1.17 p95   2.82 pass  42.2 % [30, 55] (64 paths, 109 s)
+[ 76/108] f_rxslow (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   1.23 p95   3.27 pass  46.9 % [34, 58] (64 paths, 108 s)
+[ 77/108] f_rxslow (200, 50.0) sac:pure_dr2@200x50/seed1    mean   1.66 p95   3.18 pass  26.6 % [17, 38] (64 paths, 59 s)
+[ 78/108] f_rxslow (200, 50.0) sac:blend_jpf_dr2@200x50/seed3 mean   1.18 p95   2.34 pass  43.8 % [31, 56] (64 paths, 104 s)
+[ 79/108] f_rxslow (300, 25.0) jpf                          mean   0.92 p95   2.54 pass  62.5 % [50, 73] (64 paths, 59 s)
+[ 80/108] f_rxslow (300, 25.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   1.01 p95   2.54 pass  57.8 % [45, 69] (64 paths, 161 s)
+[ 81/108] f_rxslow (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   0.90 p95   2.19 pass  65.6 % [55, 77] (64 paths, 156 s)
+[ 82/108] f_rxslow (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   0.91 p95   2.42 pass  59.4 % [47, 72] (64 paths, 157 s)
+[ 83/108] f_rxslow (300, 25.0) sac:pure_dr2@200x50/seed1    mean   1.57 p95   4.39 pass  32.8 % [20, 45] (64 paths, 88 s)
+[ 84/108] f_rxslow (300, 25.0) sac:blend_jpf_dr2@200x50/seed3 mean   1.04 p95   2.43 pass  56.2 % [44, 67] (64 paths, 150 s)
+[ 85/108] f_rxslow (100, 10.0) jpf                          mean   9.20 p95  25.54 pass   3.1 % [0, 8] (64 paths, 26 s)
+[ 86/108] f_rxslow (100, 10.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   9.10 p95  24.24 pass   0.0 % [0, 0] (64 paths, 59 s)
+[ 87/108] f_rxslow (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   9.98 p95  24.97 pass   0.0 % [0, 0] (64 paths, 56 s)
+[ 88/108] f_rxslow (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   9.73 p95  23.83 pass   1.6 % [0, 5] (64 paths, 57 s)
+[ 89/108] f_rxslow (100, 10.0) sac:pure_dr2@200x50/seed1    mean  11.01 p95  26.58 pass   0.0 % [0, 0] (64 paths, 30 s)
+[ 90/108] f_rxslow (100, 10.0) sac:blend_jpf_dr2@200x50/seed3 mean   8.85 p95  19.36 pass   4.7 % [0, 11] (64 paths, 55 s)
+[ 91/108] realistic (200, 50.0) jpf                          mean   2.24 p95   6.09 pass  28.1 % [17, 41] (64 paths, 44 s)
+[ 92/108] realistic (200, 50.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   2.62 p95   4.99 pass  15.6 % [8, 25] (64 paths, 104 s)
+[ 93/108] realistic (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   3.70 p95   8.70 pass   7.8 % [2, 14] (64 paths, 104 s)
+[ 94/108] realistic (200, 50.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   3.09 p95   6.95 pass  10.9 % [3, 19] (64 paths, 101 s)
+[ 95/108] realistic (200, 50.0) sac:pure_dr2@200x50/seed1    mean   8.31 p95  16.88 pass   1.6 % [0, 5] (64 paths, 59 s)
+[ 96/108] realistic (200, 50.0) sac:blend_jpf_dr2@200x50/seed3 mean   2.92 p95   6.35 pass   9.4 % [3, 17] (64 paths, 101 s)
+[ 97/108] realistic (300, 25.0) jpf                          mean   1.10 p95   2.75 pass  51.6 % [39, 64] (64 paths, 73 s)
+[ 98/108] realistic (300, 25.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean   0.90 p95   2.43 pass  65.6 % [53, 78] (64 paths, 184 s)
+[ 99/108] realistic (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean   0.67 p95   1.77 pass  79.7 % [69, 89] (64 paths, 178 s)
+[100/108] realistic (300, 25.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean   1.09 p95   2.99 pass  57.8 % [45, 69] (64 paths, 179 s)
+[101/108] realistic (300, 25.0) sac:pure_dr2@200x50/seed1    mean   1.14 p95   2.32 pass  45.3 % [33, 56] (64 paths, 95 s)
+[102/108] realistic (300, 25.0) sac:blend_jpf_dr2@200x50/seed3 mean   1.13 p95   2.66 pass  48.4 % [36, 59] (64 paths, 168 s)
+[103/108] realistic (100, 10.0) jpf                          mean  12.41 p95  31.49 pass   1.6 % [0, 5] (64 paths, 27 s)
+[104/108] realistic (100, 10.0) sac:blend_jpf_sa_dr2@200x50/seed2 mean  10.15 p95  23.19 pass   1.6 % [0, 5] (64 paths, 62 s)
+[105/108] realistic (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed1 mean  11.72 p95  24.78 pass   1.6 % [0, 5] (64 paths, 61 s)
+[106/108] realistic (100, 10.0) sac:residual_jpf_sa_dr2@200x50/seed2 mean  10.95 p95  27.21 pass   1.6 % [0, 5] (64 paths, 58 s)
+[107/108] realistic (100, 10.0) sac:pure_dr2@200x50/seed1    mean  11.46 p95  23.78 pass   3.1 % [0, 8] (64 paths, 29 s)
+[108/108] realistic (100, 10.0) sac:blend_jpf_dr2@200x50/seed3 mean   9.28 p95  20.03 pass   6.2 % [2, 12] (64 paths, 37 s)
+Profile **s_nominal**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:blend_jpf_sa_dr2@200x50 | sac:residual_jpf_sa_dr2@200x50 | sac:pure_dr2@200x50 | sac:blend_jpf_dr2@200x50 |
+|---|---|---|---|---|---|---|
+| 100 | 10 | **jpf** 9.05 (3) | 6.36 (3) | 7.90 ± 0.01 (1 ± 1) [2 seeds] | 8.96 (3) | 8.30 (2) |
+| 200 | 50 | **jpf** 0.96 (61) | 0.84 (56) | 0.95 ± 0.03 (57 ± 4) [2 seeds] | 1.40 (27) | 0.87 (64) |
+| 300 | 25 | **jpf** 1.22 (50) | 0.69 (75) | 0.62 ± 0.01 (80 ± 2) [2 seeds] | 1.21 (42) | 1.23 (45) |
+
+Profile **s_relaxed**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:blend_jpf_sa_dr2@200x50 | sac:residual_jpf_sa_dr2@200x50 | sac:pure_dr2@200x50 | sac:blend_jpf_dr2@200x50 |
+|---|---|---|---|---|---|---|
+| 100 | 10 | **jpf** 10.67 (2) | 9.90 (0) | 12.47 ± 2.23 (0 ± 0) [2 seeds] | 9.65 (3) | 9.71 (2) |
+| 200 | 50 | **jpf** 2.35 (30) | 1.58 (47) | 1.32 ± 0.10 (52 ± 9) [2 seeds] | 1.50 (28) | 1.72 (34) |
+| 300 | 25 | **jpf** 1.68 (34) | 1.22 (42) | 1.06 ± 0.04 (56 ± 8) [2 seeds] | 1.47 (28) | 1.49 (45) |
+
+Profile **s_heavy**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:blend_jpf_sa_dr2@200x50 | sac:residual_jpf_sa_dr2@200x50 | sac:pure_dr2@200x50 | sac:blend_jpf_dr2@200x50 |
+|---|---|---|---|---|---|---|
+| 100 | 10 | **jpf** 12.33 (0) | 11.87 (0) | 11.24 ± 0.24 (0 ± 0) [2 seeds] | 10.42 (2) | 10.57 (3) |
+| 200 | 50 | **jpf** 2.63 (17) | 1.97 (34) | 2.13 ± 0.18 (34 ± 0) [2 seeds] | 1.72 (27) | 2.97 (6) |
+| 300 | 25 | **jpf** 2.33 (19) | 1.59 (31) | 1.58 ± 0.03 (35 ± 4) [2 seeds] | 1.52 (23) | 2.71 (16) |
+
+Profile **s_extreme**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:blend_jpf_sa_dr2@200x50 | sac:residual_jpf_sa_dr2@200x50 | sac:pure_dr2@200x50 | sac:blend_jpf_dr2@200x50 |
+|---|---|---|---|---|---|---|
+| 100 | 10 | **jpf** 14.01 (0) | 17.22 (0) | 18.40 ± 0.39 (0 ± 0) [2 seeds] | 14.59 (2) | 17.36 (0) |
+| 200 | 50 | **jpf** 5.46 (3) | 5.24 (5) | 6.20 ± 0.08 (2 ± 1) [2 seeds] | 2.97 (11) | 5.50 (3) |
+| 300 | 25 | **jpf** 5.18 (8) | 5.33 (8) | 5.58 ± 0.25 (3 ± 2) [2 seeds] | 3.64 (9) | 4.77 (6) |
+
+Profile **f_rxslow**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:blend_jpf_sa_dr2@200x50 | sac:residual_jpf_sa_dr2@200x50 | sac:pure_dr2@200x50 | sac:blend_jpf_dr2@200x50 |
+|---|---|---|---|---|---|---|
+| 100 | 10 | **jpf** 9.20 (3) | 9.10 (0) | 9.85 ± 0.12 (1 ± 1) [2 seeds] | 11.01 (0) | 8.85 (5) |
+| 200 | 50 | **jpf** 1.17 (55) | 1.20 (36) | 1.20 ± 0.03 (45 ± 2) [2 seeds] | 1.66 (27) | 1.18 (44) |
+| 300 | 25 | **jpf** 0.92 (62) | 1.01 (58) | 0.90 ± 0.01 (62 ± 3) [2 seeds] | 1.57 (33) | 1.04 (56) |
+
+Profile **realistic**, entries are mean Error % (pass %); SAC groups: mean ± std across seeds.
+
+| speed | size | best classical | sac:blend_jpf_sa_dr2@200x50 | sac:residual_jpf_sa_dr2@200x50 | sac:pure_dr2@200x50 | sac:blend_jpf_dr2@200x50 |
+|---|---|---|---|---|---|---|
+| 100 | 10 | **jpf** 12.41 (2) | 10.15 (2) | 11.33 ± 0.39 (2 ± 0) [2 seeds] | 11.46 (3) | 9.28 (6) |
+| 200 | 50 | **jpf** 2.24 (28) | 2.62 (16) | 3.40 ± 0.30 (9 ± 2) [2 seeds] | 8.31 (2) | 2.92 (9) |
+| 300 | 25 | **jpf** 1.10 (52) | 0.90 (66) | 0.88 ± 0.21 (69 ± 11) [2 seeds] | 1.14 (45) | 1.13 (48) |
+
+Baseline: **jpf** (paired over path index; negative Δ mean / positive Δ pass = better).
+
+| profile | speed | size | method | n | Δ mean % [95 % CI] | Δ pass % [95 % CI] | win % |
+|---|---|---|---|---|---|---|---|
+| s_nominal | 100 | 10 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -2.69 [-3.84, -1.66] | +0 [-5, +5] | 69 |
+| s_nominal | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -1.14 [-2.27, -0.14] | -3 [-8, +0] | 59 |
+| s_nominal | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -1.15 [-2.25, -0.13] | -2 [-8, +3] | 59 |
+| s_nominal | 100 | 10 | sac:pure_dr2@200x50/seed1 | 64 | -0.09 [-1.21, +0.98] | +0 [-5, +5] | 48 |
+| s_nominal | 100 | 10 | sac:blend_jpf_dr2@200x50/seed3 | 64 | -0.75 [-2.01, +0.66] | -2 [-8, +3] | 58 |
+| s_relaxed | 100 | 10 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.77 [-2.45, +0.81] | -2 [-5, +0] | 50 |
+| s_relaxed | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | +4.04 [+2.37, +5.70] | -2 [-5, +0] | 25 |
+| s_relaxed | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -0.43 [-2.16, +1.32] | -2 [-5, +0] | 53 |
+| s_relaxed | 100 | 10 | sac:pure_dr2@200x50/seed1 | 64 | -1.02 [-2.39, +0.40] | +2 [-3, +8] | 53 |
+| s_relaxed | 100 | 10 | sac:blend_jpf_dr2@200x50/seed3 | 64 | -0.96 [-2.43, +0.61] | +0 [-5, +5] | 56 |
+| s_heavy | 100 | 10 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.46 [-1.75, +0.83] | +0 [+0, +0] | 47 |
+| s_heavy | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -0.84 [-2.37, +0.70] | +0 [+0, +0] | 59 |
+| s_heavy | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -1.33 [-2.67, +0.06] | +0 [+0, +0] | 59 |
+| s_heavy | 100 | 10 | sac:pure_dr2@200x50/seed1 | 64 | -1.91 [-3.37, -0.48] | +2 [+0, +5] | 61 |
+| s_heavy | 100 | 10 | sac:blend_jpf_dr2@200x50/seed3 | 64 | -1.76 [-3.43, -0.02] | +3 [+0, +8] | 59 |
+| s_extreme | 100 | 10 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | +3.21 [+1.30, +5.04] | +0 [+0, +0] | 36 |
+| s_extreme | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | +4.00 [+2.01, +5.98] | +0 [+0, +0] | 30 |
+| s_extreme | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | +4.77 [+2.60, +7.05] | +0 [+0, +0] | 33 |
+| s_extreme | 100 | 10 | sac:pure_dr2@200x50/seed1 | 64 | +0.58 [-0.91, +2.18] | +2 [+0, +5] | 48 |
+| s_extreme | 100 | 10 | sac:blend_jpf_dr2@200x50/seed3 | 64 | +3.35 [+1.49, +5.20] | +0 [+0, +0] | 36 |
+| f_rxslow | 100 | 10 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.10 [-1.20, +0.98] | -3 [-8, +0] | 48 |
+| f_rxslow | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | +0.78 [-0.53, +2.09] | -3 [-8, +0] | 33 |
+| f_rxslow | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | +0.53 [-0.59, +1.64] | -2 [-8, +3] | 45 |
+| f_rxslow | 100 | 10 | sac:pure_dr2@200x50/seed1 | 64 | +1.81 [+0.54, +3.11] | -3 [-8, +0] | 41 |
+| f_rxslow | 100 | 10 | sac:blend_jpf_dr2@200x50/seed3 | 64 | -0.35 [-1.55, +0.80] | +2 [-5, +8] | 48 |
+| realistic | 100 | 10 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -2.26 [-3.74, -0.84] | +0 [+0, +0] | 59 |
+| realistic | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -0.69 [-1.95, +0.59] | +0 [-5, +5] | 52 |
+| realistic | 100 | 10 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -1.46 [-2.97, -0.05] | +0 [+0, +0] | 55 |
+| realistic | 100 | 10 | sac:pure_dr2@200x50/seed1 | 64 | -0.95 [-2.67, +0.71] | +2 [+0, +5] | 52 |
+| realistic | 100 | 10 | sac:blend_jpf_dr2@200x50/seed3 | 64 | -3.12 [-4.43, -1.87] | +5 [+0, +11] | 70 |
+| s_nominal | 200 | 50 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.12 [-0.42, +0.16] | -5 [-19, +11] | 41 |
+| s_nominal | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | +0.02 [-0.28, +0.32] | -8 [-23, +8] | 41 |
+| s_nominal | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -0.04 [-0.37, +0.25] | +0 [-12, +14] | 38 |
+| s_nominal | 200 | 50 | sac:pure_dr2@200x50/seed1 | 64 | +0.43 [+0.14, +0.73] | -34 [-50, -19] | 27 |
+| s_nominal | 200 | 50 | sac:blend_jpf_dr2@200x50/seed3 | 64 | -0.09 [-0.40, +0.18] | +3 [-12, +19] | 41 |
+| s_relaxed | 200 | 50 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.77 [-1.43, -0.14] | +17 [+2, +33] | 61 |
+| s_relaxed | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -1.13 [-1.70, -0.57] | +31 [+17, +45] | 69 |
+| s_relaxed | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -0.93 [-1.53, -0.40] | +14 [+2, +27] | 64 |
+| s_relaxed | 200 | 50 | sac:pure_dr2@200x50/seed1 | 64 | -0.85 [-1.39, -0.33] | -2 [-16, +12] | 56 |
+| s_relaxed | 200 | 50 | sac:blend_jpf_dr2@200x50/seed3 | 64 | -0.63 [-1.24, -0.02] | +5 [-12, +20] | 58 |
+| s_heavy | 200 | 50 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.66 [-1.19, -0.16] | +17 [+3, +31] | 56 |
+| s_heavy | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -0.68 [-1.39, +0.01] | +17 [+5, +30] | 61 |
+| s_heavy | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -0.32 [-1.10, +0.49] | +17 [+5, +31] | 53 |
+| s_heavy | 200 | 50 | sac:pure_dr2@200x50/seed1 | 64 | -0.91 [-1.46, -0.40] | +9 [-5, +23] | 66 |
+| s_heavy | 200 | 50 | sac:blend_jpf_dr2@200x50/seed3 | 64 | +0.34 [-0.26, +0.90] | -11 [-20, -3] | 34 |
+| s_extreme | 200 | 50 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.22 [-1.06, +0.65] | +2 [-3, +6] | 45 |
+| s_extreme | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | +0.65 [-0.35, +1.66] | -2 [-8, +3] | 39 |
+| s_extreme | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | +0.82 [-0.03, +1.72] | +0 [-5, +5] | 39 |
+| s_extreme | 200 | 50 | sac:pure_dr2@200x50/seed1 | 64 | -2.49 [-3.23, -1.74] | +8 [-2, +16] | 77 |
+| s_extreme | 200 | 50 | sac:blend_jpf_dr2@200x50/seed3 | 64 | +0.04 [-0.85, +0.93] | +0 [-5, +5] | 47 |
+| f_rxslow | 200 | 50 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | +0.03 [-0.36, +0.37] | -19 [-33, -5] | 38 |
+| f_rxslow | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | +0.01 [-0.30, +0.30] | -12 [-28, +3] | 38 |
+| f_rxslow | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | +0.06 [-0.27, +0.38] | -8 [-22, +6] | 28 |
+| f_rxslow | 200 | 50 | sac:pure_dr2@200x50/seed1 | 64 | +0.49 [+0.16, +0.82] | -28 [-44, -12] | 30 |
+| f_rxslow | 200 | 50 | sac:blend_jpf_dr2@200x50/seed3 | 64 | +0.02 [-0.33, +0.34] | -11 [-27, +5] | 31 |
+| realistic | 200 | 50 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | +0.38 [-0.15, +0.87] | -12 [-23, -2] | 33 |
+| realistic | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | +1.46 [+0.88, +2.08] | -20 [-31, -9] | 25 |
+| realistic | 200 | 50 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | +0.85 [+0.33, +1.34] | -17 [-28, -6] | 27 |
+| realistic | 200 | 50 | sac:pure_dr2@200x50/seed1 | 64 | +6.07 [+5.12, +7.07] | -27 [-38, -16] | 3 |
+| realistic | 200 | 50 | sac:blend_jpf_dr2@200x50/seed3 | 64 | +0.68 [+0.19, +1.16] | -19 [-30, -9] | 28 |
+| s_nominal | 300 | 25 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.53 [-0.83, -0.25] | +25 [+11, +41] | 64 |
+| s_nominal | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -0.61 [-0.92, -0.33] | +33 [+20, +45] | 67 |
+| s_nominal | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -0.59 [-0.88, -0.32] | +28 [+14, +42] | 66 |
+| s_nominal | 300 | 25 | sac:pure_dr2@200x50/seed1 | 64 | -0.01 [-0.27, +0.24] | -8 [-22, +6] | 39 |
+| s_nominal | 300 | 25 | sac:blend_jpf_dr2@200x50/seed3 | 64 | +0.01 [-0.25, +0.30] | -5 [-17, +8] | 44 |
+| s_relaxed | 300 | 25 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.46 [-0.81, -0.13] | +8 [-8, +22] | 56 |
+| s_relaxed | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -0.58 [-0.92, -0.26] | +14 [+0, +28] | 61 |
+| s_relaxed | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -0.66 [-1.00, -0.34] | +30 [+16, +45] | 66 |
+| s_relaxed | 300 | 25 | sac:pure_dr2@200x50/seed1 | 64 | -0.21 [-0.56, +0.14] | -6 [-22, +9] | 45 |
+| s_relaxed | 300 | 25 | sac:blend_jpf_dr2@200x50/seed3 | 64 | -0.19 [-0.49, +0.09] | +11 [-3, +25] | 53 |
+| s_heavy | 300 | 25 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.74 [-1.16, -0.32] | +12 [+0, +25] | 70 |
+| s_heavy | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -0.72 [-1.20, -0.27] | +12 [+2, +23] | 58 |
+| s_heavy | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -0.77 [-1.29, -0.29] | +20 [+8, +33] | 59 |
+| s_heavy | 300 | 25 | sac:pure_dr2@200x50/seed1 | 64 | -0.81 [-1.18, -0.44] | +5 [-6, +16] | 62 |
+| s_heavy | 300 | 25 | sac:blend_jpf_dr2@200x50/seed3 | 64 | +0.38 [-0.06, +0.84] | -3 [-12, +6] | 42 |
+| s_extreme | 300 | 25 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | +0.15 [-0.67, +1.04] | +0 [-6, +6] | 44 |
+| s_extreme | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | +0.65 [-0.17, +1.51] | -6 [-12, -2] | 41 |
+| s_extreme | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | +0.15 [-0.64, +0.98] | -3 [-11, +5] | 42 |
+| s_extreme | 300 | 25 | sac:pure_dr2@200x50/seed1 | 64 | -1.54 [-2.22, -0.88] | +2 [-5, +8] | 62 |
+| s_extreme | 300 | 25 | sac:blend_jpf_dr2@200x50/seed3 | 64 | -0.41 [-1.20, +0.38] | -2 [-5, +0] | 47 |
+| f_rxslow | 300 | 25 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | +0.09 [-0.17, +0.32] | -5 [-19, +11] | 41 |
+| f_rxslow | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -0.03 [-0.25, +0.17] | +3 [-9, +16] | 34 |
+| f_rxslow | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -0.02 [-0.25, +0.21] | -3 [-19, +12] | 45 |
+| f_rxslow | 300 | 25 | sac:pure_dr2@200x50/seed1 | 64 | +0.65 [+0.31, +1.00] | -30 [-45, -12] | 30 |
+| f_rxslow | 300 | 25 | sac:blend_jpf_dr2@200x50/seed3 | 64 | +0.11 [-0.17, +0.38] | -6 [-20, +9] | 38 |
+| realistic | 300 | 25 | sac:blend_jpf_sa_dr2@200x50/seed2 | 64 | -0.19 [-0.48, +0.07] | +14 [+0, +28] | 55 |
+| realistic | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed1 | 64 | -0.43 [-0.69, -0.19] | +28 [+14, +41] | 61 |
+| realistic | 300 | 25 | sac:residual_jpf_sa_dr2@200x50/seed2 | 64 | -0.01 [-0.33, +0.33] | +6 [-11, +23] | 39 |
+| realistic | 300 | 25 | sac:pure_dr2@200x50/seed1 | 64 | +0.04 [-0.23, +0.28] | -6 [-19, +6] | 41 |
+| realistic | 300 | 25 | sac:blend_jpf_dr2@200x50/seed3 | 64 | +0.03 [-0.27, +0.30] | -3 [-19, +12] | 42 |
+
+wrote reports/results/autoresearch/wave3.md and reports/results/autoresearch/wave3.json (1706 s)

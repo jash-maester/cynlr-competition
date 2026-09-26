@@ -39,9 +39,9 @@ Read this first. Details: `reports/COMPARATIVE_STUDY.md` (all approaches, all ta
    ▼
  05:42  evaluate wave 2 ⇒ no single winner; recommendation = decision tree by measured stall level
    ▼
- 05:45  wave 3: extra seeds for the leading SAC variants (auto-eval ≈ 08:20 → 08:50)
-   ▼
- ~09:00 final numbers into COMPARATIVE_STUDY §6–7 and this brief
+ 05:45  wave 3: extra seeds (3–4 per SAC variant) ──► also: live/export support for every SAC variant
+   ▼                                                    (bug fixed: live jpf base had untuned knobs)
+ 08:35  final paired table with seed spread ⇒ conclusions confirmed (COMPARATIVE_STUDY §6 wave 3, §7)
 ```
 
 ## Bugs caught overnight (both fixed, tested, committed)
@@ -73,6 +73,16 @@ Read this first. Details: `reports/COMPARATIVE_STUDY.md` (all approaches, all ta
    or the other way round? My suggestion: RL-first narrative, honest about where structure wins.
 3. Windows machine: native Windows laptop or VM? (A VM adds a network hop, which the sweep shows is costly.)
 
-## Status at the end of the night
+## Status at the end of the night (08:40)
 
-<!-- updated when wave 3 is evaluated -->
+Final table (mean over 6 noise profiles, paired paths; SAC = mean ± sd over 3–4 training seeds):
+
+| cell | best classical | best SAC | SAC's clear wins (several seed-sds) |
+|---|---|---|---|
+| (200, 50) | `jpf_sa` 2.23 | blend-gate on `jpf_sa` 2.44 ± 0.21 | relaxed stalls: residual on `jpf_sa` **1.33 ± 0.08** vs 1.65; heavy / extreme stalls: pure SAC **1.82 / 2.78** vs 2.00 / 5.48 |
+| (300, 25) | `jpf_sa` 1.62 | pure 1.68 ± 0.06, residual on `jpf_sa` 1.77 ± 0.01 | relaxed stalls 1.05 vs 1.20; extreme 3.25 vs 4.87 |
+| (100, 10) | `jpf` 11.28 | **blend-gate on `jpf` 10.18 ± 0.48** | beats every classical method on 5 of 6 profiles |
+
+Everything is committed (`git log`); 14 SAC runs trained tonight (`runs/registry.csv`); 4 deployable bundles in
+`deploy/`. The scheduler is cancelled; `caffeinate` releases by itself at ~11:50. One known flaky test: the jpf
+per-command wall-time budget (1.56 ms vs 1.5 ms) fails only while the CPU is saturated.
