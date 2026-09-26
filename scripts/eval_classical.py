@@ -85,7 +85,7 @@ def main() -> None:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     json_path = out.with_suffix(".json")
-    json_path.write_text(json.dumps([r.to_dict() for r in results], indent=1))
+    json_path.write_text(json.dumps([r.to_dict() for r in results], indent=1), encoding="utf-8")
     md = [
         f"# Classical tier — grid evaluation ({datetime.now(UTC).date().isoformat()})\n",
         (f"Controllers: {', '.join(names)} · profiles: {', '.join(args.profiles)} · cells (speed, size): "
@@ -104,7 +104,7 @@ def main() -> None:
         "## Best controller per cell\n", best_table(results),
         "\n## Full table\n", markdown_table(results),
     ]
-    out.write_text("\n".join(md))
+    out.write_text("\n".join(md), encoding="utf-8")
     print(best_table(results))
     print(f"wrote {out} and {json_path} ({secs:.0f} s)")
 

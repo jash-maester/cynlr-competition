@@ -34,6 +34,7 @@ from fit_profile import analyse_idle, analyse_packets, analyse_step
 
 from chase.envs.backends.tcp import TcpBackend
 from chase.logging import SessionLogger, read_session
+from chase.platform_timing import enable_high_res_timer
 
 EXPERIMENTS = ("passive", "step", "idle", "tolerance", "rate", "cspeed")
 
@@ -111,7 +112,7 @@ class Session:
 
 
 def _summary(out_dir: Path, summary: dict) -> dict:
-    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1, default=str))
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
     print(json.dumps(summary, indent=1, default=str))
     return summary
 
@@ -218,6 +219,7 @@ RUNNERS = {"passive": exp_passive, "step": exp_step, "idle": exp_idle, "toleranc
 
 
 def main(argv: list[str] | None = None) -> int:
+    enable_high_res_timer()  # Windows: timestamps / waits at 1 ms, not ~15.6 ms
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     ap.add_argument("experiment", choices=EXPERIMENTS + ("all",))
@@ -261,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if stub is not None:
             stub.stop()
-    (out / "sysid_summary.json").write_text(json.dumps(results, indent=1, default=str))
+    (out / "sysid_summary.json").write_text(json.dumps(results, indent=1, default=str), encoding="utf-8")
     print(f"\nlogs + summaries under {out}; next: uv run python scripts/fit_profile.py --log {out}")
     return 0
 

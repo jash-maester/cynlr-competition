@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
         m["verify"] = {k: r[k] for k in ("n_sent", "n_withheld", "n_mismatch", "max_d_px", "mismatches")}
         m["verify"].update(seed=a.verify_seed, steps=a.verify_steps)
         m["latency_us_at_export"] = lat
-        mp.write_text(json.dumps(m, indent=1, default=str))
+        mp.write_text(json.dumps(m, indent=1, default=str), encoding="utf-8")
         if r["n_mismatch"]:
             print("WARNING: the bundle's commands differ from the eval env; do not deploy before investigating")
             return 1

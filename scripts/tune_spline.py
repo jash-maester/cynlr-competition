@@ -84,8 +84,8 @@ def cmd_grid(a: argparse.Namespace) -> None:
     print(f"total {time.perf_counter() - t0:.0f} s")
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out).write_text(table + "\n")
-        Path(a.out).with_suffix(".json").write_text(json.dumps([r.row() for r in res], indent=1))
+        Path(a.out).write_text(table + "\n", encoding="utf-8")
+        Path(a.out).with_suffix(".json").write_text(json.dumps([r.row() for r in res], indent=1), encoding="utf-8")
 
 
 def main() -> None:

@@ -638,9 +638,9 @@ def export_bundle(run_dir: str | Path, out_dir: str | Path, ckpt: str = "latest"
     agent.export_torchscript(out / BUNDLE_FILES["actor_ts"], normalizer=None)
     torch.save({"state_dict": agent.actor.state_dict(), "arch": spec.actor_arch}, out / BUNDLE_FILES["actor_state"])
     np.savez(out / BUNDLE_FILES["normalizer"], **norm.arrays())
-    (out / BUNDLE_FILES["policy"]).write_text(json.dumps(asdict(spec), indent=1))
+    (out / BUNDLE_FILES["policy"]).write_text(json.dumps(asdict(spec), indent=1), encoding="utf-8")
     (out / BUNDLE_FILES["knobs"]).write_text(yaml.safe_dump(
-        {"base": spec.base, "tuned_profile": spec.tuned_profile, "knobs": spec.base_knobs}, sort_keys=True))
+        {"base": spec.base, "tuned_profile": spec.tuned_profile, "knobs": spec.base_knobs}, sort_keys=True), encoding="utf-8")
     shutil.copyfile(Path(info["run_dir"]) / "config.yaml", out / BUNDLE_FILES["config"])
     # self-check: normalised-space inputs and the eager actor's outputs (replayed at load time)
     rng = np.random.default_rng(0)
@@ -657,5 +657,5 @@ def export_bundle(run_dir: str | Path, out_dir: str | Path, ckpt: str = "latest"
     }
     manifest["files"] = {k: {"name": v, "sha256": _sha256(out / v)} for k, v in BUNDLE_FILES.items()
                          if k != "manifest" and (out / v).exists()}
-    (out / BUNDLE_FILES["manifest"]).write_text(json.dumps(manifest, indent=1, default=str))
+    (out / BUNDLE_FILES["manifest"]).write_text(json.dumps(manifest, indent=1, default=str), encoding="utf-8")
     return out

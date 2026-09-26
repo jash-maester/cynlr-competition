@@ -188,7 +188,7 @@ def cmd_analyze(args) -> None:
     _fig_curves(curves)
     _fig_spread(spreads, out)
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    with open(OUT_JSON, "w") as f:
+    with open(OUT_JSON, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, default=float)
     _print_summary(out)
 

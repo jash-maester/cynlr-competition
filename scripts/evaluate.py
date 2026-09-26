@@ -73,7 +73,7 @@ def write_report(path: Path, results: list[CellResult], meta: dict, baseline: st
     for p in profiles:
         rows = [r for c in by_cell(results, p) for r in c.rows]
         body += [f"\n### {p}\n", markdown_table(rows)]
-    path.write_text("\n".join(head + body))
+    path.write_text("\n".join(head + body), encoding="utf-8")
 
 
 def main(argv=None) -> int:

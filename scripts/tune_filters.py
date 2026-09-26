@@ -157,7 +157,7 @@ def main() -> None:
         meta["merged_from"] = {k: v for k, v in old_meta.items() if k != "results"}
         out = {k: v for k, v in out.items() if k != "_meta"}
         out["_meta"] = meta
-    Path(args.out).write_text(yaml.safe_dump(out, sort_keys=False, default_flow_style=None))
+    Path(args.out).write_text(yaml.safe_dump(out, sort_keys=False, default_flow_style=None), encoding="utf-8")
     print(f"wrote {args.out} in {time.perf_counter() - t0:.0f} s")
 
 

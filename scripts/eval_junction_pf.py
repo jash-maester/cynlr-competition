@@ -300,8 +300,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     meta = {"args": vars(a), "seconds": time.perf_counter() - t0}
     (out / f"{a.tag}.json").write_text(json.dumps({"meta": meta, "summary": summary, "runs": results},
-                                                  default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
-    (out / f"{a.tag}.md").write_text(md)
+                                                  default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)), encoding="utf-8")
+    (out / f"{a.tag}.md").write_text(md, encoding="utf-8")
     print(md)
     print(f"{len(jobs)} runs in {meta['seconds']:.0f} s -> {out / a.tag}.json")
 

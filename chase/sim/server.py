@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Self
 
 from chase import protocol
+from chase.platform_timing import enable_high_res_timer
 from chase.protocol import CRLF, Observation
 from chase.sim.fake_twin import FakeTwin, TwinLike
 
@@ -306,6 +307,7 @@ async def serve(twin: TwinLike, host: str = "127.0.0.1", port: int = 6102, **par
 def run_stub_server(twin: TwinLike, host: str = "127.0.0.1", port: int = 6102, tx_period_ms: float | None = 6.5,
                     **params) -> None:
     """Blocking: serve until interrupted."""
+    enable_high_res_timer()  # Windows: 1 ms waits instead of ~15.6 ms
     try:
         asyncio.run(serve(twin, host, port, tx_period_ms=tx_period_ms, **params))
     except KeyboardInterrupt:
@@ -353,6 +355,7 @@ class StubServerThread:
         asyncio.run(main())
 
     def start(self) -> Self:
+        enable_high_res_timer()  # Windows: 1 ms waits instead of ~15.6 ms
         self._thread.start()
         self._ready.wait(5.0)
         if self._error is not None:

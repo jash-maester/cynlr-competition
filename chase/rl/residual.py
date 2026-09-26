@@ -701,7 +701,7 @@ def _fmt(v: Any) -> Any:
 
 def dump_json(path: str | Path, obj: Any) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         json.dump(obj, f, indent=2, default=_json_default)
 
 

@@ -70,7 +70,7 @@ class SessionLogger:
         pq.write_table(pa.table({n: list(c) for n, c in zip(COMMAND_SCHEMA.names, cols)}, schema=COMMAND_SCHEMA),
                        self.out_dir / "commands.parquet")
         self.meta.update(n_packets=len(self._pk), n_commands=len(self._cmd))
-        (self.out_dir / "meta.json").write_text(json.dumps(self.meta, indent=2, default=str))
+        (self.out_dir / "meta.json").write_text(json.dumps(self.meta, indent=2, default=str), encoding="utf-8")
         self.closed = True
         return self.out_dir
 

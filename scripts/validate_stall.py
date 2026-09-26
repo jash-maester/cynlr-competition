@@ -184,7 +184,7 @@ def main(argv=None) -> int:
                   f"{m['active_long_recall']:.2f} (n={m['n_long']}), false episodes {m['active_fp_episodes']}",
                   flush=True)
     if args.json:
-        Path(args.json).write_text(json.dumps({"knobs": knobs, "args": vars(args), "metrics": out}, indent=1))
+        Path(args.json).write_text(json.dumps({"knobs": knobs, "args": vars(args), "metrics": out}, indent=1), encoding="utf-8")
     return 0
 
 

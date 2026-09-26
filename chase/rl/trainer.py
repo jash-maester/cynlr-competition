@@ -154,7 +154,7 @@ class _CsvLogger:
 
     def _rewrite(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.path, "w", newline="") as f:
+        with open(self.path, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=self.fields, restval="")
             w.writeheader()
             w.writerows(self.rows)

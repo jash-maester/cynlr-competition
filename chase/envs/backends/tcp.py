@@ -19,6 +19,7 @@ from collections import deque
 import numpy as np
 
 from chase import protocol
+from chase.platform_timing import enable_high_res_timer
 from chase.protocol import CRLF, Observation, ObsFramer, ProtocolError
 
 __all__ = ["TcpBackend", "dither_xy", "payload_has_crlf"]
@@ -96,6 +97,7 @@ class TcpBackend:
         return self._sock is not None
 
     def connect(self, host: str | None = None, port: int | None = None) -> None:
+        enable_high_res_timer()  # Windows: 1 ms waits instead of ~15.6 ms (chase/platform_timing.py)
         if host is not None:
             self.host = host
         if port is not None:

@@ -236,7 +236,7 @@ def write_profile(path: Path, name: str, block: str) -> None:
         text = pat.sub(lambda _m: block + "\n", text, count=1)
     else:
         text = text.rstrip("\n") + "\n\n" + block
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -283,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
     block = render_block(a.name, prof, src, notes)
     print(block)
     if a.summary:
-        Path(a.summary).write_text(json.dumps(analyses, indent=1, default=str))
+        Path(a.summary).write_text(json.dumps(analyses, indent=1, default=str), encoding="utf-8")
     if a.dry_run:
         return 0
     write_profile(Path(a.profiles), a.name, block)

@@ -488,7 +488,7 @@ def run_grid(specs: list[MethodSpec], profiles, cells, n_paths: int = 32, seed: 
 def save_results(path: str | Path, results: list[CellResult], meta: dict[str, Any] | None = None) -> Path:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps({"meta": meta or {}, "results": [r.to_dict() for r in results]}, indent=1))
+    p.write_text(json.dumps({"meta": meta or {}, "results": [r.to_dict() for r in results]}, indent=1), encoding="utf-8")
     return p
 
 
