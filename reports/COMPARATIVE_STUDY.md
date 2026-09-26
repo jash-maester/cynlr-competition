@@ -161,10 +161,62 @@ Mean Error %, (100, 10) — the hardest wide cell:
 - The harsh profile was excluded from the verdict: in the training-environment route it produces occasional
   catastrophic paths even for the oracle (under investigation; `chase/envs/NOTES_harsh_anomaly.md`).
 
-### Wave 2 (03:05 → ~05:30): combine the winners
+### Wave 2 (03:05 → 05:30): combine the winners
 
-<!-- filled when wave 2 is evaluated -->
+Wave 1 said: SAC wins at N = 100; the stall-aware classical `jpf_sa` wins at N ≥ 200; pure SAC survives extreme stalls.
+Wave 2 therefore trained SAC **on top of `jpf_sa`** (blend-gate × 2 seeds, residual × 1, both with stall features),
+a broader-randomised pure SAC, and a third blend-on-`jpf` seed. Training mix: `harsh` removed (clip-box bug), ±1 px
+observation noise and a network hop added. Same 64 paths per cell as wave 1 (`reports/results/autoresearch/wave2.md`).
 
-## 7. Recommendation
+**Average Error % over the 6 noise profiles** (s_nominal, s_relaxed, s_heavy, s_extreme, f_rxslow, realistic):
 
-<!-- written at the end of the night -->
+| method | seeds | (200, 50) | (300, 25) | (100, 10) |
+|---|---|---|---|---|
+| lead | — | 2.96 | 2.39 | 11.34 |
+| jpf | — | 2.47 | 2.07 | 11.28 |
+| **jpf_sa** (classical, stall-aware) | — | **2.23** | 1.62 | 13.03 |
+| residual SAC on jpf | 2 | 2.76 | 2.03 | 10.83 |
+| **blend-gate SAC on jpf** | 3 | 2.58 | 1.99 | **10.02** |
+| blend-gate SAC on jpf_sa | 2 | 2.55 | 1.98 | 10.76 |
+| residual SAC on jpf_sa | 1 | 2.63 | 1.77 | 11.84 |
+| **pure SAC** (wave 1 / wave 2) | 1 / 1 | 2.93 / 2.73 | **1.61** / 1.68 | 10.71 / 10.55 |
+
+**Per-profile highlights**
+
+- *Relaxed stalls (10–60 ms @ 0.3 %):* residual SAC on `jpf_sa` is the best method of all: 1.34 % at (200, 50) (vs
+  `jpf_sa` 1.65, `jpf` 2.35) and 1.02 % at (300, 25).
+- *Extreme stalls (40–100 ms @ 1 %):* pure SAC ≈ 2.7 % everywhere at N ≥ 200; every `jpf`-based method, classical or
+  SAC, sits at 5–6.7 %. The junction clock is the single point of failure.
+- *(100, 10):* the blend-gate SAC is best on 4 of 6 profiles and 1.3 pp better than `jpf` on average.
+- *`realistic` at (200, 50):* classical `jpf` (2.24) stays best; pure SAC is poor there (7.0–8.1).
+
+**What wave 2 taught**
+
+1. A better base still gives a better residual where the base's assumption holds (relaxed stalls).
+2. Stacking SAC on a stall-aware base did *not* fix extreme stalls: the policy cannot undo a base that is
+   confidently wrong about when the path ends. The method that survives extreme stalls is the one that never
+   relied on that clock (pure SAC).
+3. The learned gate helps most where it is needed most (N = 100); at N ≥ 200 it hovers near the base.
+
+## 7. Recommendation (provisional until the wave-3 seeds are in)
+
+```
+                               measure UI stalls on Windows (sysid passive)
+                                              │
+               ┌──────────────────────────────┼───────────────────────────────┐
+     stalls ≤ 10–40 ms @ ~0.1 %      10–60 ms @ 0.2–0.5 %               ≥ 40 ms @ ≥ 1 %
+       (nominal holds)               (plausible busy laptop)            (pathological)
+               │                              │                               │
+   N ≥ 200: jpf_sa ≈ 0.8 %          N ≥ 200: residual SAC on jpf_sa    pure SAC (≈ 2.7 %)
+            or residual SAC                  (1.3–2.2 %) or jpf_sa      — the only method
+            on jpf_sa (0.9 %)       N = 100: blend-gate SAC             without a junction
+   N = 100: blend-gate SAC on jpf            on jpf (8–10 %)            clock to break
+            (6–7 %)
+```
+
+- **The RL story (for the panel):** SAC is the right tool for the parts a hand-built model gets wrong — fast motion
+  with a tiny target (−1.3 to −3 pp at N = 100), deciding when to trust the structured junction filter (blend gate),
+  and surviving timing pathologies the model does not capture (pure SAC under extreme stalls). The biggest single
+  improvement overall, however, came from *structure*: recovering the path-generation rule and using it as a prior
+  (`jpf`). The best systems combine the two: a structured belief filter as the base, SAC on top.
+- **For Windows day:** run `jpf_sa` and residual SAC on `jpf_sa` first; measure stalls; switch per the tree above.
