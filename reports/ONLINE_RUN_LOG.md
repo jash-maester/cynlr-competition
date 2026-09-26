@@ -40,3 +40,20 @@ Screenshots were used only to look at the desktop; nothing in the code uses them
 
 - The first run (`runs/online/overnight`, 5.5 min, 34k transitions) was stopped cleanly through its STOP file and is kept on disk.
 - Reason for the relaunch: it doubles the update rate this early in the night. Checkpoints with the old architecture could not have been resumed, and none existed yet.
+
+## 05:35–05:43: learner threads; what slows the app
+
+- **Learner on one thread**: `torch_threads` 2 → 1 in `runs/online/overnight2/config.yaml`.
+  - I killed the learner process; the supervisor restarted it (restarts = 1), reingested 34.5k transitions and resumed learning.
+  - With one thread the learner runs faster: **48 updates/s** (39 with two).
+- **The app's packet rate follows our command stream, not the learner's CPU use**:
+
+  | Actor mode | Commands/s | Packets/s |
+  |---|---|---|
+  | echo (first minute) | 124, smooth | ~100 |
+  | train | 124, changing | ~62 |
+  | HOLD (one fixed command every 16 ms) | 62 | ~85–90 |
+
+- **Checked and ruled out**: commands at the low edge (28), at 0.4 % of commands.
+- **Live state**: in train mode the app applies 45–65 % of commands. HOLD triggers ~4×/min and each one recovers in about 1 s.
+- **Reachability**: 93–100 % of packets had the ideal blue outside the measured box (x_hi 593), so the overall hit rate stays near 0 whatever the policy does. The reachable-packet hit rate is the number to read in the morning.
