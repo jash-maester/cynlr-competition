@@ -30,6 +30,9 @@ Technical report, CynLR "RL Problem Statement". Version of 2026-09-25 (evening).
 
 ¹ `reports/classical.md` (32 paths). ² The first number is `jpf` inside the training environment, the second through the deployable client's route (the two differ in how the in-flight guard counts commands; §8). ³ `reports/results/jpf.md` (a different set of 96 paths). ⁴ `jpf` given the true junction timing. ⁵ `chase/envs/NOTES_env.md` (32 paths). ⁶ Invalid: measured before the clip-box fix (§8); harsh environment-route rows are affected. See `reports/COMPARATIVE_STUDY.md` for the post-fix robustness sweep.
 
+
+> **Overnight update (2026-09-26).** A robustness study (14 noise profiles) showed the nominal simulator is optimistic about UI-thread stalls; three SAC waves (14 runs, 3–4 seeds per variant) plus a stall-aware classical filter followed. Final paired results, the recommendation by measured stall level, and every approach's wins and losses are in `reports/COMPARATIVE_STUDY.md` (§5–§7); the RL formulation with diagrams is `reports/RL_FORMULATION.md`; the decision log is `reports/AUTORESEARCH_LOG.md`. Two bugs found overnight (fixed clip box in env and live SAC; untuned knobs in the live jpf base) invalidate the harsh environment-route rows marked below.
+
 **Key insights**
 
 - **The manual is not the task.** The packet's green position is 36–72 ms stale. Bytes 8–15 hold |green − blue|, not the blue position. Scoring happens on every 5 ms UI tick. The tolerance depends on *speed* as well as size: from ±45.6 px at speed 100 down to ±0.8 px at speed 500 / size 10. The scoring formula moves the perfect blue position to `Pb* = Pg + Sg − 20`. Getting these facts right mattered more than any choice of learner.
