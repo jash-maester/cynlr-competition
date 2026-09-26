@@ -1,0 +1,138 @@
+# Online SAC against the live app (chase/online/, scripts/online_run.py). Every knob of the actor, learner,
+# trust region, schedule and supervisor lives here; override any of them with `--set section.key=value`.
+# The supervisor writes the resolved copy to runs/online/<run>/config.yaml, which the children read.
+
+app:
+  host: 127.0.0.1
+  port: 6102
+  order: big                  # byte order of the wire protocol
+  size: 50.0                  # app Size % (features, Sg = round(0.56 * size), tolerance 2T)
+  speed: 200                  # app Speed (features, tolerance 2T)
+  send_config: false          # send a 'C' frame with (speed, size) after every connect
+  blue_size: 20
+
+state:
+  scale_px: 50.0              # S: every position feature is divided by this
+  k_snapshots: 6              # K distinct green snapshots
+  m_commands: 4               # M own offsets
+  flag_history: 8             # packets of flag history (before the newest packet)
+  box_features: true          # 4 extra dims: newest green's distance to the trust-box edges / S
+
+action:
+  a_max_px: 150.0             # offset = a * a_max_px, a in [-1, 1]^2
+  tick_ms: 8.0                # one 'P' command per tick
+
+trust:                        # chase/online/limiter.py (TrustRegion; hi is always <= the probed reach)
+  lo: [28, 28]
+  hi_init: [560, 640]
+  hard_cap: [1900, 1200]
+  edge_px: 8
+  grow_px: 8
+  grow_min_interval_s: 0.5
+  shrink_px: 16
+  shrink_after: 20            # consecutive unverified edge commands on an axis (while others are applied)
+  freeze_s: 60.0
+  freeze_backoff: 2.0         # each further shrink on the same axis multiplies the freeze (1.0 = always 60 s)
+  freeze_max_s: 1800.0
+  other_window_s: 1.0         # "other commands are being applied" = this share over this window ...
+  other_min_frac: 0.5
+  other_min_n: 10
+  start_at_reach: true        # a successful ReachProbe sets hi = reach_hi (growth only matters without a probe)
+
+verify:                       # chase/online/verify.py
+  window_ms: 150.0            # a command is verified if a packet shows it applied within this time
+  fresh_ms: 2000.0            # ... and no identical command was sent 150..2000 ms before it
+
+reward:
+  lam: 0.1                    # r = -(ex + ey)/2 - lam * min((|b8| + |b9|) / (2 * 2T), cap)
+  cap: 3.0
+  n_step: 5
+  gamma: 0.9
+
+monitor:                      # responsiveness monitor -> HOLD
+  window_s: 2.0               # applied share of our commands over this window ...
+  low_frac: 0.2               # ... below this (with >= min_n decided commands) -> HOLD: re-send the last applied
+  min_n: 50                   #     in-range command, no new offsets, nothing stored
+  recover_window_s: 1.0       # leave HOLD when >= recover_frac of the packets in this window show the held command
+  recover_frac: 0.8
+  min_hold_s: 1.0
+  reprobe_after_s: 30.0       # still not recovered -> run ReachProbe again (the app may have been restarted)
+  hold_every_ticks: 2         # send the held command every 2nd tick (16 ms < the app's 30 ms idle reset)
+
+probe:                        # ReachProbe (chase/online/limiter.py): measure the app's command clamp
+  on_connect: true
+  safe: [300, 300]            # S: held before/after each axis; the other axis sits here during the far phase
+  far: 4000
+  pre_hold_ms: 300.0
+  far_ms: 250.0               # far command every tick for this long (<= max_far_per_axis)
+  max_far_per_axis: 32        # 2 axes -> <= 64 far commands per probe
+  tail_ms: 150.0              # keep collecting candidates this long after the far phase (app lag 50-100 ms)
+  post_hold_ms: 1500.0
+  check_ms: 1000.0            # ... then >= min_applied of the packets in the last check_ms must show S
+  min_applied: 0.8
+  max_post_ms: 6000.0         # else give up (remaining axes fall back)
+  min_votes: 5
+  ratio: 3.0                  # top candidate count >= ratio x the second
+  margin: 2                   # reach_hi = clamp - margin
+  fallback_hi: [560, 560]     # a failed axis uses this and is re-probed after retry_s
+  retry_s: 60.0
+
+schedule:                     # minutes since the actor started
+  eval_every_min: 20.0
+  eval_len_min: 2.0
+  echo_every_min: 60.0
+  echo_len_min: 1.0
+  echo_at_start: true         # also a 1-min echo baseline in the first minute
+
+actor:
+  priority: high              # Windows only (tune_process)
+  affinity: 0x30              # CPUs 4-5
+  shard_every_s: 2.0
+  weights_poll_s: 0.5
+  metrics_every_s: 30.0
+  status_every_s: 5.0
+  log_rotate_s: 3600.0
+  log_packets: true
+  seed: 0
+  reconnect_backoff_s: [0.05, 2.0]
+
+learner:
+  priority: normal
+  affinity: 0xC0              # CPUs 6-7
+  torch_threads: 2
+  capacity: 1000000
+  batch_size: 256
+  start_after_verified: 5000
+  verified_min: 5000          # sample verified transitions only once at least this many are stored
+  utd: 1.0                    # gradient updates per ingested transition (upper bound)
+  updates_per_chunk: 50
+  publish_every_s: 10.0
+  checkpoint_every_s: 900.0
+  metrics_every_s: 30.0
+  keep_checkpoints: 48
+  obs_norm_clip: 10.0
+  norm_freeze_after: 500000   # freeze the observation normaliser after this many transitions (0 = never)
+  reingest_on_restart: true
+  seed: 0
+
+sac:
+  hidden: [256, 256]
+  activation: relu
+  critic_layer_norm: true
+  actor_layer_norm: false
+  actor_last_layer_zero_init: true   # initial policy = echo + size offset
+  init_log_std: -1.0          # initial exploration std of the pre-tanh Gaussian (0.37 -> about +-55 px)
+  lr_actor: 0.0001
+  lr_critic: 0.0003
+  lr_alpha: 0.0003
+  tau: 0.005
+  init_alpha: 0.1
+  target_entropy: -2.0
+  auto_alpha: true
+  max_grad_norm: 10.0
+
+supervisor:
+  max_restarts: 20
+  restart_backoff_s: 2.0
+  heartbeat_every_s: 10.0
+  stop_grace_s: 60.0

@@ -1,0 +1,536 @@
+"""ACTOR process of the online SAC agent: the real-time loop against the app.
+
+    uv run python -m chase.online.actor --run-dir runs/online/<run>        (normally started by scripts/online_run.py)
+
+Per tick (default 8 ms, event-driven: select() on the socket with a timeout to the next tick, never a sleep loop):
+  decide commands sent >= 150 ms ago (applied / verified) -> trust region, responsiveness monitor, n-step assembler;
+  build s_t (chase/online/state.py), close the previous step with r = mean packet reward during the step;
+  a = policy(s_t) (train: stochastic, eval: deterministic, echo: 0); command = newest green + (Sg - 20) + a * A_MAX,
+  clipped to the trust region inside the probed reach; one 'P' frame.
+Around it: ReachProbe at connect / after reconnects / after 30 s of unrecovered hold; HOLD (the last applied in-range
+command, no new offsets, nothing stored) while the applied share over 2 s is < 20 %; transition shards every 2 s;
+weights reload on mtime change; packets + commands to hourly parquet logs; metrics.csv every 30 s and at every mode
+change; actor_status.json every 5 s; events.jsonl for every mode / trust-region / connection change.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+import traceback
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from chase.online.common import (
+    CsvAppender,
+    EventLog,
+    atomic_write_json,
+    keep_awake,
+    load_config,
+    mask,
+    stop_requested,
+)
+from chase.online.io import OnlineTcpBackend, RotatingSessionLogger, now_us
+from chase.online.limiter import ReachProbe, TrustRegion
+from chase.online.policy import NumpyActor, load_weights
+from chase.online.reward import StepReward, size_offset, tolerance_T
+from chase.online.schedule import mode_from_config
+from chase.online.state import StateBuilder
+from chase.online.transitions import MODE_CODE, NStepAssembler, ShardWriter, Step
+from chase.online.verify import CommandTracker, PacketShare, ResponsivenessMonitor
+from chase.platform_timing import enable_high_res_timer, tune_process
+
+
+@dataclass(slots=True)
+class _Prev:
+    obs: np.ndarray
+    act: np.ndarray
+    cmd_id: int
+    t_us: int
+    mode: int
+    unreachable: bool
+
+
+class _Interval:
+    """Metrics accumulated between two metrics.csv rows (one mode per row)."""
+
+    def __init__(self) -> None:
+        self.t0 = time.monotonic()
+        self.n_pk = self.n_hit = 0
+        self.n_pk_r = self.n_hit_r = self.n_pk_u = self.n_hit_u = 0
+        self.d_sum = 0.0
+        self.r_sum = 0.0
+        self.n_cmd = 0
+        self.n_dec = self.n_app = self.n_ver = 0
+        self.n_stored = self.n_stored_ver = 0
+        self.n_unreach_steps = 0
+        self.acts: list[np.ndarray] = []
+        self.late_ticks = 0
+
+
+class Actor:
+    def __init__(self, cfg: dict, run_dir: str | Path, host: str | None = None, port: int | None = None,
+                 seconds: float | None = None) -> None:
+        self.cfg = cfg
+        self.run_dir = Path(run_dir)
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        app, ac, st = cfg["app"], cfg["actor"], cfg["state"]
+        self.host = host or app["host"]
+        self.port = int(port or app["port"])
+        self.seconds = seconds
+        self.tick_s = float(cfg["action"]["tick_ms"]) / 1000.0
+        self.a_max = float(cfg["action"]["a_max_px"])
+        self.off = size_offset(app["size"], int(app.get("blue_size", 20)))
+        self.two_T = 2.0 * tolerance_T(app["speed"], app["size"])
+        self.ev = EventLog(self.run_dir / "events.jsonl")
+        self.sb = StateBuilder(app["size"], app["speed"], st["scale_px"], st["k_snapshots"], st["m_commands"],
+                               st["flag_history"], st.get("box_features", True))
+        self.obs_dim = self.sb.obs_dim
+        self.tracker = CommandTracker(cfg["verify"]["window_ms"], cfg["verify"]["fresh_ms"])
+        self.trust = TrustRegion.from_config(cfg["trust"])
+        mo = cfg["monitor"]
+        self.monitor = ResponsivenessMonitor(mo["window_s"], mo["low_frac"], mo["min_n"])
+        self.hold_share = PacketShare(mo["recover_window_s"])
+        self.rew = StepReward(self.two_T, cfg["reward"]["lam"], cfg["reward"]["cap"])
+        self.asm = NStepAssembler(cfg["reward"]["n_step"], cfg["reward"]["gamma"])
+        self.shards = ShardWriter(self.run_dir / "shards")
+        self.rng = np.random.default_rng(int(ac.get("seed", 0)) + os.getpid())
+        self.weights_path = self.run_dir / "weights.pt"
+        self.policy = NumpyActor.initial(self.obs_dim, cfg["sac"], int(ac.get("seed", 0)))
+        self.activation = cfg["sac"].get("activation", "relu")
+        self._weights_mtime = 0
+        self.n_weight_loads = 0
+        self.logger = RotatingSessionLogger(self.run_dir / "log", ac["log_rotate_s"],
+                                            {"host": self.host, "port": self.port, "obs_mode": "abs_diff"},
+                                            enabled=bool(ac.get("log_packets", True)))
+        self.metrics = CsvAppender(self.run_dir / "metrics.csv")
+        self.be = OnlineTcpBackend(self.host, self.port, order=app.get("order", "big"), reconnect=False)
+        self.prev: _Prev | None = None
+        self.mode = "start"
+        self.hold = False
+        self.hold_since = 0.0
+        self.hold_cmd = (0, 0)
+        self.last_applied: tuple[int, int] | None = None
+        self.probe: ReachProbe | None = None
+        self.probe_retry_at: float | None = None
+        self.probe_retry_axes: tuple[int, ...] = ()
+        self.n_probes = 0
+        self.t0 = time.monotonic()
+        self.iv = _Interval()
+        self.tick_lag: deque[float] = deque(maxlen=4096)
+        self.n_ticks = 0
+        self.n_reconnects = 0
+        self.n_exceptions = 0
+        self._last_exc_log = 0.0
+        self._t_shard = self._t_weights = self._t_status = self._t_stop = self._t_awake = 0.0
+        self._t_metrics = time.monotonic()
+        self._connected_once = False
+
+    # ------------------------------------------------------------------------------------ helpers
+    def elapsed(self) -> float:
+        return time.monotonic() - self.t0
+
+    def schedule_elapsed(self) -> float:
+        """Seconds since the RUN started (supervisor's start_epoch; survives actor restarts), else since this actor."""
+        ep = (self.cfg.get("run") or {}).get("start_epoch")
+        return time.time() - float(ep) if ep else self.elapsed()
+
+    def _log_exc(self, where: str, e: BaseException) -> None:
+        self.n_exceptions += 1
+        now = time.monotonic()
+        if now - self._last_exc_log > 1.0:
+            self._last_exc_log = now
+            self.ev("exception", where=where, error=f"{type(e).__name__}: {e}", count=self.n_exceptions,
+                    tb=traceback.format_exc(limit=6))
+
+    def _send(self, x: int, y: int) -> tuple[int, int, int]:
+        t = now_us()
+        xs, ys = self.be.send_position(int(x), int(y))
+        self.logger.log_command(t, "P", xs, ys)
+        self.iv.n_cmd += 1
+        return t, xs, ys
+
+    # ------------------------------------------------------------------------------------ connection
+    def _connect(self) -> bool:
+        lo, hi = self.cfg["actor"]["reconnect_backoff_s"]
+        wait = float(lo)
+        while not self._should_stop():
+            try:
+                self.be.connect(self.host, self.port)
+                if self.cfg["app"].get("send_config", False):
+                    self.be.send_config(int(self.cfg["app"]["speed"]), float(self.cfg["app"]["size"]))
+                if self._connected_once:
+                    self.n_reconnects += 1
+                self._connected_once = True
+                self.ev("connected", host=self.host, port=self.port, reconnects=self.n_reconnects)
+                self.sb.reset()
+                self.asm.break_segment()
+                self.prev = None
+                self.hold = False
+                self.monitor.clear()
+                if self.cfg["probe"].get("on_connect", True):
+                    self._start_probe((0, 1), "connect")
+                return True
+            except OSError as e:
+                self.ev("connect_failed", error=f"{type(e).__name__}: {e}", retry_in_s=round(wait, 3))
+                t_end = time.monotonic() + wait
+                while time.monotonic() < t_end and not self._should_stop():
+                    time.sleep(min(0.1, wait))
+                wait = min(float(hi), wait * 2)
+        return False
+
+    # ------------------------------------------------------------------------------------ probe
+    def _start_probe(self, axes: tuple[int, ...], why: str) -> None:
+        self.probe = ReachProbe.from_config(self.cfg["probe"], axes=axes)
+        self.probe.start(now_us() / 1000.0)
+        self.probe_retry_at = None
+        self.n_probes += 1
+        self.asm.break_segment()
+        self.prev = None
+        self.ev("probe_start", axes=list(axes), why=why, n=self.n_probes)
+
+    def _finish_probe(self, t_s: float) -> None:
+        p = self.probe
+        assert p is not None
+        res = p.result
+        failed = []
+        fb = self.cfg["probe"]["fallback_hi"]
+        for a in p.axes:
+            if res["status"][a] == "ok":
+                self.trust.set_reach(a, int(res["hi"][a]), True, t_s)
+            else:
+                self.trust.set_reach(a, int(fb[a]), False, t_s)
+                failed.append(a)
+        self.ev("probe_done", result=res, box=self.trust.box(), failed=failed)
+        self.probe = None
+        self.monitor.clear()
+        self.hold = False
+        if failed:
+            self.probe_retry_at = t_s + float(self.cfg["probe"]["retry_s"])
+            self.probe_retry_axes = tuple(failed)
+
+    # ------------------------------------------------------------------------------------ packets
+    def _on_packet(self, t_us: int, o) -> None:
+        self.logger.log_packet(t_us, o)
+        self.sb.on_packet(t_us, o)
+        self.tracker.on_packet(t_us, o.gx, o.gy, o.bx, o.by)
+        if self.probe is not None:
+            self.probe.on_packet(t_us / 1000.0, o.gx, o.gy, o.bx, o.by)
+        if self.hold:
+            hx, hy = self.hold_cmd
+            self.hold_share.add(t_us / 1e6, abs(o.gx - hx) == o.bx and abs(o.gy - hy) == o.by)
+        r = self.rew.add(o.ex, o.ey, o.bx, o.by)
+        iv = self.iv
+        hit = not o.ex and not o.ey
+        rx, ry = self.trust.contains(o.gx + self.off, o.gy + self.off)
+        iv.n_pk += 1
+        iv.n_hit += hit
+        if rx and ry:
+            iv.n_pk_r += 1
+            iv.n_hit_r += hit
+        else:
+            iv.n_pk_u += 1
+            iv.n_hit_u += hit
+        iv.d_sum += (abs(o.bx) + abs(o.by)) / 2.0
+        iv.r_sum += r
+
+    # ------------------------------------------------------------------------------------ tick
+    def _set_mode(self, mode: str) -> None:
+        if mode != self.mode:
+            if self.mode != "start":
+                self._write_metrics()
+            self.ev("mode", mode=mode, previous=self.mode, elapsed_s=round(self.elapsed(), 1))
+            self.mode = mode
+
+    def _tick(self) -> None:
+        t_us = now_us()
+        t_s = t_us / 1e6
+        self.n_ticks += 1
+        for oc in self.tracker.expire(t_us):
+            self.trust.observe(oc, t_s)
+            self.monitor.observe(t_s, oc.applied)
+            self.asm.set_verdict(oc.id, oc.verified, oc.applied)
+            if oc.applied:
+                self.last_applied = (oc.x, oc.y)
+            self.iv.n_dec += 1
+            self.iv.n_app += oc.applied
+            self.iv.n_ver += oc.verified
+        for e in self.trust.drain_events():
+            self.ev("trust", **e)
+        if not self.sb.ready:
+            return
+        # ---- reach probe
+        if self.probe is None and self.probe_retry_at is not None and t_s >= self.probe_retry_at:
+            self._start_probe(self.probe_retry_axes, "retry")
+        if self.probe is not None:
+            self._set_mode("probe")
+            self.rew.take()
+            x, y, _far = self.probe.command(t_us / 1000.0)
+            self._send(x, y)
+            if self.probe.done:
+                self._finish_probe(t_s)
+            self._emit_ready(t_us)
+            return
+        # ---- responsiveness: HOLD the last applied in-range command while the app is not applying ours
+        mo = self.cfg["monitor"]
+        if self.hold:
+            held_s = t_s - self.hold_since
+            if (held_s >= mo["min_hold_s"] and self.hold_share.n() >= 10
+                    and self.hold_share.share() >= mo["recover_frac"]):
+                self.hold = False
+                self.monitor.clear()
+                self.ev("hold_end", held_s=round(held_s, 2), share=round(self.hold_share.share(), 3))
+            elif held_s >= mo["reprobe_after_s"]:
+                self.ev("hold_timeout", held_s=round(held_s, 2), share=round(self.hold_share.share(), 3))
+                self.hold = False
+                self._start_probe((0, 1), "hold_timeout")
+                return
+        elif self.monitor.unresponsive(t_s):
+            self.hold = True
+            self.hold_since = t_s
+            self.hold_share.clear()
+            base = self.last_applied or tuple(self.cfg["probe"]["safe"])
+            hx, hy, _, _ = self.trust.clip(*base)
+            self.hold_cmd = (hx, hy)
+            self.asm.break_segment()
+            self.prev = None
+            self.ev("hold_start", applied_frac=round(self.monitor.frac(t_s), 3), cmd=self.hold_cmd)
+        sched = mode_from_config(self.schedule_elapsed(), self.cfg["schedule"])
+        self._set_mode("hold" if self.hold else sched)
+        if self.hold:
+            self.rew.take()
+            hx, hy, _, _ = self.trust.clip(*self.hold_cmd)  # never out of the (possibly re-probed) box
+            if self.n_ticks % max(1, int(mo["hold_every_ticks"])) == 0:
+                self._send(hx, hy)
+            self._emit_ready(t_us)
+            return
+        # ---- control step
+        s = self.sb.build(t_us, self.monitor.frac(t_s), self.trust.box())
+        r = self.rew.take()
+        if self.prev is not None:
+            p = self.prev
+            self.asm.push(Step(p.obs, p.act, r, s, p.cmd_id, p.t_us, p.mode, p.unreachable))
+        if self.mode == "echo":
+            a = np.zeros(2, np.float32)
+        else:
+            a = self.policy(s, self.mode != "train", self.rng)
+        gx, gy = self.sb.green
+        tx, ty = gx + self.off + float(a[0]) * self.a_max, gy + self.off + float(a[1]) * self.a_max
+        rx, ry = self.trust.contains(gx + self.off, gy + self.off)
+        x, y, _edge, _clipped = self.trust.clip(tx, ty)
+        t_send, xs, ys = self._send(x, y)
+        cmd = self.tracker.register(t_send, xs, ys)
+        self.sb.on_command(t_send, xs, ys)
+        unreachable = not (rx and ry)
+        self.prev = _Prev(s, np.asarray(a, np.float32), cmd.id, t_send, MODE_CODE[self.mode], unreachable)
+        self.iv.acts.append(np.asarray(a, np.float32))
+        self.iv.n_unreach_steps += unreachable
+        self._emit_ready(t_us)
+
+    def _emit_ready(self, t_us: int) -> None:
+        trs = self.asm.pop_ready(t_us)
+        if trs:
+            self.shards.add(trs)
+            self.iv.n_stored += len(trs)
+            self.iv.n_stored_ver += sum(t["verified"] for t in trs)
+
+    # ------------------------------------------------------------------------------------ housekeeping
+    def _should_stop(self) -> bool:
+        if self.seconds is not None and self.elapsed() >= self.seconds:
+            return True
+        now = time.monotonic()
+        if now - self._t_stop >= 0.5:
+            self._t_stop = now
+            self._stop_flag = stop_requested(self.run_dir)
+        return getattr(self, "_stop_flag", False)
+
+    def _housekeeping(self) -> None:
+        now = time.monotonic()
+        ac = self.cfg["actor"]
+        if now - self._t_shard >= ac["shard_every_s"]:
+            self._t_shard = now
+            try:
+                self.shards.flush()
+            except OSError as e:
+                self._log_exc("shard", e)
+        if now - self._t_weights >= ac["weights_poll_s"]:
+            self._t_weights = now
+            self._maybe_reload()
+        if now - self._t_metrics >= ac["metrics_every_s"]:
+            self._write_metrics()
+        if now - self._t_status >= ac["status_every_s"]:
+            self._t_status = now
+            self._write_status()
+        if now - self._t_awake >= 60.0:
+            self._t_awake = now
+            keep_awake()
+        self.logger.maybe_rotate({"trust": self.trust.diagnostics()})
+
+    def _maybe_reload(self) -> None:
+        try:
+            m = self.weights_path.stat().st_mtime_ns
+        except OSError:
+            return
+        if m == self._weights_mtime:
+            return
+        try:
+            pol = load_weights(self.weights_path, self.activation)
+        except Exception as e:  # noqa: BLE001 - a partially visible / locked file: try again next poll
+            self._log_exc("weights", e)
+            return
+        if pol.mean.shape[0] != self.obs_dim:
+            self.ev("weights_mismatch", obs_dim=int(pol.mean.shape[0]), expected=self.obs_dim)
+            self._weights_mtime = m
+            return
+        self._weights_mtime = m
+        self.policy = pol
+        self.n_weight_loads += 1
+
+    def _write_metrics(self) -> None:
+        iv = self.iv
+        now = time.monotonic()
+        dt = max(now - iv.t0, 1e-6)
+        acts = np.stack(iv.acts) if iv.acts else np.zeros((0, 2), np.float32)
+        lag = np.asarray(self.tick_lag) if self.tick_lag else np.zeros(1)
+        tr = self.trust.diagnostics()
+
+        def pct(a: float, b: float) -> float:
+            return 100.0 * a / b if b else float("nan")
+
+        row = {
+            "wall": time.strftime("%Y-%m-%dT%H:%M:%S"), "elapsed_s": round(self.elapsed(), 2),
+            "interval_s": round(dt, 2), "mode": self.mode, "packets_per_s": iv.n_pk / dt, "cmds_per_s": iv.n_cmd / dt,
+            "applied_pct": pct(iv.n_app, iv.n_dec), "verified_cmd_pct": pct(iv.n_ver, iv.n_dec),
+            "hit_pct": pct(iv.n_hit, iv.n_pk), "hit_pct_reach": pct(iv.n_hit_r, iv.n_pk_r),
+            "hit_pct_unreach": pct(iv.n_hit_u, iv.n_pk_u), "unreach_pct": pct(iv.n_pk_u, iv.n_pk),
+            "packets": iv.n_pk, "packets_reach": iv.n_pk_r,
+            "mean_abs_d": iv.d_sum / iv.n_pk if iv.n_pk else float("nan"),
+            "mean_reward": iv.r_sum / iv.n_pk if iv.n_pk else float("nan"),
+            "x_hi": tr["x_hi"], "y_hi": tr["y_hi"], "reach_x": tr["reach_x"], "reach_y": tr["reach_y"],
+            "reach_probed": int(tr["reach_probed_x"]) + 2 * int(tr["reach_probed_y"]),
+            "clipped_pct": tr["clipped_pct"], "weights_version": self.policy.version,
+            "stored": iv.n_stored, "verified_pct": pct(iv.n_stored_ver, iv.n_stored),
+            "unreach_step_pct": pct(iv.n_unreach_steps, len(iv.acts)),
+            "a_mean_x": float(acts[:, 0].mean()) if len(acts) else float("nan"),
+            "a_mean_y": float(acts[:, 1].mean()) if len(acts) else float("nan"),
+            "a_std_x": float(acts[:, 0].std()) if len(acts) else float("nan"),
+            "a_std_y": float(acts[:, 1].std()) if len(acts) else float("nan"),
+            "tick_lag_p99_ms": float(np.percentile(lag, 99)), "late_ticks": iv.late_ticks,
+            "reconnects": self.n_reconnects, "exceptions": self.n_exceptions, "probes": self.n_probes,
+        }
+        try:
+            self.metrics.append(row)
+        except OSError as e:
+            self._log_exc("metrics", e)
+        self.last_metrics = row
+        self.iv = _Interval()
+        self.tick_lag.clear()
+        self._t_metrics = now
+
+    def _write_status(self) -> None:
+        st = {
+            "pid": os.getpid(), "wall": time.strftime("%Y-%m-%dT%H:%M:%S"), "elapsed_s": round(self.elapsed(), 1),
+            "mode": self.mode, "connected": self.be.connected, "weights_version": self.policy.version,
+            "weight_loads": self.n_weight_loads, "packets": self.be.packets, "commands": self.be.commands_sent,
+            "reconnects": self.n_reconnects, "exceptions": self.n_exceptions, "ticks": self.n_ticks,
+            "shards": self.shards.seq, "transitions": self.shards.n_written, "verified": self.shards.n_verified,
+            "trust": self.trust.diagnostics(), "hold": self.hold, "probes": self.n_probes, "obs_dim": self.obs_dim,
+            "last_metrics": getattr(self, "last_metrics", None),
+        }
+        try:
+            atomic_write_json(self.run_dir / "actor_status.json", st)
+        except OSError as e:
+            self._log_exc("status", e)
+
+    # ------------------------------------------------------------------------------------ main loop
+    def run(self) -> int:
+        keep_awake()
+        enable_high_res_timer()
+        ac = self.cfg["actor"]
+        tuned = tune_process(ac.get("priority"), mask(ac.get("affinity")))
+        self.ev("actor_start", pid=os.getpid(), obs_dim=self.obs_dim, tuned=tuned, two_T=self.two_T, off=self.off,
+                host=self.host, port=self.port)
+        self._maybe_reload()
+        next_tick = time.perf_counter()
+        try:
+            while not self._should_stop():
+                try:
+                    if not self.be.connected:
+                        if not self._connect():
+                            break
+                        next_tick = time.perf_counter()
+                        continue
+                    now = time.perf_counter()
+                    if now < next_tick:
+                        for t_us, o in self.be.recv_all(next_tick - now):
+                            self._on_packet(t_us, o)
+                        continue
+                    self.tick_lag.append((now - next_tick) * 1000.0)
+                    self._tick()
+                    next_tick += self.tick_s
+                    now = time.perf_counter()
+                    if next_tick < now:
+                        self.iv.late_ticks += 1
+                        next_tick = now + self.tick_s * 0.5
+                    self._housekeeping()
+                except ConnectionError as e:
+                    self.ev("disconnected", error=f"{type(e).__name__}: {e}")
+                    self.be.close()
+                    self.asm.break_segment()
+                    self.prev = None
+                except Exception as e:  # noqa: BLE001 - never let one bad iteration kill the loop
+                    self._log_exc("loop", e)
+                    if not self.be.connected:
+                        continue
+        except KeyboardInterrupt:
+            self.ev("interrupted")
+        finally:
+            self._shutdown()
+        return 0
+
+    def _shutdown(self) -> None:
+        try:
+            for oc in self.tracker.flush():
+                self.asm.set_verdict(oc.id, oc.verified, oc.applied)
+            trs = self.asm.flush()
+            self.shards.add(trs)
+            self.shards.flush()
+        except Exception as e:  # noqa: BLE001
+            self._log_exc("shutdown_shards", e)
+        try:
+            self._write_metrics()
+            self._write_status()
+        except Exception as e:  # noqa: BLE001
+            self._log_exc("shutdown_metrics", e)
+        try:
+            self.logger.close({"trust": self.trust.diagnostics(), "backend_stats": self.be.stats()})
+        except Exception as e:  # noqa: BLE001
+            self._log_exc("shutdown_log", e)
+        self.be.close()
+        self.ev("actor_stop", ticks=self.n_ticks, transitions=self.shards.n_written)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="online SAC actor (real-time loop)")
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--config", default=None, help="default: <run-dir>/config.yaml, else configs/online_sac.yaml")
+    ap.add_argument("--host", default=None)
+    ap.add_argument("--port", type=int, default=None)
+    ap.add_argument("--seconds", type=float, default=None)
+    a = ap.parse_args(argv)
+    run_dir = Path(a.run_dir)
+    cfg_path = a.config or (run_dir / "config.yaml" if (run_dir / "config.yaml").exists() else None)
+    cfg = load_config(cfg_path)
+    import torch
+
+    torch.set_num_threads(1)
+    return Actor(cfg, run_dir, a.host, a.port, a.seconds).run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+

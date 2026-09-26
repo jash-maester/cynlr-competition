@@ -49,6 +49,7 @@ class ServerParams:
     flush_bytes: int = 2000  # bad header → immediate-mode read of up to this many bytes
     order: str = "big"
     seed: int = 0
+    oob_penalty_ms: float = 0.0  # extra RX-loop time per out-of-box 'P' command (the app logs each one); 0 = off
 
 
 @dataclass
@@ -260,6 +261,10 @@ class StubServer:
                     self._advance()
                     self.twin.apply_command(int(x), int(y))
                     self.stats.commands += 1
+                    if hasattr(self.twin, "in_box") and not self.twin.in_box(int(x), int(y)):
+                        self.stats.extra["oob_commands"] = self.stats.extra.get("oob_commands", 0) + 1
+                        if p.oob_penalty_ms > 0:
+                            await asyncio.sleep(p.oob_penalty_ms / 1000.0)
                 elif mode == b"C":
                     payload, st2 = await cr.read_crlf(14, idle_s)
                     if st2 == "eof":
@@ -375,7 +380,7 @@ class StubServerThread:
 
 
 def make_twin(profile: str = "nominal", seed: int = 0, speed: int | None = None, size: float | None = None,
-              motion: str = "line", prefer_real: bool = True) -> TwinLike:
+              motion: str = "line", prefer_real: bool = True, clamp_hi=None) -> TwinLike:
     """SingleTwin(chase.sim.core) on the requested profile when importable, else FakeTwin."""
     if prefer_real:
         try:
@@ -387,7 +392,7 @@ def make_twin(profile: str = "nominal", seed: int = 0, speed: int | None = None,
             root = Path(__file__).resolve().parents[2]
             spec = yaml.safe_load((root / "configs" / "spec.yaml").read_text())
             profiles = load_profiles(str(root / "configs" / "sim_profiles.yaml"))
-            twin = SingleTwin(spec, profiles[profile], seed=seed, speed=speed, size=size)
+            twin = SingleTwin(spec, profiles[profile], seed=seed, speed=speed, size=size, clamp_hi=clamp_hi)
             log.info("using SingleTwin(profile=%s, seed=%d)", profile, seed)
             return twin
         except Exception as e:  # noqa: BLE001
@@ -409,13 +414,17 @@ def _cli(argv: list[str] | None = None) -> None:
     ap.add_argument("--tx-jitter", type=float, default=0.0, help="ms σ")
     ap.add_argument("--rx-floor", type=float, default=5.0, help="ms apply floor")
     ap.add_argument("--no-idle-jump", action="store_true")
+    ap.add_argument("--clamp-hi", type=int, nargs=2, default=None, metavar=("X", "Y"),
+                    help="tighter command clamp (like the real app's per-launch box); default: pane - 28")
+    ap.add_argument("--oob-penalty", type=float, default=0.0, help="ms of RX-loop delay per out-of-box command")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(asctime)s %(message)s")
-    twin = make_twin(a.profile, a.seed, a.speed, a.size, a.motion, prefer_real=not a.fake)
+    twin = make_twin(a.profile, a.seed, a.speed, a.size, a.motion, prefer_real=not a.fake, clamp_hi=a.clamp_hi)
     run_stub_server(
         twin, a.host, a.port, tx_period_ms=(None if a.tx_period <= 0 else a.tx_period),
         tx_jitter_ms=a.tx_jitter, rx_apply_floor_ms=a.rx_floor, idle_jump=not a.no_idle_jump, seed=a.seed,
+        oob_penalty_ms=a.oob_penalty,
     )
 
 

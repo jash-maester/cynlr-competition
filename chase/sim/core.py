@@ -109,6 +109,7 @@ class VecTwin:
         self.pane_h = np.zeros(B, i32)
         self.box_lo = np.zeros((B, 2), i32)
         self.box_hi = np.zeros((B, 2), i32)  # NI In Range and Coerce coerces to the limit itself (inclusive)
+        self.cmd_box_hi = np.zeros((B, 2), i32)  # command clamp (== box_hi unless a tighter one is set)
         self.speed = np.zeros(B, i32)
         self.size_pct = np.zeros(B, np.float64)
         self.sg = np.zeros(B, i32)
@@ -200,6 +201,7 @@ class VecTwin:
         self.box_lo[e] = self.inset
         self.box_hi[e, 0] = self.pane_w[e] - self.inset
         self.box_hi[e, 1] = self.pane_h[e] - self.inset
+        self.cmd_box_hi[e] = self.box_hi[e]
         for b in e:
             self.path_params[b] = path.PathParams.from_spec(self.spec, int(self.pane_w[b]), int(self.pane_h[b]))
             self.path_rngs[b] = np.random.default_rng(int(rng.integers(0, 2**62)))
@@ -445,7 +447,7 @@ class VecTwin:
             pe = a_e[isp]
             if pe.size:
                 xy = np.stack([av[isp], bv[isp]], axis=1).astype(np.int64)
-                xy = np.minimum(np.maximum(xy, self.box_lo[pe]), self.box_hi[pe])
+                xy = np.minimum(np.maximum(xy, self.box_lo[pe]), self.cmd_box_hi[pe])
                 self.blue_pos[pe] = xy.astype(np.int32)
             ce = a_e[~isp]
             if ce.size:
@@ -605,9 +607,24 @@ class SingleTwin:
     ``apply_config`` (they enter the app's RX loop at the current twin time; no simulated network delay)."""
 
     def __init__(self, spec: dict, profile: dict, seed: int, speed=None, size=None, mode: str = "testing",
-                 seeds_file=None) -> None:
+                 seeds_file=None, clamp_hi=None) -> None:
         self.twin = VecTwin(1, spec, profile, seed, speed=speed, size=size, mode=mode, seeds_file=seeds_file)
         self._t = np.int64(0)
+        if clamp_hi is not None:  # optional tighter command clamp (the real app's box is fixed per launch)
+            self.set_clamp_hi(clamp_hi)
+
+    def set_clamp_hi(self, clamp_hi) -> None:
+        """Clamp COMMANDED blue positions to x <= clamp_hi[0], y <= clamp_hi[1] (None keeps an axis); the green
+        still roams the whole pane (like the real app, whose command box is fixed per launch)."""
+        tw = self.twin
+        for a in (0, 1):
+            if clamp_hi[a] is not None:
+                tw.cmd_box_hi[0, a] = min(int(tw.box_hi[0, a]), int(clamp_hi[a]))
+
+    def in_box(self, x: int, y: int) -> bool:
+        """Would the RX loop apply (x, y) unclamped?"""
+        lo, hi = self.twin.box_lo[0], self.twin.cmd_box_hi[0]
+        return bool(lo[0] <= x <= hi[0] and lo[1] <= y <= hi[1])
 
     @property
     def t_now_us(self) -> int:
