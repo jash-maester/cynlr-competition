@@ -23,3 +23,20 @@ Screenshots were used only to look at the desktop; nothing in the code uses them
   - The green spends most of its time at x > 600.
   - The overnight agent therefore (a) never commands outside the measured box and (b) reports the hit rate separately for reachable and unreachable packets.
   - The Error % shown in the app window also counts the unreachable stretches.
+
+## 05:24: overnight run launched (scheduled task CynLR-Overnight, interactive session, RunLevel Highest)
+
+- **Command**: `scripts/online_run.py --hours 9.5 --run overnight`. The ReachProbe found x_hi 593 and y_hi 686 (the clamp minus the 2 px margin), consistent with the manual probe.
+- **First 5 min**:
+  - ~95 packets/s and 124 commands/s.
+  - Applied 70–80 %; verified 40–45 %.
+  - A short HOLD (~1 s) every 10–20 s, each recovering.
+  - 92 % of commands were clipped to the box; the green is mostly at x > 593.
+- **Learner problem**: only 12.6 updates/s while using two full cores. The laptop CPU (Ryzen 5 3450U, 2.1 GHz, Balanced plan) runs a 256×256 matmul in 1.6 ms, against 32 µs on the Mac.
+  - Benchmark, updates/s: [256,256] 17 · [128,128] 34 · [64,64] with batch 128 49.
+- **Also changed**: `powercfg /change standby-timeout-ac 0` and `standby-timeout-dc 0` were set before launch, so the laptop cannot sleep. This is a system setting the user may want restored. The actor also calls SetThreadExecutionState.
+
+## 05:30: relaunched as `overnight2` with `--set "sac.hidden=[128,128]" --hours 9.3`
+
+- The first run (`runs/online/overnight`, 5.5 min, 34k transitions) was stopped cleanly through its STOP file and is kept on disk.
+- Reason for the relaunch: it doubles the update rate this early in the night. Checkpoints with the old architecture could not have been resumed, and none existed yet.
