@@ -127,3 +127,28 @@ Screenshots were used only to look at the desktop; nothing in the code uses them
 
   - Eval since 07:40: 42.9 % (n = 210). Rising, but still below echo.
 - **Action**: none. Nothing is dead.
+
+## Hourly check at elapsed 15,432 s (4 h 17 min into overnight2)
+
+- **Processes**: actor and learner alive.
+  - Actor: 0 restarts.
+  - Learner: the 1 deliberate restart only.
+  - 0 exceptions, 0 reconnects, 2 probes, 1,469 weight reloads.
+- **The laptop's wall clock jumped ~+7 h between checks.** It read 08:46 at elapsed 11,777 s and 16:47 at elapsed 15,432 s; that is probably a time-zone or NTP correction.
+  - The run is unaffected: its schedule and stop time use `time.monotonic()`.
+  - Wall-clock names are now shifted: the log directory after `20260926_083001` is `20260926_163001`, and the latest checkpoint is stamped 16:35 (690k updates). Read later entries in elapsed time.
+- **Actor**: 1.00M packets; 613k verified transitions; ~61 packets/s and 63–65 % applied.
+  - 805 HOLDs in total, all recovered.
+- **Learner**: ~48 updates/s, 723k updates.
+  - Critic loss 0.065, α ≈ 0.0023, Q ≈ −7.73.
+- **Reachable packets**: 18,955 of 1,002,679 (1.9 %).
+- **Pooled hit rate on reachable packets**:
+
+  | Mode | Whole run | Last hour |
+  |---|---|---|
+  | Eval (deterministic) | 34.6 % (n = 1,113) | 46.2 % (n = 303) |
+  | Train (with exploration) | 36.0 % | 41.3 % |
+  | Echo | 67.2 % (n = 408) | none |
+
+  - Eval is still rising but still below echo. There was no echo window in the last hour; they come every 60 min of actor time.
+- **Action**: none. Nothing is dead.
