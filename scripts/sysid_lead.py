@@ -18,7 +18,7 @@ import pyarrow.parquet as pq
 
 
 def load(run: str):
-    d = sorted(glob.glob(f"{run}/log/2*"))[0]
+    d = min(glob.glob(f"{run}/log/2*"))
     p = {k: np.asarray(v) for k, v in pq.read_table(d + "/packets.parquet").to_pydict().items()}
     c = {k: np.asarray(v) for k, v in pq.read_table(d + "/commands.parquet").to_pydict().items()}
     m = c["kind"] == "P"
