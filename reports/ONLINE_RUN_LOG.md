@@ -330,3 +330,18 @@ Next: the adaptation benchmark in plans/11 is waiting on the user's two decision
   - A: −3.2, +0.7 and +1.3.
   - C: +2.1, −19.9 and +5.7.
 - **The fast layer (C)** cancels constant biases in 48 s (x) and 19 s (y). It fails the delay block: a constant offset cannot represent the direction-dependent lead.
+
+## 27 Sep (IST, laptop clock now IST): fastest pace, baseline vs feed-forward lead
+
+**Setup.** Speed field 101: the green moves at the speed-100 pace (the app applies the previous field value to the
+pace). Tolerance 48.7 px; fitted 51 px on the baseline run.
+
+| Run (IST) | Error overall | Train | Eval | Echo | Misses at green > 450 px/s (x / y) |
+|---|---|---|---|---|---|
+| fast101_base, 15:51–16:21 (current agent) | 4.93 % | 4.60 % | 4.20 % | 8.53 % | 6.2 % / 19.8 % |
+| steady_lead, 16:21–16:51 (+ lead v·45 ms, explore T = 30 s) | **1.45 %** | **0.74 %** | **0.48 %** | 8.49 % | 1.8 % / 7.7 % |
+
+- **Echo controls agree (8.5 % in both runs)**, so the two runs had comparable path difficulty. steady_lead even had more fast motion: 11.0 % of packets above 450 px/s, against 9.6 %.
+- **The learned policy with lead is below the 1 % target at the fastest pace.** The overall figure includes the 3 minutes of echo control windows.
+- **Exploration schedule:** k ranged 0.30–0.61, with 13 re-arms in 30 min. These were probably triggered by hard (fast) path stretches rather than real changes; the tuning runs follow.
+- **Short gap between runs:** the runner pauses ~25 s between runs (15 s sleep plus start-up). With no commands, the app parks the blue at (0, 0).
