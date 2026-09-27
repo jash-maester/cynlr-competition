@@ -1,0 +1,39 @@
+# Adaptation benchmark (plans/11), arm C: arm A (clean first 10 min, same benchmark block and seed) with the fast
+# online offset adaptation on (chase/online/adapt.py) and its 4 context features in the SAC state. A vs C isolates
+# the fast layer. Use with scripts/online_run.py --config (on top of configs/online_sac.yaml).
+probe: {on_connect: false}
+trust:
+  hi_init: [1200, 790]
+  grow_px: 0
+schedule: {echo_at_start: true, echo_every_min: 0, eval_every_min: 0}
+perturb:
+  seed: 11
+  schedule:
+  - kind: kicks
+    from_s: 600
+    to_s: 780
+    every_s: 8
+    px: [60, 90]
+    dur_s: 0.25
+  - {kind: bias, at_s: 780, dur_s: 240, dx: 35, dy: 0}
+  - {kind: mode, at_s: 960, dur_s: 30, mode: eval}
+  - {kind: mode, at_s: 990, dur_s: 30, mode: echo}
+  - {kind: bias, at_s: 1030, dur_s: 240, dx: 0, dy: -35}
+  - {kind: mode, at_s: 1210, dur_s: 30, mode: eval}
+  - {kind: mode, at_s: 1240, dur_s: 30, mode: echo}
+  - {kind: delay, at_s: 1280, dur_s: 240, ms: 150}
+  - {kind: mode, at_s: 1460, dur_s: 30, mode: eval}
+  - {kind: mode, at_s: 1490, dur_s: 30, mode: echo}
+  - {kind: jitter, at_s: 1530, dur_s: 120, sigma: 10}
+  - {kind: config, at_s: 1660, speed: 200, size: 70}
+  - {kind: mode, at_s: 1840, dur_s: 30, mode: eval}
+  - {kind: mode, at_s: 1870, dur_s: 30, mode: echo}
+  - {kind: config, at_s: 1910, speed: 200, size: 30}
+  - {kind: mode, at_s: 2090, dur_s: 30, mode: eval}
+  - {kind: mode, at_s: 2120, dur_s: 30, mode: echo}
+  - {kind: config, at_s: 2160, speed: 300, size: 50}
+  - {kind: mode, at_s: 2340, dur_s: 30, mode: eval}
+  - {kind: mode, at_s: 2370, dur_s: 30, mode: echo}
+  - {kind: config, at_s: 2410, speed: 200, size: 50}
+adapt: {enabled: true}
+state: {adapt_features: true}
