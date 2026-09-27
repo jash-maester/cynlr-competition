@@ -1,0 +1,10 @@
+# Steady run at the user's fastest pace with the feed-forward lead and the exploration schedule (T = 30 s),
+# same windows as configs/steady_user_speed.yaml (eval 1 min / 5 min, echo 1 min / 10 min): compare with fast101_base.
+probe: {on_connect: false}
+trust:
+  hi_init: [1200, 790]
+  grow_px: 0
+schedule: {echo_at_start: true, echo_every_min: 10, echo_len_min: 1, eval_every_min: 5, eval_len_min: 1}
+learner: {init_from: runs/online/fast101_base/ckpt/latest.pt}
+lead: {enabled: true}
+explore: {enabled: true, t_decay_s: 30.0}
