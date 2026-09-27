@@ -19,7 +19,9 @@ state:
   box_features: true          # 4 extra dims: newest green's distance to the trust-box edges / S
 
 action:
-  a_max_px: 150.0             # offset = a * a_max_px, a in [-1, 1]^2
+  a_max_px: 40.0              # offset = a * a_max_px, a in [-1, 1]^2. The hit tolerance is 2T = 37.6 px at size 50 /
+                              #   speed 200: with 150 px, exploration (+-55 px) threw the blue off the dot; 40 px keeps
+                              #   it near +-15 px, and echo (a = 0) already tracks when the app keeps up
   tick_ms: 8.0                # one 'P' command per tick
   decide: snapshot            # snapshot: new policy action only when a new green snapshot arrives (or decide_max_ms);
   decide_max_ms: 100.0        #   the same command is re-sent in between. tick: a new action every tick (the app
