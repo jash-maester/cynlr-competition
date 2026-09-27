@@ -256,3 +256,35 @@ The user asked why the app's Error % is still ~100 %, and asked to train SAC off
   - The y probe was ambiguous. It falls back to 560 and re-probes after 60 s.
   - This only changes the window size at launch. Screenshots were used to look at the desktop and are not part of any code.
 - **Run**: `runs/online/exp4_bigpane`, 10 h, same config as `overnight3` (commit c8e4293).
+
+## exp4–exp7: large-pane launch; noise and prior fixes; health check of `exp7_prior` at 522 s
+
+**Runs since the large-pane launch** (the user watched the app window during these and reported what they saw):
+
+- **`exp4_bigpane`** (a_max 150, init_log_std −1):
+  - Echo tracked well (85 % overall, 100 % on reachable packets).
+  - When training began, exploration of ±55 px pushed the blue around the green. The user saw it "rotating in and around the green".
+- **`exp5_amax40`** (a_max 40): less jitter, still visible (±15 px).
+- **`exp6_lownoise`** (init_log_std −2.4, ±3.5 px):
+  - Before learning: 99–100 % hits.
+  - Once the first weights loaded, the action spread jumped 0.09 → 0.69 (±28 px) and hits fell to 61 %. The user saw it "jittering all over the place".
+- **`exp7_prior`** (`sac.prior_weight: 1.0`, actor loss += E|a|²; commit ba35b0a…):
+  - After learning started, hits stay at 97.8–100 %.
+  - The spread rose briefly to 0.25 and is decaying (0.13 at 20:41) as α falls.
+
+**Health of `exp7_prior`**:
+- Both children alive, 0 restarts, 0 exceptions, 0 HOLDs.
+- 3 probes, all at start: x 1213; y ambiguous, then 802 on retry.
+- 30k packets at ~57 packets/s; applied 100 %, verified 99–100 %.
+- Learner: ~20 updates/s. This is capped by the transition rate: one decision per green snapshot, with utd 1.
+- Critic loss 0.004, α 0.029.
+- **Pooled hit rate**:
+
+  | Mode | Packets | Hit rate |
+  |---|---|---|
+  | Train | 25,782 | 96.7 % |
+  | Echo | 2,922 | 85.2 % |
+
+- **Overall error: 6.7 %.** This includes the probe windows (≈0 % hit) and the first 30 s after each probe. The steady train windows are at 0–2 % error.
+
+Next: the adaptation benchmark in plans/11 is waiting on the user's two decisions.
