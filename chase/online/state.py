@@ -62,6 +62,14 @@ class StateBuilder:
         _, gx, gy = self._snaps[-1]
         return gx, gy
 
+    def green_before(self, t_us: int) -> tuple[int, int]:
+        """Newest snapshot first seen at or before t_us (the oldest kept one if all are newer)."""
+        for t, gx, gy in reversed(self._snaps):
+            if t <= t_us:
+                return gx, gy
+        _, gx, gy = self._snaps[0]
+        return gx, gy
+
     @property
     def last_packet(self) -> Observation | None:
         return self._last

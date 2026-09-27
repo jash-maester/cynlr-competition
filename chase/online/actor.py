@@ -36,6 +36,7 @@ from chase.online.common import (
 )
 from chase.online.io import OnlineTcpBackend, RotatingSessionLogger, now_us
 from chase.online.limiter import ReachProbe, TrustRegion
+from chase.online.perturb import Active, Perturber
 from chase.online.policy import NumpyActor, load_weights
 from chase.online.reward import StepReward, size_offset, tolerance_T
 from chase.online.schedule import mode_from_config
@@ -121,6 +122,9 @@ class Actor:
         self._dec_cmd: tuple[int, int] | None = None
         self._dec_mode = ""
         self.n_decisions = 0
+        pc = cfg.get("perturb") or {}
+        self.pert = Perturber(pc.get("schedule"), int(pc.get("seed", 0)))
+        self._pert = Active()
         self.mode = "start"
         self.hold = False
         self.hold_since = 0.0
@@ -310,7 +314,17 @@ class Actor:
             self.asm.break_segment()
             self.prev = None
             self.ev("hold_start", applied_frac=round(self.monitor.frac(t_s), 3), cmd=self.hold_cmd)
-        sched = mode_from_config(self.schedule_elapsed(), self.cfg["schedule"])
+        # ---- scheduled perturbations (plans/11): blind to the agent; 'C' frames are not applied to our settings
+        if self.pert.enabled:
+            pa, pevs, pcfgs = self.pert.step(self.schedule_elapsed())
+            for e in pevs:
+                self.ev(e.pop("kind"), **e)
+            for sp, sz in pcfgs:
+                self.be.send_config(sp, sz)
+            if pa.kinds != self._pert.kinds or pa.mode != self._pert.mode:
+                self._dec_cmd = None  # decide now: a perturbation just started or ended
+            self._pert = pa
+        sched = self._pert.mode or mode_from_config(self.schedule_elapsed(), self.cfg["schedule"])
         self._set_mode("hold" if self.hold else sched)
         if self.hold:
             self.rew.take()
@@ -339,8 +353,13 @@ class Actor:
         else:
             a = self.policy(s, self.mode != "train", self.rng)
         gx, gy = self.sb.green
-        tx, ty = gx + self.off + float(a[0]) * self.a_max, gy + self.off + float(a[1]) * self.a_max
         rx, ry = self.trust.contains(gx + self.off, gy + self.off)
+        pa = self._pert
+        if pa.delay_ms > 0:  # act on an older snapshot
+            gx, gy = self.sb.green_before(t_us - int(pa.delay_ms * 1000))
+        nx, ny = self.pert.noise(pa.sigma)
+        tx = gx + self.off + float(a[0]) * self.a_max + pa.dx + nx
+        ty = gy + self.off + float(a[1]) * self.a_max + pa.dy + ny
         x, y, _edge, _clipped = self.trust.clip(tx, ty)
         t_send, xs, ys = self._send(x, y)
         cmd = self.tracker.register(t_send, xs, ys)
@@ -425,6 +444,7 @@ class Actor:
 
         row = {
             "wall": time.strftime("%Y-%m-%dT%H:%M:%S"), "elapsed_s": round(self.elapsed(), 2),
+            "perturb": "+".join(self._pert.kinds) or "none",
             "interval_s": round(dt, 2), "mode": self.mode, "packets_per_s": iv.n_pk / dt, "cmds_per_s": iv.n_cmd / dt,
             "applied_pct": pct(iv.n_app, iv.n_dec), "verified_cmd_pct": pct(iv.n_ver, iv.n_dec),
             "hit_pct": pct(iv.n_hit, iv.n_pk), "hit_pct_reach": pct(iv.n_hit_r, iv.n_pk_r),
