@@ -200,6 +200,53 @@ then 100, then back to 150; the logs place those moments exactly (§\ref{sec:ben
 \input{bench_results.tex}
 \input{assessment.tex}
 
+\section{Speed \texorpdfstring{$\times$}{x} size sweep}
+\label{sec:sweep}
+\textbf{Setting the speed programmatically.} A \texttt{C} frame writes the speed value, and with it the tolerance,
+but the app recomputes the green's pace only on a mouse event on its speed control. An operator task, separate from
+the agent, therefore clicks once into the speed field after each \texttt{C}. The measured pace matched
+$\approx$24\,000/speed px/s in all 30 cells of the sweep, e.g.\ 52--64\,px/s at speed 500 and 217--246\,px/s at
+speed 100.
+
+\textbf{Slow speeds before the sweep} (single runs, 18:54--19:35 IST):
+\begin{itemize}
+\item \textbf{Speed 301 was essentially solved:} 0.74\,\% error at size 30 and 0.51\,\% at size 10, with fitted
+  tolerances of 25 and 23\px{} against 24.7 and 23.1 from the formula.
+\item \textbf{Speed 500 failed:} 83\,\% error at size 50 ($2T=4\px$) and 99.4\,\% at size 10 ($2T=0.8\px$).
+\item \textbf{Why speed 500 failed:}
+  \begin{enumerate}
+  \item A bug, now fixed: in single-setting runs the exploration cap used the fallback tolerance (cap 3.8\px{}
+    instead of 0.4\px).
+  \item The SAC offset varies by $\pm$2--3\px{} from state to state, which is sized for 40--50\px{} tolerances.
+  \item Even a command exactly on the snapshot hits only 72--82\,\% at size 50, and $\approx$10\,\% at size 10. The
+    snapshot is $\approx$50\,ms old and the green moves $\approx$2.5\px{} between snapshots.
+  \end{enumerate}
+\end{itemize}
+
+\textbf{The coarse sweep} (19:35--21:22 IST, 25 cells plus 5 anchor visits, one continuous run, the agent informed
+of each setting):
+\begin{itemize}
+\item \textbf{Speeds 100--400:} the deterministic policy's error is $\le$1\,\% in 20 of the 22 cells of the grid,
+  including size 10. Against plain copying it gains up to 11 points where copying struggles: 400/30 (0.9 vs
+  12.0\,\%), 100/10 (0.3 vs 9.6\,\%), 100/30 and 100/100 ($\approx$+4.5).
+\item \textbf{Speed 500, where echo often beats the policy:}
+  \begin{itemize}
+  \item 500/70: 46.6\,\% error vs 5.7\,\%.
+  \item 500/100: 16.0 vs 3.9\,\%.
+  \item Size 10 ($2T=0.8\px$) is lost by both.
+  \end{itemize}
+\item \textbf{The agent improves at 500/50 with exposure:} its eval error went from 66\,\% at the first visit to
+  57\,\%, and then to 28\,\% at the last anchor visit, where it beat echo (56\,\%).
+\item \textbf{No drift:} the 200/50 anchors stayed at 0.15--0.29\,\% eval error.
+\end{itemize}
+
+At tight tolerances, the 45\,ms velocity lead ($\approx$2\px{} at 50\px/s) and the SAC residual's variation cost
+more than they gain. Both must scale with the tolerance, e.g.\ residual range $\min(a_{\max}, 2T)$. Sub-pixel
+tolerances need a prediction of the green's live position from its path model rather than from the last two
+snapshots.
+
+\input{sweep_results.tex}
+
 \section{Online adaptability: next steps}
 \label{sec:next}
 After a change the agent is not told about (a slider move, a new size), the packets still identify the new
@@ -217,11 +264,19 @@ and its width is $2T$. The proposed extensions keep SAC as the policy:
   wrong quantity to adapt (§\ref{sec:assess}). Instead, fit the scoring model's parameters (lead $\tau$, offset per
   axis, $2T$) online over a sliding window of flags, and command $g_{\text{snap}}+v\hat\tau+\hat o$. SAC then learns
   the residual: curvature and turns.
-\item \textbf{Tolerance-aware exploration.} At speed 500 the tolerance is 4\px{} (0.8\px{} at size 10), so today's
-  $\pm3.6\px$ noise alone would cause misses. The noise scale should follow the estimated hit-interval width.
-\item \textbf{Speed sweeps.} Size is automated via \texttt{C}; real speed changes need the slider (the user during
-  live sessions, or a scripted operator drag if agreed). Evaluation grid: speeds 100/200/300/500 $\times$ sizes
-  10/50/100, with the adaptation metrics of §\ref{sec:bench}.
+\item \textbf{Tolerance-aware exploration and residual.}
+  \begin{itemize}
+  \item Done: the noise decays after a change ($T=10$\,s was best), re-arms on a hit-rate drop, and is capped at
+    $2T/10$.
+  \item Next: scale the SAC residual range and the velocity lead with $2T$. At speed 500 both currently cost more
+    than they gain (§\ref{sec:sweep}).
+  \end{itemize}
+\item \textbf{Speed sweeps.} Done: speed and size are automated via \texttt{C} plus the operator click, and the
+  coarse grid ran in §\ref{sec:sweep}. Next:
+  \begin{itemize}
+  \item the full 9$\times$10 grid;
+  \item a blind sweep, with the settings withheld from the agent, as the online-adaptability map.
+  \end{itemize}
 \end{enumerate}
 
 \appendix
@@ -232,6 +287,8 @@ and its width is $2T$. The proposed extensions keep SAC as the policy:
   \texttt{configs/adapt\_B\_early.yaml}. Fast layer: \texttt{chase/online/adapt.py}.
 \item Report scripts: \texttt{scripts/online\_adapt\_report.py}, \texttt{scripts/report\_live\_figures.py} and
   \texttt{scripts/sysid\_lead.py} (lag and tolerance identification).
+\item Sweep: \texttt{scripts/make\_sweep\_config.py}, \texttt{configs/sweep\_*.yaml},
+  \texttt{scripts/online\_sweep\_report.py}; speed click: \texttt{scripts/click\_speed.ps1}.
 \item Operator log: \texttt{reports/ONLINE\_RUN\_LOG.md}.
 \end{itemize}
 \end{document}

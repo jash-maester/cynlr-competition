@@ -404,3 +404,10 @@ pace). Tolerance 48.7 px; fitted 51 px on the baseline run.
 ## Coarse sweep started 19:35:25 IST
 
 sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (155,892 updates); first cell 200 / 50; the speed click fired.
+
+**Coarse sweep result (19:35–21:22 IST, clean; pace matched the expected value in all 30 cells).**
+- **Speeds 100–400:** eval error ≤ 1 % in 20 of 22 grid cells, including size 10. The policy beats echo by up to 11 points where echo struggles (400/30, 100/10, 100/30, 100/100).
+- **Speed 500:** echo often beats the policy (500/70: 46.6 % vs 5.7 %; 500/100: 16.0 % vs 3.9 %). Size 10 (2T 0.8 px) is lost by both.
+- **500/50 improves with exposure:** eval error 66 % → 57 % → 28 % over three visits.
+- **No drift:** the 200/50 anchors stayed at 0.15–0.29 %.
+- **Full table and plots:** `reports/sweep_coarse.json`; figures `reports/latex/figs/sweep_coarse_*.png`; the sweep section of the PDF.

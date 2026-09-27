@@ -220,9 +220,16 @@ def tex(cells: list[dict], name: str, files: list[str]) -> str:
                              f(c["err_train"]), f(c["err_eval"]), f(c["err_echo"]), f(c["gain"]), f(c["adapt_s"])])
                  + r"\\")
     L += [r"\bottomrule\end{tabular}\end{table}"]
+    caps = {"heatmaps": "Speed $\\times$ size heatmaps (first visit of each cell): deterministic-policy (eval) error, echo "
+                        "error, gain = echo $-$ eval, adaptation time, measured pace, and the tolerance $2T$.",
+            "lines": "Error vs size per speed (left) and vs speed per size (right); solid = eval (policy), dashed = echo "
+                     "(plain copying). Dotted line: the 1\\,\\% target.",
+            "parallel": "Parallel coordinates, one line per cell (axis minimum at the bottom, maximum at the top), "
+                        "coloured by eval error."}
     for fn in files:
+        key = next((k for k in caps if k in fn), None)
         L += [r"\begin{figure}[H]\centering", r"\includegraphics[width=\linewidth]{figs/" + fn + "}",
-              r"\caption{" + fn.replace("_", r"\_") + "}", r"\end{figure}"]
+              r"\caption{" + (caps[key] if key else fn.replace("_", r"\_")) + "}", r"\end{figure}"]
     return "\n".join(L) + "\n"
 
 
