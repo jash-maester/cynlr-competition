@@ -28,7 +28,7 @@ def test_step_combines_and_logs_once():
     a, ev, cfg = p.step(5.0)
     assert a.kinds == () and not ev and not cfg
     a, ev, cfg = p.step(11.0)
-    assert (a.dx, a.dy) == (30, 0) and cfg == [(300, 50.0)] and len(ev) == 2
+    assert (a.dx, a.dy) == (30, 0) and cfg == [(300, 50.0, False)] and len(ev) == 2
     a, ev, cfg = p.step(11.5)
     assert not cfg and not ev
     a, ev, _ = p.step(15.5)

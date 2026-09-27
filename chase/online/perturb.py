@@ -12,7 +12,7 @@ Schedule entries (seconds on the actor's schedule clock), from the `perturb:` co
     {kind: bias,   at_s, dur_s, dx, dy}           # constant offset for the block
     {kind: jitter, at_s, dur_s, sigma}            # Gaussian noise on every decision
     {kind: delay,  at_s, dur_s, ms}               # act on a green snapshot `ms` older
-    {kind: config, at_s, speed, size}             # one 'C' frame (blind to the agent)
+    {kind: config, at_s, speed, size, inform}     # one 'C' frame; blind to the agent unless inform: true
     {kind: mode,   at_s, dur_s, mode}             # force the actor mode (echo / eval control windows)
     {kind: random_curriculum, from_s, to_s, ...}  # early injection: random kicks, bias blocks and jitter bursts
 
@@ -91,7 +91,8 @@ def expand(schedule: list[dict], seed: int = 0) -> list[Block]:
             out.append(Block(k, float(e["at_s"]), float(e["at_s"]) + float(e["dur_s"]), p))
         elif k == "config":
             out.append(Block("config", float(e["at_s"]), float(e["at_s"]),
-                             {"speed": int(e["speed"]), "size": float(e["size"])}))
+                             {"speed": int(e["speed"]), "size": float(e["size"]),
+                              "inform": bool(e.get("inform", False))}))
         else:
             raise ValueError(f"unknown perturbation kind {k!r}")
     out.sort(key=lambda b: (b.start, b.kind))
@@ -111,12 +112,12 @@ class Perturber:
     def enabled(self) -> bool:
         return bool(self.blocks)
 
-    def step(self, t_s: float) -> tuple[Active, list[dict], list[tuple[int, float]]]:
+    def step(self, t_s: float) -> tuple[Active, list[dict], list[tuple[int, float, bool]]]:
         """State at schedule time t_s: the combined active perturbation, events to log, and config frames to send
-        now as (speed, size)."""
+        now as (speed, size, inform)."""
         act = Active()
         events: list[dict] = []
-        configs: list[tuple[int, float]] = []
+        configs: list[tuple[int, float, bool]] = []
         kinds = []
         for b in self.blocks:
             if b.start > t_s:
@@ -125,7 +126,7 @@ class Perturber:
                 if b.id not in self._started:
                     self._started.add(b.id)
                     self._ended.add(b.id)
-                    configs.append((b.params["speed"], b.params["size"]))
+                    configs.append((b.params["speed"], b.params["size"], b.params.get("inform", False)))
                     events.append({"kind": "perturb_start", "pid": b.id, "type": "config", "t_s": round(t_s, 3),
                                    **b.params})
                 continue

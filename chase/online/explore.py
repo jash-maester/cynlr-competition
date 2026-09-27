@@ -43,6 +43,7 @@ class ExploreSchedule:
         self._t_base: float | None = None
         self.t_change: float | None = None
         self.n_rearms = 0
+        self.known_tol_px: float | None = None  # set when the app setting is known (informed sweeps)
 
     # -- packets --------------------------------------------------------------------------------------------
     def on_packet(self, t_s: float, hit: bool, err_px: tuple[float, float] | None) -> None:
@@ -76,6 +77,8 @@ class ExploreSchedule:
         return self.k_min + (1.0 - self.k_min) * math.exp(-max(t_s - self.t_change, 0.0) / self.t_decay_s)
 
     def tolerance_px(self) -> float:
+        if self.known_tol_px is not None:
+            return float(self.known_tol_px)
         if len(self._errs) < 50:
             return self.tol_fallback_px
         q = float(np.quantile(np.asarray(self._errs), self.tol_quantile))

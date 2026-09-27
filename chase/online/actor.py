@@ -184,18 +184,41 @@ class Actor:
         self.iv.n_cmd += 1
         return t, xs, ys
 
-    def _apply_speed_click(self) -> None:
+    def _apply_speed_click(self, speed: int | None = None, blocking: bool = True) -> None:
         """Experiment harness, not the agent: a 'C' frame sets the speed value but the app recomputes the green's
         pace only on a mouse event on its speed control, so an operator task (app.speed_click_task, a Windows
-        scheduled task that clicks once into the speed field) is triggered after the frame. No-op when unset."""
+        scheduled task that clicks once into the speed field) is triggered after the frame. Mid-run it is started
+        without waiting (the control loop must not stall: the app parks the blue after 30 ms without a command).
+        No-op when unset."""
         task = self.cfg["app"].get("speed_click_task")
         if not task or sys.platform != "win32":
             return
         import subprocess
 
-        time.sleep(0.5)
-        rc = subprocess.run(["schtasks", "/run", "/tn", str(task)], capture_output=True, text=True, check=False).returncode
-        self.ev("speed_click", task=task, rc=rc, speed=int(self.cfg["app"]["speed"]))
+        cmd = ["schtasks", "/run", "/tn", str(task)]
+        if blocking:
+            time.sleep(0.5)
+            rc = subprocess.run(cmd, capture_output=True, text=True, check=False).returncode
+        else:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            rc = None
+        self.ev("speed_click", task=task, rc=rc, speed=int(speed if speed is not None else self.cfg["app"]["speed"]))
+
+    def _apply_app_setting(self, speed: int, size: float) -> None:
+        """Informed setting change (sweeps): the agent is told the new speed / size, as if it had set them itself:
+        size offset, reward tolerance, state features and the exploration cap follow."""
+        app = self.cfg["app"]
+        app["speed"], app["size"] = int(speed), float(size)
+        self.off = size_offset(size, int(app.get("blue_size", 20)))
+        self.two_T = 2.0 * tolerance_T(speed, size)
+        self.rew.two_T = self.two_T
+        self.sb.size, self.sb.speed = float(size), float(speed)
+        if self.explore is not None:
+            self.explore.known_tol_px = self.two_T
+        if self.fast is not None:
+            self.fast.c[:] = 0.0
+        self._dec_cmd = None
+        self.ev("app_setting", speed=int(speed), size=float(size), off=self.off, two_T=round(self.two_T, 3))
 
     # ------------------------------------------------------------------------------------ connection
     def _connect(self) -> bool:
@@ -358,8 +381,11 @@ class Actor:
             pa, pevs, pcfgs = self.pert.step(self.schedule_elapsed())
             for e in pevs:
                 self.ev(e.pop("kind"), **e)
-            for sp, sz in pcfgs:
+            for sp, sz, inform in pcfgs:
                 self.be.send_config(sp, sz)
+                self._apply_speed_click(speed=sp, blocking=False)
+                if inform:
+                    self._apply_app_setting(sp, sz)
             if pa.kinds != self._pert.kinds or pa.mode != self._pert.mode:
                 self._dec_cmd = None  # decide now: a perturbation just started or ended
             self._pert = pa
