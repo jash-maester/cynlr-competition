@@ -28,3 +28,9 @@ deploy/*
 
 # live transition shards copied from the Windows runs (large; source of truth is the run dir)
 data/online/
+reports/latex/*.aux
+reports/latex/*.log
+reports/latex/*.fls
+reports/latex/*.fdb_latexmk
+reports/latex/*.out
+reports/latex/build.log

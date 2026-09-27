@@ -203,6 +203,56 @@ def analyse(run: Path, b0: float = 600.0, k1: float = 780.0, b1: float = 2410.0,
     return out
 
 
+def _f(v, nd=1) -> str:
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return "--"
+    if isinstance(v, list):
+        return " / ".join(_f(x, nd) for x in v)
+    return f"{v:.{nd}f}" if isinstance(v, float) else str(v)
+
+
+def tex_results(res: list[dict], fig_dir: str | None) -> str:
+    """LaTeX fragment: overview table, kick recovery, shift adaptation, curves figure."""
+    arms = [r["run"].replace("_", r"\_") for r in res]
+    L = [r"\subsection{Results}", r"\begin{table}[H]\centering\small",
+         r"\caption{Error rate, miss episodes and recovery after kicks. Cycle = decision ($\approx$50\,ms).}",
+         r"\label{tab:bench_overview}", r"\begin{tabular}{l" + "r" * len(res) + "}\\toprule",
+         "Metric & " + " & ".join(arms) + r"\\\midrule"]
+    rows = [("Error \\% whole run", "error_pct_all"), ("Error \\% first 10 min", "error_pct_warmup"),
+            ("Error \\% benchmark block", "error_pct_bench"), ("Error \\% after the block", "error_pct_tail"),
+            ("Miss episodes", "miss_episodes"), ("Miss length p50/p90/p99 [ms]", "miss_ms_p50_p90_p99"),
+            ("Miss length p50/p90/p99 [cycles]", "miss_decisions_p50_p90_p99"),
+            ("Misses during a kick [\\%]", "kick_miss_during_pct"),
+            ("Reacquire after kick p50/p90 [ms], first 10 min", "reacquire_ms_p50_p90_warmup"),
+            ("Reacquire after kick p50/p90 [ms], block", "reacquire_ms_p50_p90_bench"),
+            ("Reacquire after kick p50/p90 [cycles], block", "reacquire_decisions_p50_p90_bench"),
+            ("Learner updates at the end", "learner_updates_end"), ("Kicks aligned", "aligned_kicks")]
+    for lab, k in rows:
+        L.append(lab + " & " + " & ".join(_f(r.get(k), 2 if "error" in k else 1) for r in res) + r"\\")
+    L += [r"\bottomrule\end{tabular}\end{table}", ""]
+    L += [r"\begin{table}[H]\centering\small",
+          (r"\caption{Persistent shifts. Hit \% in the 60\,s before the shift (baseline), in its first 10\,s, in the "
+          r"last 60\,s of the 180\,s train phase, then under deterministic eval and under echo (same shift). Adapt = "
+          r"time and cycles until the 10\,s hit rate holds $\ge$90\,\% of baseline for 10\,s (-- = not within 180\,s).}"),
+          r"\label{tab:bench_shifts}", r"\begin{tabular}{llrrrrrrr}\toprule",
+          r"Shift & Arm & Base & 0--10\,s & last 60\,s & Eval & Echo & Adapt [s] & [cycles]\\\midrule"]
+    for name in res[0]["shifts"]:
+        for r, arm in zip(res, arms):
+            c = r["shifts"].get(name)
+            if not c:
+                continue
+            L.append(" & ".join([name.replace("_", r"\_"), arm] + [_f(c[k]) for k in (
+                "baseline_hit_pct", "first_10s_hit_pct", "last_60s_train_hit_pct", "eval_hit_pct", "echo_hit_pct",
+                "adapt_s", "adapt_decisions")]) + r"\\")
+        L.append(r"\addlinespace")
+    L += [r"\bottomrule\end{tabular}\end{table}", ""]
+    if fig_dir:
+        L += [r"\begin{figure}[H]\centering", r"\includegraphics[width=\linewidth]{" + str(fig_dir) + "/adapt_curves.png}",
+              (r"\caption{Hit rate (5\,s windows) around each persistent shift, both arms. Light grey: deterministic eval; "
+              r"dark grey: echo control.}"), r"\label{fig:adapt}", r"\end{figure}"]
+    return "\n".join(L) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="+")
@@ -212,6 +262,7 @@ def main() -> int:
     ap.add_argument("--kicks-to", type=float, default=780.0, help="end of the benchmark kick train (alignment)")
     ap.add_argument("--bench-to", type=float, default=2410.0)
     ap.add_argument("--train-s", type=float, default=180.0, help="train phase of each shift block")
+    ap.add_argument("--tex", default=None, help="also write the results as a LaTeX fragment (tables + figure)")
     a = ap.parse_args()
     res = [analyse(Path(r), a.bench_from, a.kicks_to, a.bench_to, a.train_s) for r in a.runs]
     lines = ["# Adaptation benchmark on the live app", "",
@@ -261,6 +312,8 @@ def main() -> int:
         fig.tight_layout()
         fig.savefig(fd / "adapt_curves.png", dpi=110)
         text += f"\n![adaptation curves]({Path(a.fig_dir).name}/adapt_curves.png)\n" if a.out else ""
+    if a.tex:
+        Path(a.tex).write_text(tex_results(res, a.fig_dir), encoding="utf-8")
     for r in res:
         for c in r["shifts"].values():
             c.pop("_curve", None)

@@ -1,0 +1,226 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage{float}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\setlist{nosep,leftmargin=1.3em}
+\sisetup{detect-all}
+\newcommand{\px}{\,\text{px}}
+\newcommand{\ms}{\,\text{ms}}
+
+\title{Chase the Dot on the live app:\\ online SAC, recovery and adaptation}
+\author{Jashaswimalya Acharjee}
+\date{27 September 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A Soft Actor--Critic (SAC) agent controls the blue dot of the CynLR \emph{Chase the Dot} application through
+its TCP interface only (20-byte packets in, 13-byte \texttt{P} commands out). It learns online on the live app
+running on a Windows laptop. The agent copies the green position from the packet, adds a learned offset, and
+learns from the app's own per-axis hit flags. After four fixes that were all found in live data, the error rate
+(the share of packets the app flags as a miss) settled at \textbf{0.28\,\%} over the last hour of a 78-minute run
+at speed 200, size 50. The challenge target is $<1\,\%$. The fixes were: an application-launch fix that made the
+green reachable, a command-rate fix that removed a 0.46\,s command backlog, a smaller action range, and an echo
+prior on the actor. The report then measures how quickly the loop returns to that level after forced misses, and
+how quickly it adapts to persistent changes the agent is not told about. These are offsets, delays, jitter, and
+size and speed changes sent with the app's \texttt{C} command. The results come from a two-arm benchmark (clean
+start versus perturbations from minute~1), §\ref{sec:bench}.
+\end{abstract}
+
+\section{Problem and interface}
+\label{sec:problem}
+\begin{itemize}
+\item \textbf{App to client, every $\approx$16\,ms.}
+  \begin{itemize}
+  \item Green position (bytes 0--7). This is a \emph{snapshot} that refreshes every 40--50\,ms.
+  \item $|g-b|$ per axis (bytes 8--15). This is not the blue position.
+  \item Per-axis error flags (bytes 16--17).
+  \end{itemize}
+\item \textbf{Client to app.}
+  \begin{itemize}
+  \item \texttt{P} $(x,y)$: the blue's top-left position.
+  \item \texttt{C} (speed, size): writes the two sliders.
+  \end{itemize}
+\item \textbf{Scoring}, recovered from the application's block diagram and confirmed live. Per axis, a packet is a hit when
+\[
+  \bigl|(P_g-P_b)+(S_g-20)\bigr| < 2T,\qquad S_g = 0.56\cdot\text{Size},\qquad
+  T=\frac{0.1\cdot\text{Size}+56\,(1-\tfrac{\text{Speed}-100}{400})}{2.5}.
+\]
+  The ideal command is therefore $P_b^\star = P_g + S_g - 20$ (8\px{} at size 50). Table~\ref{tab:tol} gives the
+  tolerance, which ranges from sub-pixel to about 50\px.
+\item \textbf{Error \%} in this report is the share of packets with either flag set. It is the per-packet version
+  of the app's \emph{Error \%} indicator, which counts per path.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Hit tolerance $2T$ on $P_b$ (px) from the recovered formula. Speed is \emph{samples per path segment}, so
+500 is the slowest.}
+\label{tab:tol}
+\begin{tabular}{lrrr}\toprule
+Speed $\backslash$ Size & 10 & 50 & 100\\\midrule
+100 (fastest) & 45.6 & 48.8 & 52.8\\
+150 & 40.0 & 43.2 & 47.2\\
+200 (default) & 34.4 & 37.6 & 41.6\\
+300 & 23.2 & 26.4 & 30.4\\
+500 (slowest) & 0.8 & 4.0 & 8.0\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The agent}
+\label{sec:agent}
+\begin{description}
+\item[State] (60 dims, all from packets).
+  \begin{itemize}
+  \item The last $K=6$ distinct green snapshots relative to the newest, with their ages (frame stacking).
+  \item Green velocity.
+  \item Flag history (8 packets).
+  \item The newest $|g-b|$ per axis.
+  \item The last 4 own offsets and the share of recent commands the app applied.
+  \item The distance from the newest green to the edges of the command box.
+  \end{itemize}
+\item[Action] An offset $a\in[-1,1]^2$ scaled by $a_{\max}=40\px$. The command is
+  $P_b = g_{\text{snap}} + (S_g-20) + a\,a_{\max}$, clipped to the measured command box. At $a=0$ this is plain
+  \emph{echo}.
+\item[Reward] $r=-\tfrac12(e_x+e_y)-0.1\min\bigl(\tfrac{|d_x|+|d_y|}{2\cdot 2T},3\bigr)$ per packet, averaged per
+  decision. Returns are 5-step with $\gamma=0.9$.
+\item[Learner] SAC with twin critics and automatic temperature (target entropy $-2$), a $[128,128]$ MLP with
+  layer-normalised critics, and an \emph{echo prior}: actor loss $+\,w\,\mathbb{E}|a|^2$ with $w=1$
+  (§\ref{sec:prior}).
+  \begin{itemize}
+  \item Actor--learner split: the actor runs at high priority on CPUs 4--5; the learner runs on CPUs 6--7.
+  \item Only \emph{verified} transitions are stored: the app visibly applied the command within 150\,ms.
+  \item Weights are published every 10\,s.
+  \end{itemize}
+\item[Safeguards]
+  \begin{itemize}
+  \item The command box is measured over TCP (or taken from the known launch).
+  \item A responsiveness monitor holds a fixed command while the app is not applying ours.
+  \item Every packet and command is logged for later analysis.
+  \end{itemize}
+\end{description}
+
+\section{What the live data forced}
+\label{sec:fixes}
+Table~\ref{tab:progress} lists the four problems found on the live app, in order, with the measurement that
+exposed each one and its effect.
+
+\begin{table}[H]\centering\small
+\caption{Progression on the live app (speed 200, size 50 unless noted).}
+\label{tab:progress}
+\begin{tabularx}{\linewidth}{p{3.1cm}Xp{3.4cm}}\toprule
+Stage & Finding (TCP data only) & Effect\\\midrule
+Overnight run, default window & The app clips commands to its drawing pane inset by 28\px{}, read once at start-up.
+The default window gave $x\le595$, but the green moves over $x\approx572$--$1088$. & 98\,\% of packets unreachable;
+error $\approx$\,99\,\% for any policy.\\
+Command backlog & In train mode the displayed command was a median \textbf{461\,ms} old, against \textbf{8.8\,ms}
+in echo and eval windows (Fig.~\ref{fig:lag}). Exploration changed the command every 8\,ms tick (125 changes/s), and
+the app's command loop cannot keep up. & Deciding only on a new green snapshot ($\approx$20/s): packets
+62$\to$102/s, applied $\approx$100\,\%, 0 HOLDs.\\
+Large-pane launch & The app was restarted with its window maximised the moment it appeared, before the pane size is
+read. & Box $x\le1215$, $y\le804$: 0\,\% unreachable.\\
+Exploration and early weights & With $a_{\max}=150\px$ and $\pm55\px$ noise, the blue circled the green. With a
+small initial noise, the first learned weights raised the action spread to $\pm28\px$ and hits fell to 61\,\%
+(Fig.~\ref{fig:prior}). & $a_{\max}=40\px$, initial noise $\pm3.5\px$, echo prior $w=1$: hits 97.8--100\,\% after
+learning starts.\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/lag_train_vs_echo.pdf}
+\caption{Age of the command the app displays, measured by matching bytes 8--15 against the command log (one hour,
+233k packets, before the fix). The first 3 minutes of the hour were echo and eval windows (commands change only with
+the green snapshot); the rest was train (a new, noisy command every tick).}
+\label{fig:lag}
+\end{figure}
+
+\subsection{Why the echo prior}
+\label{sec:prior}
+At speed 200, size 50, echo with small noise already hits $\approx$99--100\,\% of packets once the app keeps up.
+Early in learning the critic is flat, and the entropy bonus rewards a wider policy. Without a counterweight the
+first published weights pushed the action spread from 0.09 to 0.69 (in units of $a_{\max}$).
+
+The prior term $w\,\mathbb{E}|a|^2$ penalises both the mean offset and the spread. With automatic temperature the
+spread then settles where the entropy target puts it, $\approx\pm3.6\px$. The policy can still move the offset
+wherever the critic shows a gain larger than the penalty. A 30--35\px{} correction, for example, is worth $\approx$1
+missed axis per step, against a penalty of $\approx$0.6--0.8.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{figs/exploration_prior.pdf}
+\caption{Hit rate and action spread around the start of learning (minute $\approx$4.5), without (exp6) and with
+(exp7) the echo prior.}
+\label{fig:prior}
+\end{figure}
+
+\section{Steady state at speed 200, size 50}
+\label{sec:steady}
+Run \texttt{exp7\_prior} lasted 78 minutes. Its error was \textbf{1.01\,\%} over the whole run, including three
+start-up probes of the command box, each followed by $\approx$30\,s of backlog. After settling (from minute 9.6) the
+error was \textbf{0.28\,\%}. The learned policy (0.26\,\%), its deterministic evaluation (0.37\,\%) and echo
+(0.27\,\%) are indistinguishable here: at this setting the agent's job is to \emph{stay} at echo's level, which it
+does (Fig.~\ref{fig:exp7}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{figs/exp7_error.pdf}
+\caption{Error \% per 30\,s metrics row in \texttt{exp7\_prior}. The early spikes are the box probes.}
+\label{fig:exp7}
+\end{figure}
+
+\section{Speed and size over TCP}
+\label{sec:cfg}
+A 2-minute live check tracked with echo plus a $\pm30\px$ random offset for 20\,s per setting sent with \texttt{C}
+(Table~\ref{tab:ccheck}).
+\begin{itemize}
+\item \textbf{Size} changes apply: the needed offset and the tolerance both change.
+\item \textbf{Speed} sent over TCP changes only the \emph{tolerance}. The green's measured motion stayed at
+  110--130\px/s for speeds 100, 200 and 300, while the hit rate followed Table~\ref{tab:tol}. This matches the block
+  diagram: the path's samples per segment are recomputed only in the slider's \emph{mouse} event.
+\end{itemize}
+A real change of motion speed therefore needs the slider itself. During this session the user moved it to 150,
+then 100, then back to 150; the logs place those moments exactly (§\ref{sec:bench}).
+
+\input{ccheck_table.tex}
+
+\section{Recovery and adaptation benchmark}
+\label{sec:bench}
+\input{bench_method.tex}
+\input{bench_results.tex}
+
+\section{Online adaptability: next steps}
+\label{sec:next}
+After a change the agent is not told about (a slider move, a new size), the packets still identify the new
+optimum. Per axis, the agent knows its own offset from the green snapshot and receives a hit or miss. Within 1--2
+seconds of dithered decisions, the flags outline the hit interval: its centre is the new $S_g-20$ plus the lead,
+and its width is $2T$. The proposed extensions keep SAC as the policy:
+\begin{enumerate}
+\item \textbf{Adaptation context in the state.}
+  \begin{itemize}
+  \item Rolling per-axis hit rates at several timescales.
+  \item The offset-conditioned hit statistics.
+  \end{itemize}
+  The policy can then respond within an episode rather than through gradient steps.
+\item \textbf{Fast inner loop.} Extremum seeking on the per-axis offset, using the policy's own exploration noise
+  as the dither, re-centres the offset within seconds. SAC then learns the residual: lead at high speeds, curvature.
+\item \textbf{Tolerance-aware exploration.} At speed 500 the tolerance is 4\px{} (0.8\px{} at size 10), so today's
+  $\pm3.6\px$ noise alone would cause misses. The noise scale should follow the estimated hit-interval width.
+\item \textbf{Speed sweeps.} Size is automated via \texttt{C}; real speed changes need the slider (the user during
+  live sessions, or a scripted operator drag if agreed). Evaluation grid: speeds 100/200/300/500 $\times$ sizes
+  10/50/100, with the adaptation metrics of §\ref{sec:bench}.
+\end{enumerate}
+
+\appendix
+\section{Reproduction}
+\begin{itemize}
+\item Code: \texttt{chase/online/} (actor, learner, state, limiter, perturbations) and \texttt{scripts/online\_run.py}.
+\item Benchmark configs: \texttt{configs/adapt\_A\_clean.yaml} and \texttt{configs/adapt\_B\_early.yaml}.
+\item Report scripts: \texttt{scripts/online\_adapt\_report.py} and \texttt{scripts/report\_live\_figures.py}.
+\item Operator log: \texttt{reports/ONLINE\_RUN\_LOG.md}.
+\end{itemize}
+\end{document}

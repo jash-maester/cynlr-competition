@@ -1,0 +1,49 @@
+\subsection{Protocol}
+There are two arms of $\approx$41 minutes each, run back to back on the same app launch. Each arm is a fresh agent
+(no warm start). The arms differ only in the first 10 minutes:
+\begin{itemize}
+\item \textbf{A (clean):} undisturbed training.
+\item \textbf{B (early injection):} from minute 1 to 10, random kicks (40--90\px, 0.25\,s, every 5--10\,s),
+  alternating 60\,s bias blocks of $\pm20\px$ on a random axis, and 20\,s jitter bursts ($\sigma=10\px$).
+\end{itemize}
+
+Both arms then run the same benchmark block (same seed), listed in Table~\ref{tab:block}. All perturbations act on
+the command \emph{after} the policy, and \texttt{C} changes are \emph{not} passed to the agent, so the agent has to
+infer every change from the packets. Each persistent shift is followed by 30\,s of deterministic evaluation and
+30\,s of echo under the same shift. Echo cannot adapt, so the gap between the two measures what learning bought.
+
+\begin{table}[H]\centering\small
+\caption{Benchmark block (seconds on the run's schedule clock).}
+\label{tab:block}
+\begin{tabular}{lll}\toprule
+Time [s] & Perturbation & Tests\\\midrule
+600--780 & 22 kicks, 60--90\px{} for 0.25\,s every 8\,s & fast recovery of the loop\\
+780--1020 & bias $+35\px$ on $x$ (tolerance 37.6\px) & learning $a_x\approx-0.9$\\
+1030--1270 & bias $-35\px$ on $y$ & learning $a_y\approx+0.9$\\
+1280--1520 & act on a green snapshot 150\,ms older & learning a lead\\
+1530--1650 & jitter $\sigma=10\px$ & robustness\\
+1660--1900 & \texttt{C} size 70 (offset $+11\px$, tolerance 39.2\px) & blind size change\\
+1910--2150 & \texttt{C} size 30 (offset $-11\px$, tolerance 36.0\px) & blind size change\\
+2160--2400 & \texttt{C} speed 300 (tolerance 26.4\px; motion unchanged) & tolerance change\\
+2410 & \texttt{C} back to 200 / 50 & \\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metrics}
+All metrics are computed from the logged packets and commands. A \emph{cycle} is one decision, a new command,
+about every 50\,ms.
+\begin{itemize}
+\item \textbf{Error \%}: share of packets with a flag set, per phase.
+\item \textbf{Miss episode}: a maximal run of error packets. Its length is reported in ms and in cycles.
+\item \textbf{Reacquire time} after a kick: from the end of the kick to the first of 5 consecutive hit packets.
+\item \textbf{Adaptation time} after a persistent shift: from the onset to the first time the 10\,s rolling hit rate
+  reaches 90\,\% of the 60\,s pre-shift baseline and stays there for 10\,s.
+\end{itemize}
+
+\textbf{Clock alignment.} Packets carry performance-counter time and the schedule uses the run clock. The report
+aligns the two on the 22 scheduled kicks, which are unmistakable in the command offset.
+
+\textbf{Uncontrolled factor.} The user moved the speed \emph{slider} during arm~A (200$\to$150$\to$100$\to$150,
+around minutes 8--12). Speed changes through \texttt{C} only change the tolerance, and the slider stayed at 150
+through the rest of both arms. So both benchmark blocks ran with the green moving at the speed-150 pace, and arm A's
+first 8 minutes ran at 200.
