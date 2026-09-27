@@ -200,3 +200,42 @@ Screenshots were used only to look at the desktop; nothing in the code uses them
 
   - Plateau confirmed: eval has been at 35–45 % for 3 h, well below echo.
 - **Action**: none. Nothing is dead.
+
+## Morning review, then redeploy as `overnight3`
+
+The user asked why the app's Error % is still ~100 %, and asked to train SAC offline on the collected data and redeploy.
+
+### Why Error % is ~100 %
+
+1. **Geometry.** Only ~1.9 % of packets had the ideal blue inside the command box (x ≤ 595 in this app launch; the green moves at x ≈ 572–1088). Error % counts every packet, so it cannot drop far below ~98 % in this launch, whatever the policy does.
+2. **Our own command stream made the app lag in train mode.** This finding is new; it comes from lag matching on the 17:30 hourly log (233k packets, 428k commands).
+   - For each packet I found the most recent command that explains bytes 8–15 on both axes, and measured its age. The age distribution for commands off the box edge:
+
+     | Period | Median age of the command the app shows |
+     |---|---|
+     | Echo and eval windows (commands change only when the green snapshot changes, ~20 changes/s) | **9 ms** |
+     | Train windows (exploration changes the command every 8 ms tick; y step median 7 px, p90 25 px) | **400–550 ms** |
+
+   - The "applied 60–70 %" figure was inflated. Most commands sit at x = 593, and a lagging app still matches a constant command. On reachable transitions, only 181 of 4,337 (4 %) were applied within 150 ms, and 42 (1 %) were verified.
+
+### Offline SAC on the collected data (`scripts/online_offline_train.py`)
+
+- **Data**: 991k transitions (4,818 shards); 371k verified; **only 171 verified reachable**.
+- **Result**: 60k updates on the Mac, 25 % of each batch from reachable rows.
+  - On held-out reachable states the deterministic policy offset grows to **155–171 px**, against a limit of 150 px per axis (≈212 px diagonal).
+  - The critic prefers this to echo (ΔQ = +0.16 to +0.25). That is the classic offline overestimation on actions the data barely covers.
+  - Matched logged returns rest on 3–15 samples, so they are meaningless.
+- **Not deployed.** It would push the blue far off the green exactly where the green is reachable.
+  - The trainer stays for reuse once a run has clean reachable data. Warm-start its output via `learner.init_from`.
+
+### Patch (commit c8e4293), deployed as `runs/online/overnight3` (10 h)
+
+- **`action.decide: snapshot`**: a new policy action only when a new green snapshot arrives (or after 100 ms); the same command is re-sent every 16 ms in between. This matches the change rate the app sustained with ~9 ms lag in echo and eval.
+- **`learner.reach_frac: 0.5`** (after `reach_min: 2000`): half of each batch comes from verified reachable transitions.
+- **Actor starts from echo**: the zero-init last layer, i.e. no warm start.
+- **Also changed**:
+  - `sac.hidden: [128,128]` and `learner.torch_threads: 1` are now defaults.
+  - The replay tracks `unreachable`.
+  - `learner.init_from` offers a warm start.
+- **Tests**: 26/26 online tests pass on the Mac and on the laptop.
+- **Previous run**: `overnight2` stopped cleanly after ~7.9 h (1.07M+ updates). Its data is on disk and copied to `data/online/overnight2/` on the Mac.
