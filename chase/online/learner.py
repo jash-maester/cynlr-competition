@@ -40,7 +40,11 @@ from chase.rl.normalizer import RunningNormalizer
 
 
 class OnlineReplay:
-    """Ring buffer of finished n-step transitions with a `verified` tag per row."""
+    """Ring buffer of finished n-step transitions with `verified` and `unreachable` tags per row.
+
+    `unreachable` rows are those where the ideal blue lay outside the app's command box: every action misses there,
+    so they say little about the offset that works. `sample_idx(..., reach_frac=f)` draws a share f of each batch
+    from verified reachable rows (while at least `reach_min` exist), the rest as before."""
 
     def __init__(self, capacity: int, obs_dim: int, act_dim: int = 2, seed: int = 0) -> None:
         self.capacity = int(capacity)
@@ -50,9 +54,11 @@ class OnlineReplay:
         self.rew = np.zeros(capacity, np.float32)
         self.disc = np.zeros(capacity, np.float32)
         self.verified = np.zeros(capacity, bool)
+        self.reach_ok = np.zeros(capacity, bool)  # verified and reachable
         self.ptr = 0
         self.size = 0
         self.n_verified = 0
+        self.n_reach_ok = 0
         self.rng = np.random.default_rng(seed)
 
     def __len__(self) -> int:
@@ -68,29 +74,30 @@ class OnlineReplay:
         idx = (self.ptr + np.arange(n)) % self.capacity
         live = idx[idx < self.size]
         self.n_verified -= int(self.verified[live].sum())
+        self.n_reach_ok -= int(self.reach_ok[live].sum())
         self.obs[idx] = d["obs"]
         self.next_obs[idx] = d["next_obs"]
         self.act[idx] = d["act"]
         self.rew[idx] = d["rew"]
         self.disc[idx] = d["disc"]
         self.verified[idx] = d["verified"]
+        unreach = np.asarray(d.get("unreachable", np.zeros(n, bool)), bool)
+        self.reach_ok[idx] = np.asarray(d["verified"], bool) & ~unreach
         self.n_verified += int(np.asarray(d["verified"], bool).sum())
+        self.n_reach_ok += int(self.reach_ok[idx].sum())
         self.ptr = int((self.ptr + n) % self.capacity)
         self.size = int(min(self.size + n, self.capacity))
         return n
 
-    def sample_idx(self, batch: int, verified_only: bool) -> np.ndarray:
-        if self.size == 0:
-            raise RuntimeError("empty replay")
-        if not verified_only or self.n_verified == 0:
-            return self.rng.integers(0, self.size, size=batch)
-        frac = self.n_verified / self.size
+    def _sample_masked(self, batch: int, mask: np.ndarray, count: int) -> np.ndarray:
+        """`batch` uniform rows among those with mask set (rejection sampling on the live range)."""
+        frac = count / self.size
         out: list[np.ndarray] = []
         got = 0
         for _ in range(64):
-            k = int(min(max(batch * 1.3 / max(frac, 1e-3), batch), 50 * batch))
+            k = int(min(max(batch * 1.3 / max(frac, 1e-3), batch), 1000 * batch))
             cand = self.rng.integers(0, self.size, size=k)
-            cand = cand[self.verified[cand]]
+            cand = cand[mask[cand]]
             out.append(cand)
             got += cand.size
             if got >= batch:
@@ -99,6 +106,21 @@ class OnlineReplay:
         if idx.size < batch:  # pathological: pad with any rows
             idx = np.concatenate([idx, self.rng.integers(0, self.size, size=batch - idx.size)])
         return idx
+
+    def sample_idx(self, batch: int, verified_only: bool, reach_frac: float = 0.0, reach_min: int = 1000) -> np.ndarray:
+        if self.size == 0:
+            raise RuntimeError("empty replay")
+        n_reach = int(round(batch * reach_frac)) if reach_frac > 0 and self.n_reach_ok >= reach_min else 0
+        rest = batch - n_reach
+        parts = []
+        if n_reach:
+            parts.append(self._sample_masked(n_reach, self.reach_ok, self.n_reach_ok))
+        if rest:
+            if not verified_only or self.n_verified == 0:
+                parts.append(self.rng.integers(0, self.size, size=rest))
+            else:
+                parts.append(self._sample_masked(rest, self.verified, self.n_verified))
+        return np.concatenate(parts)
 
     def batch(self, idx: np.ndarray) -> dict[str, np.ndarray]:
         return {"obs": self.obs[idx], "act": self.act[idx], "rew": self.rew[idx], "next_obs": self.next_obs[idx],
@@ -150,9 +172,13 @@ class Learner:
 
     # ------------------------------------------------------------------------------------ persistence
     def resume(self) -> bool:
+        """Load ckpt/latest.pt; failing that, `learner.init_from` (a warm start, e.g. from offline training)."""
         p = self.ckpt_dir / "latest.pt"
         if not p.exists():
-            return False
+            init = self.lc.get("init_from")
+            if not init or not Path(init).exists():
+                return False
+            p = Path(init)
         try:
             extra = self.agent.load(p)
         except Exception as e:  # noqa: BLE001
@@ -160,9 +186,11 @@ class Learner:
             return False
         if extra.get("normalizer"):
             self.norm.load_state_dict(extra["normalizer"])
-        self.version = int(extra.get("version", 0))
-        self.n_ingested = int(extra.get("n_ingested", 0))
-        self.ev("resumed", updates=self.agent.n_updates, version=self.version, ingested=self.n_ingested)
+        own = p.parent == self.ckpt_dir
+        self.version = int(extra.get("version", 0)) if own else 0
+        self.n_ingested = int(extra.get("n_ingested", 0)) if own else 0
+        self.ev("resumed", updates=self.agent.n_updates, version=self.version, ingested=self.n_ingested,
+                source=str(p))
         return True
 
     def reingest(self) -> None:
@@ -281,7 +309,8 @@ class Learner:
         verified_only = self.replay.n_verified >= int(self.lc["verified_min"])
         bs = int(self.lc["batch_size"])
         for _ in range(k):
-            idx = self.replay.sample_idx(bs, verified_only)
+            idx = self.replay.sample_idx(bs, verified_only, float(self.lc.get("reach_frac", 0.0)),
+                                         int(self.lc.get("reach_min", 1000)))
             b = self.replay.batch(idx)
             batch = {
                 "obs": torch.as_tensor(self.norm.normalize(b["obs"])),
@@ -308,6 +337,7 @@ class Learner:
             "wall": time.strftime("%Y-%m-%dT%H:%M:%S"), "elapsed_s": round(now - self.t0, 1),
             "updates": self.agent.n_updates, "updates_per_s": (self.agent.n_updates - self._upd_at_met) / dt,
             "buffer": len(self.replay), "buffer_verified": self.replay.n_verified,
+            "buffer_reach_verified": self.replay.n_reach_ok,
             "verified_frac": self.replay.n_verified / max(len(self.replay), 1), "ingested": self.n_ingested,
             "shards": self.n_shards, "version": self.version, "sampling": getattr(self, "_sampling", "none"),
             "critic_loss": self._acc["critic_loss"] / n if self._acc_n else float("nan"),

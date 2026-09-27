@@ -50,6 +50,11 @@ class StateBuilder:
         return self._last is not None
 
     @property
+    def snapshot_id(self) -> int | None:
+        """Arrival time (us) of the newest distinct green snapshot: changes exactly when a new snapshot arrives."""
+        return self._snaps[-1][0] if self._snaps else None
+
+    @property
     def green(self) -> tuple[int, int] | None:
         """Newest green snapshot (gx, gy)."""
         if not self._snaps:

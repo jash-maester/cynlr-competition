@@ -210,3 +210,46 @@ def test_numpy_actor_matches_torch(tmp_path):
     assert np.allclose(pol(obs, True, np.random.default_rng(0)), ref, atol=1e-5)
     a = pol(obs, False, np.random.default_rng(1))
     assert a.shape == (5, 2) and np.all(np.abs(a) <= 1)
+
+
+def test_replay_reach_sampling():
+    from chase.online.learner import OnlineReplay
+
+    r = OnlineReplay(1000, 4, 2, seed=0)
+    n = 1000
+    ver = np.ones(n, bool)
+    unreach = np.ones(n, bool)
+    unreach[::50] = False                            # 2 % reachable, like the live data
+    d = {"obs": np.arange(n, dtype=np.float32)[:, None].repeat(4, 1), "next_obs": np.zeros((n, 4), np.float32),
+         "act": np.zeros((n, 2), np.float32), "rew": np.zeros(n, np.float32), "disc": np.ones(n, np.float32),
+         "verified": ver, "unreachable": unreach}
+    r.add(d)
+    assert r.n_reach_ok == 20
+    idx = r.sample_idx(100, verified_only=True, reach_frac=0.5, reach_min=10)
+    assert len(idx) == 100 and r.reach_ok[idx[:50]].all()
+    idx = r.sample_idx(100, verified_only=True, reach_frac=0.5, reach_min=50)  # too few reachable: plain sampling
+    assert r.reach_ok[idx].mean() < 0.2
+    # shards without the tag (older runs) count as reachable-unknown -> reachable
+    r2 = OnlineReplay(10, 4, 2)
+    r2.add({k: v[:5] for k, v in d.items() if k != "unreachable"})
+    assert r2.n_reach_ok == 5
+
+
+def test_learner_warm_start_from_init_from(tmp_path):
+    import torch
+
+    from chase.online.common import load_config
+    from chase.online.learner import Learner
+
+    cfg = load_config(None, {"learner": {"capacity": 1000}})
+    src = Learner(cfg, tmp_path / "src")
+    src.agent.n_updates = 1234
+    ck = tmp_path / "offline.pt"
+    torch.save({"agent": src.agent.state_dict(), "extra": {"normalizer": src.norm.state_dict(), "version": 7,
+                                                            "n_ingested": 99}}, ck)
+    cfg["learner"]["init_from"] = str(ck)
+    dst = Learner(cfg, tmp_path / "dst")
+    assert dst.resume() is True
+    assert dst.agent.n_updates == 1234 and dst.version == 0 and dst.n_ingested == 0
+    cfg["learner"]["init_from"] = str(tmp_path / "missing.pt")
+    assert Learner(cfg, tmp_path / "dst2").resume() is False

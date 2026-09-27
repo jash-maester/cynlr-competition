@@ -110,6 +110,17 @@ class Actor:
         self.metrics = CsvAppender(self.run_dir / "metrics.csv")
         self.be = OnlineTcpBackend(self.host, self.port, order=app.get("order", "big"), reconnect=False)
         self.prev: _Prev | None = None
+        # decision gate (action.decide): "tick" = a new policy action every tick; "snapshot" = only when a new green
+        # snapshot has arrived (or after decide_max_ms), re-sending the same command in between. The app keeps up
+        # with ~25 position changes/s but backs up by ~0.5 s under 125 changing commands/s (measured on the laptop).
+        self.decide = str(cfg["action"].get("decide", "tick"))
+        self.decide_max_us = int(float(cfg["action"].get("decide_max_ms", 100.0)) * 1000)
+        self.resend_every = max(1, int(cfg["action"].get("resend_every_ticks", 2)))
+        self._dec_snap: int | None = None
+        self._dec_t_us = 0
+        self._dec_cmd: tuple[int, int] | None = None
+        self._dec_mode = ""
+        self.n_decisions = 0
         self.mode = "start"
         self.hold = False
         self.hold_since = 0.0
@@ -308,6 +319,15 @@ class Actor:
                 self._send(hx, hy)
             self._emit_ready(t_us)
             return
+        # ---- decision gate: between decisions re-send the last command (same position: cheap for the app)
+        if (self.decide == "snapshot" and self._dec_cmd is not None and self.prev is not None
+                and self.mode == self._dec_mode and self.sb.snapshot_id == self._dec_snap
+                and t_us - self._dec_t_us < self.decide_max_us):
+            if self.n_ticks % self.resend_every == 0:
+                x, y, _, _ = self.trust.clip(*self._dec_cmd)
+                self._send(x, y)
+            self._emit_ready(t_us)
+            return
         # ---- control step
         s = self.sb.build(t_us, self.monitor.frac(t_s), self.trust.box())
         r = self.rew.take()
@@ -324,6 +344,8 @@ class Actor:
         x, y, _edge, _clipped = self.trust.clip(tx, ty)
         t_send, xs, ys = self._send(x, y)
         cmd = self.tracker.register(t_send, xs, ys)
+        self._dec_snap, self._dec_t_us, self._dec_cmd, self._dec_mode = self.sb.snapshot_id, t_us, (xs, ys), self.mode
+        self.n_decisions += 1
         self.sb.on_command(t_send, xs, ys)
         unreachable = not (rx and ry)
         self.prev = _Prev(s, np.asarray(a, np.float32), cmd.id, t_send, MODE_CODE[self.mode], unreachable)

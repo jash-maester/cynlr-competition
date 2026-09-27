@@ -25,3 +25,6 @@ reports/figures/*.png
 # exported live-policy bundles (scripts/export_policy.py): large, reproducible from runs/ — only the README is tracked
 deploy/*
 !deploy/README.md
+
+# live transition shards copied from the Windows runs (large; source of truth is the run dir)
+data/online/
