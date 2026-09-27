@@ -6,9 +6,10 @@ trust:
   hi_init: [1200, 790]
   grow_px: 0
 schedule: {echo_at_start: false, echo_every_min: 0, eval_every_min: 0}
-learner: {init_from: runs/online/slow_500_s10/ckpt/latest.pt}
+learner: {init_from: runs/online/row500_scaled/ckpt/latest.pt}
 lead: {enabled: true}
 explore: {enabled: true, t_decay_s: 10.0}
+action: {tol_scale: 1.0}
 perturb:
   seed: 12
   schedule:
@@ -299,6 +300,7 @@ perturb:
 sweep:
   grid: full
   blind: false
+  frozen: false
   phases_s: {settle: 30.0, train: 90.0, eval: 60.0, echo: 30.0}
   cells:
   - {i: 0, speed: 200, size: 50.0, t0: 0.0, anchor: true}

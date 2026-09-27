@@ -135,11 +135,12 @@ class Actor:
         lc_ = cfg.get("lead") or {}
         self.lead_tau_ms = float(lc_.get("tau_ms", 0.0)) if lc_.get("enabled", False) else 0.0
         exc = cfg.get("explore") or {}
-        self.explore = ExploreSchedule(**{k: v for k, v in exc.items() if k != "enabled"}) \
+        self.explore = ExploreSchedule(**{k: v for k, v in exc.items() if k not in ("enabled", "known_tol")}) \
             if exc.get("enabled", False) else None
         self._last_sent: tuple[int, int] | None = None
         self._k_last = 1.0
-        if self.explore is not None and cfg["app"].get("send_config", False):
+        self._a_eff_last = self.a_max
+        if self.explore is not None and cfg["app"].get("send_config", False) and exc.get("known_tol", True):
             self.explore.known_tol_px = self.two_T  # the app setting is ours: cap the noise by its tolerance
         self.mode = "start"
         self.hold = False
@@ -424,7 +425,7 @@ class Actor:
             if self.explore is not None and self.mode == "train":
                 self._k_last = self.explore.k(t_s)
                 a = self.policy(s, False, self.rng, noise_scale=self._k_last,
-                                max_std=self.explore.max_noise_px() / self.a_max)
+                                max_std=self.explore.max_noise_px() / self._a_eff())
             else:
                 a = self.policy(s, self.mode != "train", self.rng)
         gx, gy = self.sb.green
@@ -433,6 +434,8 @@ class Actor:
         if pa.delay_ms > 0:  # act on an older snapshot
             gx, gy = self.sb.green_before(t_us - int(pa.delay_ms * 1000))
         nx, ny = self.pert.noise(pa.sigma)
+        a_eff = self._a_eff()
+        self._a_eff_last = a_eff
         fo = (0.0, 0.0)  # fast adaptive offset (+ search sweep on a lost axis); off in echo (the control)
         if self.fast is not None:
             if self.mode == "echo":
@@ -440,10 +443,10 @@ class Actor:
             else:
                 f = self.fast.c + self.fast.sweep(t_s)
                 fo = (float(f[0]), float(f[1]))
-                self.fast.decide((fo[0] + float(a[0]) * self.a_max, fo[1] + float(a[1]) * self.a_max))
+                self.fast.decide((fo[0] + float(a[0]) * a_eff, fo[1] + float(a[1]) * a_eff))
         lx, ly = self._lead() if self.mode != "echo" else (0.0, 0.0)  # echo stays plain copying (the control)
-        tx = gx + self.off + lx + float(a[0]) * self.a_max + fo[0] + pa.dx + nx
-        ty = gy + self.off + ly + float(a[1]) * self.a_max + fo[1] + pa.dy + ny
+        tx = gx + self.off + lx + float(a[0]) * a_eff + fo[0] + pa.dx + nx
+        ty = gy + self.off + ly + float(a[1]) * a_eff + fo[1] + pa.dy + ny
         x, y, _edge, _clipped = self.trust.clip(tx, ty)
         t_send, xs, ys = self._send(x, y)
         cmd = self.tracker.register(t_send, xs, ys)
@@ -455,6 +458,16 @@ class Actor:
         self.iv.acts.append(np.asarray(a, np.float32))
         self.iv.n_unreach_steps += unreachable
         self._emit_ready(t_us)
+
+    def _a_eff(self) -> float:
+        """Executed range of the SAC residual (px). With action.tol_scale > 0 it shrinks with the tolerance:
+        min(a_max, tol_scale x 2T), 2T known (informed) or estimated from hits (blind). At speed 500 (2T 4 px) the
+        full +-40 px range let the policy's state-to-state variation (+-2-3 px) exceed the tolerance."""
+        k = float(self.cfg["action"].get("tol_scale", 0.0) or 0.0)
+        if k <= 0:
+            return self.a_max
+        tol = self.explore.tolerance_px() if self.explore is not None else self.two_T
+        return float(max(1.0, min(self.a_max, k * tol)))
 
     def _lead(self) -> tuple[float, float]:
         """Feed-forward lead (px): snapshot velocity x the identified snapshot lag (config lead.tau_ms)."""
@@ -540,6 +553,7 @@ class Actor:
             "fast_cy": float(self.fast.c[1]) if self.fast is not None else 0.0,
             "fast_lost": (int(self.fast.lost[0]) + 2 * int(self.fast.lost[1])) if self.fast is not None else 0,
             "lead_tau_ms": self.lead_tau_ms,
+            "a_max_eff": self._a_eff_last,
             "explore_k": self._k_last if self.explore is not None else 1.0,
             "explore_rearms": self.explore.n_rearms if self.explore is not None else 0,
             "tol_est_px": self.explore.tolerance_px() if self.explore is not None else float("nan"),

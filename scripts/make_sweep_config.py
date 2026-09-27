@@ -34,6 +34,7 @@ def main() -> None:
     ap.add_argument("--cells", default=None, help="explicit cells 'speed:size,...' in this order (no shuffle, no anchors)")
     ap.add_argument("--settle-mode", choices=("train", "eval"), default="train")
     ap.add_argument("--freeze", action="store_true", help="retention test: learner makes no updates (utd 0)")
+    ap.add_argument("--tol-scale", type=float, default=0.0, help="action.tol_scale (residual range = min(40, k x 2T))")
     ap.add_argument("--settle-s", type=float, default=30.0)
     ap.add_argument("--train-s", type=float, default=90.0)
     ap.add_argument("--eval-s", type=float, default=60.0)
@@ -72,7 +73,9 @@ def main() -> None:
         "probe": {"on_connect": False}, "trust": {"hi_init": [1200, 790], "grow_px": 0},
         "schedule": {"echo_at_start": False, "echo_every_min": 0, "eval_every_min": 0},
         "learner": {"init_from": a.init_from, **({"utd": 0.0} if a.freeze else {})},
-        "lead": {"enabled": True}, "explore": {"enabled": True, "t_decay_s": 10.0},
+        "lead": {"enabled": True},
+        "explore": {"enabled": True, "t_decay_s": 10.0, **({"known_tol": False} if a.blind else {})},
+        "action": {"tol_scale": a.tol_scale},
         "perturb": {"seed": a.seed, "schedule": sched},
         "sweep": {"grid": "cells" if a.cells else a.grid, "blind": a.blind, "frozen": a.freeze, "phases_s": {"settle": a.settle_s, "train": a.train_s,
                                                                   "eval": a.eval_s, "echo": a.echo_s},
