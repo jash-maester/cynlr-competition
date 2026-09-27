@@ -130,7 +130,8 @@ class OnlineReplay:
 def obs_dim_from_config(cfg: dict) -> int:
     st, app = cfg["state"], cfg["app"]
     return StateBuilder(app["size"], app["speed"], st["scale_px"], st["k_snapshots"], st["m_commands"],
-                        st["flag_history"], st.get("box_features", True)).obs_dim
+                        st["flag_history"], st.get("box_features", True),
+                        adapt_features=st.get("adapt_features", False)).obs_dim
 
 
 class Learner:

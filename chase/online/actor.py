@@ -36,6 +36,7 @@ from chase.online.common import (
 )
 from chase.online.io import OnlineTcpBackend, RotatingSessionLogger, now_us
 from chase.online.limiter import ReachProbe, TrustRegion
+from chase.online.adapt import FastOffset
 from chase.online.perturb import Active, Perturber
 from chase.online.policy import NumpyActor, load_weights
 from chase.online.reward import StepReward, size_offset, tolerance_T
@@ -89,7 +90,8 @@ class Actor:
         self.two_T = 2.0 * tolerance_T(app["speed"], app["size"])
         self.ev = EventLog(self.run_dir / "events.jsonl")
         self.sb = StateBuilder(app["size"], app["speed"], st["scale_px"], st["k_snapshots"], st["m_commands"],
-                               st["flag_history"], st.get("box_features", True))
+                               st["flag_history"], st.get("box_features", True),
+                               adapt_features=st.get("adapt_features", False))
         self.obs_dim = self.sb.obs_dim
         self.tracker = CommandTracker(cfg["verify"]["window_ms"], cfg["verify"]["fresh_ms"])
         self.trust = TrustRegion.from_config(cfg["trust"])
@@ -125,6 +127,10 @@ class Actor:
         pc = cfg.get("perturb") or {}
         self.pert = Perturber(pc.get("schedule"), int(pc.get("seed", 0)))
         self._pert = Active()
+        adc = cfg.get("adapt") or {}
+        self.fast = FastOffset(**{k: adc[k] for k in ("window", "eta", "max_px", "lost_rate", "sweep_px",
+                                                      "sweep_period_s", "min_decisions") if k in adc}) \
+            if adc.get("enabled", False) else None
         self.mode = "start"
         self.hold = False
         self.hold_since = 0.0
@@ -238,6 +244,8 @@ class Actor:
         if self.hold:
             hx, hy = self.hold_cmd
             self.hold_share.add(t_us / 1e6, abs(o.gx - hx) == o.bx and abs(o.gy - hy) == o.by)
+        if self.fast is not None:
+            self.fast.on_packet(bool(o.ex), bool(o.ey))
         r = self.rew.add(o.ex, o.ey, o.bx, o.by)
         iv = self.iv
         hit = not o.ex and not o.ey
@@ -282,6 +290,8 @@ class Actor:
         if self.probe is None and self.probe_retry_at is not None and t_s >= self.probe_retry_at:
             self._start_probe(self.probe_retry_axes, "retry")
         if self.probe is not None:
+            if self.fast is not None:
+                self.fast.break_segment()
             self._set_mode("probe")
             self.rew.take()
             x, y, _far = self.probe.command(t_us / 1000.0)
@@ -328,6 +338,8 @@ class Actor:
         self._set_mode("hold" if self.hold else sched)
         if self.hold:
             self.rew.take()
+            if self.fast is not None:
+                self.fast.break_segment()
             hx, hy, _, _ = self.trust.clip(*self.hold_cmd)  # never out of the (possibly re-probed) box
             if self.n_ticks % max(1, int(mo["hold_every_ticks"])) == 0:
                 self._send(hx, hy)
@@ -343,7 +355,8 @@ class Actor:
             self._emit_ready(t_us)
             return
         # ---- control step
-        s = self.sb.build(t_us, self.monitor.frac(t_s), self.trust.box())
+        ctx = self.fast.context(self.sb.S) if (self.fast is not None and self.sb.adapt_features) else None
+        s = self.sb.build(t_us, self.monitor.frac(t_s), self.trust.box(), ctx)
         r = self.rew.take()
         if self.prev is not None:
             p = self.prev
@@ -358,8 +371,16 @@ class Actor:
         if pa.delay_ms > 0:  # act on an older snapshot
             gx, gy = self.sb.green_before(t_us - int(pa.delay_ms * 1000))
         nx, ny = self.pert.noise(pa.sigma)
-        tx = gx + self.off + float(a[0]) * self.a_max + pa.dx + nx
-        ty = gy + self.off + float(a[1]) * self.a_max + pa.dy + ny
+        fo = (0.0, 0.0)  # fast adaptive offset (+ search sweep on a lost axis); off in echo (the control)
+        if self.fast is not None:
+            if self.mode == "echo":
+                self.fast.break_segment()
+            else:
+                f = self.fast.c + self.fast.sweep(t_s)
+                fo = (float(f[0]), float(f[1]))
+                self.fast.decide((fo[0] + float(a[0]) * self.a_max, fo[1] + float(a[1]) * self.a_max))
+        tx = gx + self.off + float(a[0]) * self.a_max + fo[0] + pa.dx + nx
+        ty = gy + self.off + float(a[1]) * self.a_max + fo[1] + pa.dy + ny
         x, y, _edge, _clipped = self.trust.clip(tx, ty)
         t_send, xs, ys = self._send(x, y)
         cmd = self.tracker.register(t_send, xs, ys)
@@ -445,6 +466,9 @@ class Actor:
         row = {
             "wall": time.strftime("%Y-%m-%dT%H:%M:%S"), "elapsed_s": round(self.elapsed(), 2),
             "perturb": "+".join(self._pert.kinds) or "none",
+            "fast_cx": float(self.fast.c[0]) if self.fast is not None else 0.0,
+            "fast_cy": float(self.fast.c[1]) if self.fast is not None else 0.0,
+            "fast_lost": (int(self.fast.lost[0]) + 2 * int(self.fast.lost[1])) if self.fast is not None else 0,
             "interval_s": round(dt, 2), "mode": self.mode, "packets_per_s": iv.n_pk / dt, "cmds_per_s": iv.n_cmd / dt,
             "applied_pct": pct(iv.n_app, iv.n_dec), "verified_cmd_pct": pct(iv.n_ver, iv.n_dec),
             "hit_pct": pct(iv.n_hit, iv.n_pk), "hit_pct_reach": pct(iv.n_hit_r, iv.n_pk_r),

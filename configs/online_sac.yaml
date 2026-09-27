@@ -17,6 +17,7 @@ state:
   m_commands: 4               # M own offsets
   flag_history: 8             # packets of flag history (before the newest packet)
   box_features: true          # 4 extra dims: newest green's distance to the trust-box edges / S
+  adapt_features: false       # 4 extra dims: fast offset / S and per-axis hit rates (use with adapt.enabled)
 
 action:
   a_max_px: 40.0              # offset = a * a_max_px, a in [-1, 1]^2. The hit tolerance is 2T = 37.6 px at size 50 /
@@ -147,3 +148,13 @@ supervisor:
   restart_backoff_s: 2.0
   heartbeat_every_s: 10.0
   stop_grace_s: 60.0
+
+adapt:                        # fast online adaptation of the command offset (chase/online/adapt.py); off by default
+  enabled: false
+  window: 40                  # decisions (~2 s) of (offset used, per-axis hit share)
+  eta: 0.5                    # reward-weighted step size
+  max_px: 45.0
+  lost_rate: 0.2              # axis hit share below this over the window -> search sweep on that axis
+  sweep_px: 30.0
+  sweep_period_s: 1.2
+  min_decisions: 10

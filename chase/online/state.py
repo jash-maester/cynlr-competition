@@ -32,7 +32,7 @@ from chase.protocol import Observation
 class StateBuilder:
     def __init__(self, size: float = 50.0, speed: float = 200.0, scale_px: float = 50.0, k_snapshots: int = 6,
                  m_commands: int = 4, flag_history: int = 8, box_features: bool = True, pos_clip: float = 30.0,
-                 age_clip: float = 10.0, vel_clip: float = 50.0) -> None:
+                 age_clip: float = 10.0, vel_clip: float = 50.0, adapt_features: bool = False) -> None:
         self.size, self.speed = float(size), float(speed)
         self.S = float(scale_px)
         self.K, self.M, self.H = int(k_snapshots), int(m_commands), int(flag_history)
@@ -42,7 +42,9 @@ class StateBuilder:
         self._flags: deque[tuple[bool, bool]] = deque(maxlen=self.H + 1)
         self._cmds: deque[tuple[int, float, float]] = deque(maxlen=self.M)  # (t_us, cx - gx, cy - gy)
         self._last: Observation | None = None
-        self.obs_dim = 3 * self.K + 2 + 1 + 2 + 2 * self.H + 2 + 3 * self.M + 1 + 2 + (4 if self.box_features else 0)
+        self.adapt_features = bool(adapt_features)  # + fast offset / S and per-axis hit rates (chase/online/adapt.py)
+        self.obs_dim = (3 * self.K + 2 + 1 + 2 + 2 * self.H + 2 + 3 * self.M + 1 + 2 + (4 if self.box_features else 0)
+                        + (4 if self.adapt_features else 0))
 
     # ---------------------------------------------------------------------------------- inputs
     @property
@@ -104,7 +106,7 @@ class StateBuilder:
         return (x1 - x0) / dt_ms, (y1 - y0) / dt_ms
 
     def build(self, t_us: int, applied_frac: float = 1.0,
-              box: tuple[float, float, float, float] | None = None) -> np.ndarray:
+              box: tuple[float, float, float, float] | None = None, adapt_ctx: np.ndarray | None = None) -> np.ndarray:
         """Observation at time t_us. `box` = (x_lo, x_hi, y_lo, y_hi) of the effective command box."""
         out = np.zeros(self.obs_dim, dtype=np.float32)
         if not self._snaps or self._last is None:
@@ -157,6 +159,10 @@ class StateBuilder:
                 out[i + 1] = np.clip((gx - x_lo) / S, -pc, pc)
                 out[i + 2] = np.clip((y_hi - gy) / S, -pc, pc)
                 out[i + 3] = np.clip((gy - y_lo) / S, -pc, pc)
+            i += 4
+        if self.adapt_features:
+            if adapt_ctx is not None:
+                out[i:i + 4] = np.clip(np.asarray(adapt_ctx, np.float32), -pc, pc)
             i += 4
         assert i == self.obs_dim
         return np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0)
