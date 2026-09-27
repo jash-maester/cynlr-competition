@@ -1,0 +1,16 @@
+# Steady-state run at the speed / size the user sets in the app (no 'C' writes, no perturbations): how well does the
+# current agent hold? Warm start from arm B (SAC trained with early perturbations, 44.5k updates). The app launch has
+# a known box (x <= 1215, y <= 804), so no probe. Eval (deterministic) 1 min every 5 min, echo 1 min every 10 min.
+probe:
+  on_connect: false
+trust:
+  hi_init: [1200, 790]
+  grow_px: 0
+schedule:
+  echo_at_start: true
+  echo_every_min: 10
+  echo_len_min: 1
+  eval_every_min: 5
+  eval_len_min: 1
+learner:
+  init_from: runs/online/adapt_B_early/ckpt/latest.pt
