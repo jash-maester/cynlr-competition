@@ -1,0 +1,12 @@
+# Small-target run: size 30 % (green 16.8 px), sent with 'C' at connect and known to the agent
+# (size offset, reward 2T), speed field 101 (the user's fastest pace). Lead on, exploration schedule on
+# (t_decay_s overridden with the tuned value at launch), warm start from steady_lead. Windows as steady runs.
+app: {size: 30.0, speed: 101, send_config: true}
+probe: {on_connect: false}
+trust:
+  hi_init: [1200, 790]
+  grow_px: 0
+schedule: {echo_at_start: true, echo_every_min: 10, echo_len_min: 1, eval_every_min: 5, eval_len_min: 1}
+learner: {init_from: runs/online/steady_lead/ckpt/latest.pt}
+lead: {enabled: true}
+explore: {enabled: true, t_decay_s: 30.0}
