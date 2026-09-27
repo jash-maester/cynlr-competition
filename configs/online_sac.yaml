@@ -137,6 +137,8 @@ sac:
   tau: 0.005
   init_alpha: 0.1
   target_entropy: -2.0
+  prior_weight: 1.0           # actor loss += w * E|a|^2: keeps offset and noise near echo unless Q shows a gain. Without
+                              #   it the first live weights raised the action spread 0.09 -> 0.69 (+-28 px): hits 99.9 -> 61 %
   auto_alpha: true
   max_grad_norm: 10.0
 

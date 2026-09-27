@@ -33,6 +33,8 @@ class SACConfig:
     target_entropy: float | None = None  # None -> -act_dim
     auto_alpha: bool = True
     max_grad_norm: float | None = None
+    prior_weight: float = 0.0  # > 0: actor loss += w * E|a|^2 over sampled actions: pulls both the mean and the
+    #   spread toward the a = 0 prior (live agent: echo), so an early, flat critic cannot inflate the noise
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> SACConfig:
@@ -140,6 +142,8 @@ class SAC:
         for p in self.critic.parameters():
             p.requires_grad_(True)
         actor_loss = (alpha * logp - torch.min(pq1, pq2)).mean()
+        if c.prior_weight > 0:
+            actor_loss = actor_loss + c.prior_weight * pi_a.pow(2).sum(-1).mean()
         self.actor_opt.zero_grad(set_to_none=True)
         actor_loss.backward()
         if c.max_grad_norm is not None:

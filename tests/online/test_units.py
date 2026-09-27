@@ -253,3 +253,22 @@ def test_learner_warm_start_from_init_from(tmp_path):
     assert dst.agent.n_updates == 1234 and dst.version == 0 and dst.n_ingested == 0
     cfg["learner"]["init_from"] = str(tmp_path / "missing.pt")
     assert Learner(cfg, tmp_path / "dst2").resume() is False
+
+
+def test_sac_prior_weight_shrinks_actions_on_flat_critic():
+    import torch
+
+    from chase.online.policy import make_agent
+
+    c = {"hidden": [32, 32], "init_log_std": -1.0, "init_alpha": 0.01, "auto_alpha": False, "lr_actor": 1e-3}
+    outs = {}
+    for w in (0.0, 1.0):
+        ag = make_agent(4, dict(c, prior_weight=w), seed=0)
+        b = {"obs": torch.randn(64, 4), "next_obs": torch.randn(64, 4), "act": torch.rand(64, 2) * 2 - 1,
+             "rew": torch.zeros(64), "disc": torch.full((64,), 0.9), "done": torch.zeros(64)}
+        for _ in range(300):
+            ag.update(b)
+        with torch.no_grad():
+            a, _ = ag.actor.sample(b["obs"])
+        outs[w] = float(a.pow(2).mean())
+    assert outs[1.0] < outs[0.0]
