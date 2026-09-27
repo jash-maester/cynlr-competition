@@ -369,3 +369,16 @@ pace). Tolerance 48.7 px; fitted 51 px on the baseline run.
 ## Small targets, from 17:57 IST
 
 **Setup.** size_30 / size_20 / size_10, 15 min each, speed field 101. The size is sent with 'C' at connect and known to the agent (offset −3 / −9 / −14 px; 2T 47.1 / 46.3 / 45.5 px). Lead on, T = 10 s, warm start from steady_lead (135k updates).
+
+**Small-target results (17:57–18:42 IST, all clean):**
+
+| Run | Error | Train | Eval | Echo | Packets at green > 450 px/s | Fitted 2T (expected) |
+|---|---|---|---|---|---|---|
+| size 30 (16.8 px) | 1.90 % | 1.04 % | 1.08 % | 7.73 % | 13.3 % | 46 (47.1) |
+| size 20 (11.2 px) | 2.15 % | 1.19 % | 1.42 % | 8.52 % | 13.7 % | 38 (46.3) |
+| size 10 (5.6 px) | 2.20 % | 1.36 % | 1.08 % | 8.22 % | 14.2 % | 34 (45.5) |
+| size 50 reference (steady_lead, 30 min) | 1.45 % | 0.74 % | 0.48 % | 8.49 % | 11.0 % | 42 |
+
+- **Small targets hold at this pace.** The policy stays at 1.0–1.4 % against echo's 7.7–8.5 %. The remaining misses are again 64–69 % at green > 450 px/s (y axis ~8 %).
+- The small-size runs had faster paths than the reference (13–14 % of packets above 450 px/s, against 11 %) and only 15 min each (the reference's first 15 min: ~1.7 %).
+- **Ambiguity:** the fitted 2T drops with size (46, 38, 34), while the formula says 47, 46, 46. With misses this rare (~1.6 %) the lag–tolerance fit is poorly determined (τ drops alongside, 40 → 20 ms). It should be re-checked with a deliberate offset dither before it is trusted.
