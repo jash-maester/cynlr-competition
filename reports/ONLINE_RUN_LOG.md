@@ -345,3 +345,27 @@ pace). Tolerance 48.7 px; fitted 51 px on the baseline run.
 - **The learned policy with lead is below the 1 % target at the fastest pace.** The overall figure includes the 3 minutes of echo control windows.
 - **Exploration schedule:** k ranged 0.30–0.61, with 13 re-arms in 30 min. These were probably triggered by hard (fast) path stretches rather than real changes; the tuning runs follow.
 - **Short gap between runs:** the runner pauses ~25 s between runs (15 s sleep plus start-up). With no commands, the app parks the blue at (0, 0).
+
+## Exploration-decay tuning, 16:52–17:53 IST
+
+**Setup.** Four 15-min runs with the lead on and a warm start from fast101_base. Blind 'C' size changes at 3, 6, 9 and 12 min: 100 (needed offset +28 px), 50, 10 (−22 px), 50. Script: `scripts/online_tune_report.py` (clock-anchored); results in `reports/tune_decay.json`.
+
+| Schedule | Error | First 3 min | Size 100: t90 / settled | Size 10: t90 / settled | Re-arms | Median k |
+|---|---|---|---|---|---|---|
+| off (k = 1) | 4.30 % | 1.11 % | 15.0 s / 83.9 % | 0 / 90.7 % | – | 1.00 |
+| **T = 10 s** | **3.60 %** | 0.90 % | **11.5 s / 92.1 %** | 28.5 s / **94.1 %** | 38 | 0.47 |
+| T = 30 s | 4.08 % | 0.67 % | 37.0 s / 87.8 % | 0 / 94.3 % | 29 | 0.59 |
+| T = 90 s | 4.20 % | 0.82 % | 13.5 s / 91.4 % | 0 / 92.9 % | 36 | 0.78 |
+
+**Reading the results:**
+- Every schedule beats "off" by 0.1–0.7 points; **T = 10 s is best** overall and in both hard blocks. The spread is small, though, and each setting had one run on random paths.
+- **Two larger effects than T:**
+  1. The change detector fires 29–38 times per 15 min: fast path stretches re-arm it, so k rarely reaches k_min. The re-arm threshold (rearm_drop 0.10) is the next knob.
+  2. After a blind size change none of the runs settles back to its pre-change hit rate (84–94 % against 99 %) within 3 min. The missing piece is the size offset, not the noise. The constant-offset fast layer (adapt.py) now fits, because the lead handles the direction-dependent part; it is the next test.
+- **t90 caveat:** t90 = 0 means the first 10 s were already within 90 % of the previous block's level. For size 10, which followed a well-recovered block, it measures "never dropped below 90 %".
+
+**Chosen for the next runs:** T = 10 s.
+
+## Small targets, from 17:57 IST
+
+**Setup.** size_30 / size_20 / size_10, 15 min each, speed field 101. The size is sent with 'C' at connect and known to the agent (offset −3 / −9 / −14 px; 2T 47.1 / 46.3 / 45.5 px). Lead on, T = 10 s, warm start from steady_lead (135k updates).
