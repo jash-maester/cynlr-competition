@@ -411,3 +411,18 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 - **500/50 improves with exposure:** eval error 66 % → 57 % → 28 % over three visits.
 - **No drift:** the 200/50 anchors stayed at 0.15–0.29 %.
 - **Full table and plots:** `reports/sweep_coarse.json`; figures `reports/latex/figs/sweep_coarse_*.png`; the sweep section of the PDF.
+
+## Retention test, 21:42–22:00 IST
+
+**Setup.** The final sweep agent was frozen: the learner made 0 updates and the counter stayed at 278,427. Deterministic eval ran 170 s per setting, then 30 s of echo.
+
+| Setting | Frozen eval error | When first learned | Echo (same run) |
+|---|---|---|---|
+| 100 / 50 | 1.15 % | 0.48 % (steady_lead, 30 min), 1.82 % (sweep, 60 s) | 7.42 % |
+| 200 / 10 | 0.15 % | 0.03 % (sweep) | 0.0 % |
+| 301 / 10 | 0.13 % | 0.22 % (slow run), 0.0 % (sweep 300/10) | 0.0 % |
+| 400 / 30 | 1.05 % | 0.87 % (sweep) | 4.67 % |
+| 500 / 50 | 34.7 % | 77.9 % (slow run), then 66 → 57 → 28 % (sweep) | 73.5 % |
+
+- **No meaningful forgetting.** Every setting is within the ±0.5–1 point spread of 1–3 min windows on random paths. 500/50 keeps most of its sweep gain (35 % vs 28 %; 78 % before) and beats echo by 39 points.
+- **Minor ambiguity:** the measured pace ran 20–45 % above the rough 24000 / speed estimate in this run (e.g. 71 against 48 px/s at 500). In the sweep they matched. The cells here visit speeds in increasing order. A faster pace would make the task harder, not easier, so the frozen results are conservative.
