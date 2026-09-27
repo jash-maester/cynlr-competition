@@ -110,7 +110,7 @@ class OnlineReplay:
     def sample_idx(self, batch: int, verified_only: bool, reach_frac: float = 0.0, reach_min: int = 1000) -> np.ndarray:
         if self.size == 0:
             raise RuntimeError("empty replay")
-        n_reach = int(round(batch * reach_frac)) if reach_frac > 0 and self.n_reach_ok >= reach_min else 0
+        n_reach = round(batch * reach_frac) if reach_frac > 0 and self.n_reach_ok >= reach_min else 0
         rest = batch - n_reach
         parts = []
         if n_reach:
