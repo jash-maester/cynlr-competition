@@ -25,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
+from chase.online.adapt import FastOffset
 from chase.online.common import (
     CsvAppender,
     EventLog,
@@ -36,7 +37,6 @@ from chase.online.common import (
 )
 from chase.online.io import OnlineTcpBackend, RotatingSessionLogger, now_us
 from chase.online.limiter import ReachProbe, TrustRegion
-from chase.online.adapt import FastOffset
 from chase.online.perturb import Active, Perturber
 from chase.online.policy import NumpyActor, load_weights
 from chase.online.reward import StepReward, size_offset, tolerance_T
