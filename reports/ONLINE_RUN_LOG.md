@@ -288,3 +288,25 @@ The user asked why the app's Error % is still ~100 %, and asked to train SAC off
 - **Overall error: 6.7 %.** This includes the probe windows (≈0 % hit) and the first 30 s after each probe. The steady train windows are at 0–2 % error.
 
 Next: the adaptation benchmark in plans/11 is waiting on the user's two decisions.
+
+## Hourly check of `exp7_prior` at elapsed 4,175 s (1 h 10 min)
+
+- **Processes**: both children alive, 0 restarts, 0 exceptions, 0 reconnects, 0 HOLDs.
+  - Probes: 3, all at start.
+  - Log rotation at `…_213241`; checkpoint at 65k updates (21:32).
+- **Actor**: 237k packets at ~55–58 packets/s; applied ≈ 100 %, verified 99–100 %.
+  - Action spread 0.09 (≈ ±3.6 px), the target-entropy level.
+  - Mean offset ≈ −0.02 (≈ −0.8 px) on both axes.
+- **Learner**: 76k updates at ~20 updates/s (capped by the transition rate).
+  - Critic loss 0.003, α 0.017, entropy −2.00 (at target), Q ≈ −0.27.
+- **Error % (app-equivalent: share of packets with an error flag)**:
+
+  | Span | Train | Eval (deterministic) | Echo | All |
+  |---|---|---|---|---|
+  | Whole run | 0.66 % | 0.37 % | 7.06 % | **1.09 %** |
+  | Last hour (after the start-up probes and settling) | 0.26 % | 0.37 % | 0.27 % | **0.27 %** |
+
+  - **Below the challenge target of 1 % in steady state.** The whole-run figure carries the start-up probes and the 30 s after each.
+  - Echo and the learned policy are statistically indistinguishable here. At this setting (size 50, speed 200, 2T = 37.6 px), with the app kept responsive, echo is already near-perfect. The learned policy's contribution so far is to stay there, not to beat it.
+  - The adaptation benchmark (plans/11) is where the policy has to earn its keep.
+- **Action**: none.
