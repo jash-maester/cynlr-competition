@@ -139,6 +139,8 @@ class Actor:
             if exc.get("enabled", False) else None
         self._last_sent: tuple[int, int] | None = None
         self._k_last = 1.0
+        if self.explore is not None and cfg["app"].get("send_config", False):
+            self.explore.known_tol_px = self.two_T  # the app setting is ours: cap the noise by its tolerance
         self.mode = "start"
         self.hold = False
         self.hold_since = 0.0

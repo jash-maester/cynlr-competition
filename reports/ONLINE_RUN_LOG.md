@@ -382,3 +382,25 @@ pace). Tolerance 48.7 px; fitted 51 px on the baseline run.
 - **Small targets hold at this pace.** The policy stays at 1.0–1.4 % against echo's 7.7–8.5 %. The remaining misses are again 64–69 % at green > 450 px/s (y axis ~8 %).
 - The small-size runs had faster paths than the reference (13–14 % of packets above 450 px/s, against 11 %) and only 15 min each (the reference's first 15 min: ~1.7 %).
 - **Ambiguity:** the fitted 2T drops with size (46, 38, 34), while the formula says 47, 46, 46. With misses this rare (~1.6 %) the lag–tolerance fit is poorly determined (τ drops alongside, 40 → 20 ms). It should be re-checked with a deliberate offset dither before it is trusted.
+
+## Slow speeds and small targets (18:54–19:35 IST)
+
+**Setup.** The speed is set with 'C' plus the CynLR-ClickSpeed operator click. Pace confirmed: 80–97 px/s at speed 301 and 48–65 px/s at 500. Lead on, T = 10 s. The runs had no echo windows: echo_at_start is ignored when echo_every_min is 0.
+
+| Run | 2T (formula) | Fitted 2T / τ | Error | Train | Eval |
+|---|---|---|---|---|---|
+| speed 301, size 30 | 24.7 | 25 / 50 ms (99.8 %) | **0.74 %** | 0.67 % | 1.01 % |
+| speed 301, size 10 | 23.1 | 23 / 30 ms (99.8 %) | **0.51 %** | 0.58 % | 0.22 % |
+| speed 500, size 50 | 4.0 | 5 / 70 ms (83 %) | 82.95 % | 84.14 % | 77.88 % |
+| speed 500, size 10 | 0.8 | ≈0 / – (88 %) | 99.36 % | 99.37 % | 99.35 % |
+
+**Why speed 500 fails** (hit rate against the signed command error from the snapshot):
+- At size 50 the hit rate peaks at 0 px error (82 % x, 72 % y) and halves by ±5 px, but the median |command error| is 5–6 px.
+- **Cause 1, a bug:** in single-setting runs the exploration cap used the fallback tolerance (37.6 px, so a cap of 3.8 px) instead of the known 4 px (0.4 px). Fixed: the known tolerance is used when the run sets the app.
+- **Cause 2:** the SAC offset's state-to-state variation (±2–3 px) is sized for 40–50 px tolerances. The residual range should scale with 2T.
+- **Cause 3:** even at 0 px error, only 72–82 % hit. The ~50 ms old snapshot of a green moving ~2.5 px per snapshot needs a sub-pixel prediction of the live green: path reconstruction.
+- At size 10 (0.8 px) the peak is ~10 %, near the limit of stale-snapshot tracking without a path model.
+
+## Coarse sweep started 19:35:25 IST
+
+sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (155,892 updates); first cell 200 / 50; the speed click fired.

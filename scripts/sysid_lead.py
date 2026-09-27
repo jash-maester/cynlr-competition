@@ -31,6 +31,8 @@ def main() -> None:
     ap.add_argument("--from", dest="t0", type=float, default=0.0, help="s from the first packet")
     ap.add_argument("--to", dest="t1", type=float, default=1e9)
     ap.add_argument("--off", type=float, default=8.0)
+    ap.add_argument("--tt", default="20:60:1", help="2T grid lo:hi:step in px (use 0.5:12:0.25 for slow speeds)")
+    ap.add_argument("--tau-max-ms", type=float, default=200.0)
     a = ap.parse_args()
     p, c = load(a.run)
     tp = p["t_arrival_us"] / 1e6
@@ -53,9 +55,10 @@ def main() -> None:
     speed = np.linalg.norm(v[ok], axis=1)
     print(f"packets {ok.sum()}, hit x {hx[ok].mean():.3f} y {hy[ok].mean():.3f}, green speed p50 {np.median(speed):.0f} px/s")
     best = None
-    for tau in np.arange(0, 0.201, 0.01):
+    tlo, thi, tst = (float(x) for x in a.tt.split(":"))
+    for tau in np.arange(0, a.tau_max_ms / 1000 + 1e-9, 0.01):
         e = cmd[ok] - (g[ok] + v[ok] * tau) - a.off
-        for tt in np.arange(20, 60.1, 1.0):
+        for tt in np.arange(tlo, thi + 1e-9, tst):
             agree = (((np.abs(e[:, 0]) < tt) == hx[ok]).mean() + ((np.abs(e[:, 1]) < tt) == hy[ok]).mean()) / 2
             if best is None or agree > best[0]:
                 best = (agree, tau, tt)
