@@ -35,6 +35,7 @@ from chase.online.common import (
     mask,
     stop_requested,
 )
+from chase.online.explore import ExploreSchedule
 from chase.online.io import OnlineTcpBackend, RotatingSessionLogger, now_us
 from chase.online.limiter import ReachProbe, TrustRegion
 from chase.online.perturb import Active, Perturber
@@ -131,6 +132,13 @@ class Actor:
         self.fast = FastOffset(**{k: adc[k] for k in ("window", "eta", "max_px", "lost_rate", "sweep_px",
                                                       "sweep_period_s", "min_decisions") if k in adc}) \
             if adc.get("enabled", False) else None
+        lc_ = cfg.get("lead") or {}
+        self.lead_tau_ms = float(lc_.get("tau_ms", 0.0)) if lc_.get("enabled", False) else 0.0
+        exc = cfg.get("explore") or {}
+        self.explore = ExploreSchedule(**{k: v for k, v in exc.items() if k != "enabled"}) \
+            if exc.get("enabled", False) else None
+        self._last_sent: tuple[int, int] | None = None
+        self._k_last = 1.0
         self.mode = "start"
         self.hold = False
         self.hold_since = 0.0
@@ -171,6 +179,7 @@ class Actor:
     def _send(self, x: int, y: int) -> tuple[int, int, int]:
         t = now_us()
         xs, ys = self.be.send_position(int(x), int(y))
+        self._last_sent = (xs, ys)
         self.logger.log_command(t, "P", xs, ys)
         self.iv.n_cmd += 1
         return t, xs, ys
@@ -249,6 +258,12 @@ class Actor:
         r = self.rew.add(o.ex, o.ey, o.bx, o.by)
         iv = self.iv
         hit = not o.ex and not o.ey
+        if self.explore is not None:
+            err = None
+            if self._last_sent is not None:
+                lx, ly = self._lead()
+                err = (self._last_sent[0] - (o.gx + lx) - self.off, self._last_sent[1] - (o.gy + ly) - self.off)
+            self.explore.on_packet(t_us / 1e6, hit, err)
         rx, ry = self.trust.contains(o.gx + self.off, o.gy + self.off)
         iv.n_pk += 1
         iv.n_hit += hit
@@ -364,7 +379,12 @@ class Actor:
         if self.mode == "echo":
             a = np.zeros(2, np.float32)
         else:
-            a = self.policy(s, self.mode != "train", self.rng)
+            if self.explore is not None and self.mode == "train":
+                self._k_last = self.explore.k(t_s)
+                a = self.policy(s, False, self.rng, noise_scale=self._k_last,
+                                max_std=self.explore.max_noise_px() / self.a_max)
+            else:
+                a = self.policy(s, self.mode != "train", self.rng)
         gx, gy = self.sb.green
         rx, ry = self.trust.contains(gx + self.off, gy + self.off)
         pa = self._pert
@@ -379,8 +399,9 @@ class Actor:
                 f = self.fast.c + self.fast.sweep(t_s)
                 fo = (float(f[0]), float(f[1]))
                 self.fast.decide((fo[0] + float(a[0]) * self.a_max, fo[1] + float(a[1]) * self.a_max))
-        tx = gx + self.off + float(a[0]) * self.a_max + fo[0] + pa.dx + nx
-        ty = gy + self.off + float(a[1]) * self.a_max + fo[1] + pa.dy + ny
+        lx, ly = self._lead() if self.mode != "echo" else (0.0, 0.0)  # echo stays plain copying (the control)
+        tx = gx + self.off + lx + float(a[0]) * self.a_max + fo[0] + pa.dx + nx
+        ty = gy + self.off + ly + float(a[1]) * self.a_max + fo[1] + pa.dy + ny
         x, y, _edge, _clipped = self.trust.clip(tx, ty)
         t_send, xs, ys = self._send(x, y)
         cmd = self.tracker.register(t_send, xs, ys)
@@ -392,6 +413,13 @@ class Actor:
         self.iv.acts.append(np.asarray(a, np.float32))
         self.iv.n_unreach_steps += unreachable
         self._emit_ready(t_us)
+
+    def _lead(self) -> tuple[float, float]:
+        """Feed-forward lead (px): snapshot velocity x the identified snapshot lag (config lead.tau_ms)."""
+        if self.lead_tau_ms <= 0:
+            return 0.0, 0.0
+        vx, vy = self.sb.velocity_px_per_ms()
+        return vx * self.lead_tau_ms, vy * self.lead_tau_ms
 
     def _emit_ready(self, t_us: int) -> None:
         trs = self.asm.pop_ready(t_us)
@@ -469,6 +497,10 @@ class Actor:
             "fast_cx": float(self.fast.c[0]) if self.fast is not None else 0.0,
             "fast_cy": float(self.fast.c[1]) if self.fast is not None else 0.0,
             "fast_lost": (int(self.fast.lost[0]) + 2 * int(self.fast.lost[1])) if self.fast is not None else 0,
+            "lead_tau_ms": self.lead_tau_ms,
+            "explore_k": self._k_last if self.explore is not None else 1.0,
+            "explore_rearms": self.explore.n_rearms if self.explore is not None else 0,
+            "tol_est_px": self.explore.tolerance_px() if self.explore is not None else float("nan"),
             "interval_s": round(dt, 2), "mode": self.mode, "packets_per_s": iv.n_pk / dt, "cmds_per_s": iv.n_cmd / dt,
             "applied_pct": pct(iv.n_app, iv.n_dec), "verified_cmd_pct": pct(iv.n_ver, iv.n_dec),
             "hit_pct": pct(iv.n_hit, iv.n_pk), "hit_pct_reach": pct(iv.n_hit_r, iv.n_pk_r),
@@ -518,6 +550,7 @@ class Actor:
         enable_high_res_timer()
         ac = self.cfg["actor"]
         tuned = tune_process(ac.get("priority"), mask(ac.get("affinity")))
+        self.ev("clock", perf_us=now_us(), sched_s=round(self.schedule_elapsed(), 6))  # packets <-> schedule clock
         self.ev("actor_start", pid=os.getpid(), obs_dim=self.obs_dim, tuned=tuned, two_T=self.two_T, off=self.off,
                 host=self.host, port=self.port)
         self._maybe_reload()

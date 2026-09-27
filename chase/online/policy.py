@@ -88,11 +88,17 @@ class NumpyActor:
         log_std = np.clip(h[..., self.act_dim:], LOG_STD_MIN, LOG_STD_MAX)
         return mu, log_std
 
-    def __call__(self, obs: np.ndarray, deterministic: bool, rng: np.random.Generator) -> np.ndarray:
+    def __call__(self, obs: np.ndarray, deterministic: bool, rng: np.random.Generator, noise_scale: float = 1.0,
+                 max_std: float | None = None) -> np.ndarray:
+        """Sampled (or deterministic) action. `noise_scale` scales the executed exploration noise and `max_std`
+        caps its std (pre-tanh units), for the exploration schedule (chase/online/explore.py)."""
         mu, log_std = self._forward(obs)
         if deterministic:
             return np.tanh(mu).astype(np.float32)
-        u = mu + np.exp(log_std) * rng.standard_normal(mu.shape)
+        std = np.exp(log_std) * float(noise_scale)
+        if max_std is not None:
+            std = np.minimum(std, float(max_std))
+        u = mu + std * rng.standard_normal(mu.shape)
         return np.tanh(u).astype(np.float32)
 
 

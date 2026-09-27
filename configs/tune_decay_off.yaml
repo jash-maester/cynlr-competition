@@ -1,0 +1,18 @@
+# Exploration-decay tuning run (tune_decay_off): 15 min at the user's fastest pace (speed field 101), warm start from
+# fast101_base, lead on. Blind 'C' size changes (speed kept at 101) at 3, 6, 9, 12 min: 100 / 50 / 10 / 50
+# (needed offset +28 / 0 / -22 / 0 px). Compare adaptation time vs steady error across t_decay_s.
+probe: {on_connect: false}
+trust:
+  hi_init: [1200, 790]
+  grow_px: 0
+schedule: {echo_at_start: false, echo_every_min: 0, eval_every_min: 0}
+learner: {init_from: runs/online/fast101_base/ckpt/latest.pt}
+lead: {enabled: true}
+explore: {enabled: false}
+perturb:
+  seed: 5
+  schedule:
+  - {kind: config, at_s: 180, speed: 101, size: 100.0}
+  - {kind: config, at_s: 360, speed: 101, size: 50.0}
+  - {kind: config, at_s: 540, speed: 101, size: 10.0}
+  - {kind: config, at_s: 720, speed: 101, size: 50.0}

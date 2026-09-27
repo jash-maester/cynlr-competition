@@ -158,3 +158,18 @@ adapt:                        # fast online adaptation of the command offset (ch
   sweep_px: 30.0
   sweep_period_s: 1.2
   min_decisions: 10
+
+lead:                         # feed-forward lead: command += snapshot velocity x tau (chase/online/actor.py _lead)
+  enabled: false
+  tau_ms: 45.0                # identified snapshot lag (scripts/sysid_lead.py: 30-60 ms on the live app)
+
+explore:                      # exploration schedule (chase/online/explore.py); off = SAC's own noise, always on
+  enabled: false
+  t_decay_s: 30.0             # executed noise x k, k decays from 1 to k_min with this time constant after a change
+  k_min: 0.3
+  rearm_drop: 0.10            # change detected: 2 s hit rate this far below the 30 s baseline -> k back to 1
+  short_s: 2.0
+  baseline_tau_s: 30.0
+  min_rearm_gap_s: 5.0
+  cap_frac: 0.1               # noise std capped at cap_frac x estimated tolerance 2T
+  tol_fallback_px: 37.6
