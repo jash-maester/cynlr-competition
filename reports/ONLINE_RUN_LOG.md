@@ -268,7 +268,7 @@ The user asked why the app's Error % is still ~100 %, and asked to train SAC off
 - **`exp6_lownoise`** (init_log_std −2.4, ±3.5 px):
   - Before learning: 99–100 % hits.
   - Once the first weights loaded, the action spread jumped 0.09 → 0.69 (±28 px) and hits fell to 61 %. The user saw it "jittering all over the place".
-- **`exp7_prior`** (`sac.prior_weight: 1.0`, actor loss += E|a|²; commit ba35b0a…):
+- **`exp7_prior`** (`sac.prior_weight: 1.0`, actor loss += E|a|²; commit 87878ac):
   - After learning started, hits stay at 97.8–100 %.
   - The spread rose briefly to 0.25 and is decaying (0.13 at 20:41) as α falls.
 
