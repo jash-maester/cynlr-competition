@@ -176,3 +176,27 @@ Screenshots were used only to look at the desktop; nothing in the code uses them
   - The gap to echo persists, and eval has plateaued at around 40 %.
   - The morning recommendation stands: learn from reachable transitions only, or at least oversample them.
 - **Action**: none. Nothing is dead.
+
+## Hourly check at elapsed 22,751 s (6 h 19 min; 3 h left)
+
+- **Processes**: actor and learner alive.
+  - Actor: 0 restarts.
+  - Learner: the 1 deliberate restart only.
+  - 0 exceptions, 0 reconnects, 2 probes, 2,169 weight reloads.
+- **Outputs**: log rotation continues (`…_183001`); latest checkpoint 1.03M updates.
+- **Actor**: 1.48M packets; 928k verified transitions; ~62–65 packets/s and 64–69 % applied.
+  - 1,193 HOLDs in total, all recovered.
+- **Learner**: ~46 updates/s, 1.07M updates.
+  - Critic loss 0.062, α ≈ 0.0022, Q ≈ −7.70.
+  - Flat for ~2 h.
+- **Reachable packets**: 28,255 of 1,481,095 (1.9 %).
+- **Pooled hit rate on reachable packets**:
+
+  | Mode | Whole run | Last hour |
+  |---|---|---|
+  | Echo | 66.1 % (n = 490) | 7 packets only |
+  | Eval (deterministic) | 35.8 % (n = 1,479) | 38.8 % (n = 209) |
+  | Train (with exploration) | 37.2 % | 43.3 % |
+
+  - Plateau confirmed: eval has been at 35–45 % for 3 h, well below echo.
+- **Action**: none. Nothing is dead.
