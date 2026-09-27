@@ -36,14 +36,25 @@ about every 50\,ms.
 \item \textbf{Error \%}: share of packets with a flag set, per phase.
 \item \textbf{Miss episode}: a maximal run of error packets. Its length is reported in ms and in cycles.
 \item \textbf{Reacquire time} after a kick: from the end of the kick to the first of 5 consecutive hit packets.
+\item \textbf{Reference}: the hit rate of the arm's own kick phase (600--780\,s), excluding the 0.5\,s after each kick
+  onset. It has the same app setting and pace as the shifts that follow, and no persistent shift.
 \item \textbf{Adaptation time} after a persistent shift: from the onset to the first time the 10\,s rolling hit rate
-  reaches 90\,\% of the 60\,s pre-shift baseline and stays there for 10\,s.
+  reaches 90\,\% of the reference and stays there for 10\,s.
+\item \textbf{Learning gain}: hit \% under deterministic eval minus hit \% of echo, under the same shift.
 \end{itemize}
 
 \textbf{Clock alignment.} Packets carry performance-counter time and the schedule uses the run clock. The report
 aligns the two on the 22 scheduled kicks, which are unmistakable in the command offset.
 
-\textbf{Uncontrolled factor.} The user moved the speed \emph{slider} during arm~A (200$\to$150$\to$100$\to$150,
-around minutes 8--12). Speed changes through \texttt{C} only change the tolerance, and the slider stayed at 150
-through the rest of both arms. So both benchmark blocks ran with the green moving at the speed-150 pace, and arm A's
-first 8 minutes ran at 200.
+\textbf{Uncontrolled factors, measured from the logs.} The green's measured pace and the identified tolerance
+(§\ref{sec:sysid}) show what actually happened.
+\begin{itemize}
+\item \textbf{Pace.} During arm A the user moved the speed \emph{slider} (200$\to$150$\to$100, around minutes
+  8--10.5). From minute 10.5 of arm A to the end of arm C, the green moved at the speed-100 pace
+  ($\approx$195--230\px/s, against $\approx$110--120\px/s at 200). The later \texttt{C} writes changed only the
+  displayed number and the tolerance.
+\item \textbf{Tolerance.} Arm A's kick, bias and delay blocks ran at the slider-100 tolerance ($2T=48.8\px$; fitted
+  47\px). Arm C ran at $37.6\px$ (fitted 33\px), left there by arm A's final \texttt{C} write (200/50).
+\end{itemize}
+Only the three blocks that begin with a \texttt{C} write (size 70, size 30, speed-300 tolerance) are directly
+comparable between the arms. In the earlier blocks arm A had an $\approx$11\px{} wider tolerance.

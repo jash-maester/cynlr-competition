@@ -31,8 +31,11 @@ at speed 200, size 50. The challenge target is $<1\,\%$. The fixes were: an appl
 green reachable, a command-rate fix that removed a 0.46\,s command backlog, a smaller action range, and an echo
 prior on the actor. The report then measures how quickly the loop returns to that level after forced misses, and
 how quickly it adapts to persistent changes the agent is not told about. These are offsets, delays, jitter, and
-size and speed changes sent with the app's \texttt{C} command. The results come from a two-arm benchmark (clean
-start versus perturbations from minute~1), §\ref{sec:bench}.
+size and speed changes sent with the app's \texttt{C} command. Recovery after a forced miss is immediate: hits resume 30\,ms (one
+decision) after the kick ends. Plain SAC does not re-adapt to persistent shifts within 3 minutes. A fast
+constant-offset layer cancels constant biases in 19--48\,s, but adapts the wrong quantity for delays. The report
+identifies the app's effective lag ($\approx$40--60\,ms) and tolerance from the flags alone, and lists what the
+benchmark got wrong and how to fix it (§\ref{sec:assess}).
 \end{abstract}
 
 \section{Problem and interface}
@@ -191,7 +194,9 @@ then 100, then back to 150; the logs place those moments exactly (§\ref{sec:ben
 \section{Recovery and adaptation benchmark}
 \label{sec:bench}
 \input{bench_method.tex}
+\input{sysid.tex}
 \input{bench_results.tex}
+\input{assessment.tex}
 
 \section{Online adaptability: next steps}
 \label{sec:next}
@@ -206,8 +211,10 @@ and its width is $2T$. The proposed extensions keep SAC as the policy:
   \item The offset-conditioned hit statistics.
   \end{itemize}
   The policy can then respond within an episode rather than through gradient steps.
-\item \textbf{Fast inner loop.} Extremum seeking on the per-axis offset, using the policy's own exploration noise
-  as the dither, re-centres the offset within seconds. SAC then learns the residual: lead at high speeds, curvature.
+\item \textbf{Fast inner loop on the identified model.} The benchmark showed that a constant per-axis offset is the
+  wrong quantity to adapt (§\ref{sec:assess}). Instead, fit the scoring model's parameters (lead $\tau$, offset per
+  axis, $2T$) online over a sliding window of flags, and command $g_{\text{snap}}+v\hat\tau+\hat o$. SAC then learns
+  the residual: curvature and turns.
 \item \textbf{Tolerance-aware exploration.} At speed 500 the tolerance is 4\px{} (0.8\px{} at size 10), so today's
   $\pm3.6\px$ noise alone would cause misses. The noise scale should follow the estimated hit-interval width.
 \item \textbf{Speed sweeps.} Size is automated via \texttt{C}; real speed changes need the slider (the user during
@@ -219,8 +226,10 @@ and its width is $2T$. The proposed extensions keep SAC as the policy:
 \section{Reproduction}
 \begin{itemize}
 \item Code: \texttt{chase/online/} (actor, learner, state, limiter, perturbations) and \texttt{scripts/online\_run.py}.
-\item Benchmark configs: \texttt{configs/adapt\_A\_clean.yaml} and \texttt{configs/adapt\_B\_early.yaml}.
-\item Report scripts: \texttt{scripts/online\_adapt\_report.py} and \texttt{scripts/report\_live\_figures.py}.
+\item Benchmark configs: \texttt{configs/adapt\_A\_clean.yaml}, \texttt{configs/adapt\_C\_fast.yaml} and
+  \texttt{configs/adapt\_B\_early.yaml}. Fast layer: \texttt{chase/online/adapt.py}.
+\item Report scripts: \texttt{scripts/online\_adapt\_report.py}, \texttt{scripts/report\_live\_figures.py} and
+  \texttt{scripts/sysid\_lead.py} (lag and tolerance identification).
 \item Operator log: \texttt{reports/ONLINE\_RUN\_LOG.md}.
 \end{itemize}
 \end{document}

@@ -259,7 +259,7 @@ def tex_results(res: list[dict], fig_dir: str | None) -> str:
         L.append(r"\addlinespace")
     L += [r"\bottomrule\end{tabular}\end{table}", ""]
     if fig_dir:
-        L += [r"\begin{figure}[H]\centering", r"\includegraphics[width=\linewidth]{" + str(fig_dir) + "/adapt_curves.png}",
+        L += [r"\begin{figure}[H]\centering", r"\includegraphics[width=\linewidth]{" + Path(fig_dir).name + "/adapt_curves.png}",
               (r"\caption{Hit rate (5\,s windows) around each persistent shift, both arms. Light grey: deterministic eval; "
               r"dark grey: echo control.}"), r"\label{fig:adapt}", r"\end{figure}"]
     return "\n".join(L) + "\n"

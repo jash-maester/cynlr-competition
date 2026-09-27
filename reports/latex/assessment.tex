@@ -1,0 +1,53 @@
+\subsection{Assessment: what is right, what is wrong}
+\label{sec:assess}
+\textbf{Right, and measured.}
+\begin{itemize}
+\item \textbf{Recovery from a transient miss is immediate.} After a forced 60--90\px{} kick, hits resume
+  \textbf{30\,ms} (median) after the kick ends in arm A, which is one decision. The p90 is 42\,ms in A and 339\,ms in
+  C.
+\item \textbf{The scoring model is identified from the flags alone} (Table~\ref{tab:sysid}), including the lag
+  ($\tau\approx40$--60\,ms) and the tolerance.
+\item \textbf{The actor--app loop is not the bottleneck.}
+  \begin{itemize}
+  \item Actor ticks are late by at most $\approx$1.1\,ms (p99).
+  \item 99.7--100\,\% of commands are applied and verified.
+  \item The app shows a new command within $\approx$9\,ms.
+  \end{itemize}
+  The dominant latency is the app's own 40--50\,ms snapshot age.
+\end{itemize}
+
+\textbf{Wrong or unproven.}
+\begin{enumerate}
+\item \textbf{The benchmark confounded the tolerance and the pace} (§\ref{sec:bench}).
+  \begin{itemize}
+  \item Arm A's early blocks had a wider tolerance than arm C's.
+  \item The \texttt{C} speed writes do not set the pace.
+  \end{itemize}
+  \emph{Fix:} set both speed and size with \texttt{C} at the start of every arm, and set the pace with the slider
+  \emph{before} the arm starts; verify both from the logs (pace, and fitted $2T$) before comparing. Arms C and B
+  share the same pace and tolerance, so they are directly comparable.
+\item \textbf{30\,s windows are too short on random paths.} The fixed echo policy scored 67\,\% in A and 46\,\% in
+  C under the same $+35\px$ bias. \emph{Fix:} longer blocks, repeated blocks, or model-based scoring. With $\tau$
+  and $2T$ identified, the expected hit rate of a policy can be computed from its command errors, which is far less
+  noisy than raw flags.
+\item \textbf{The fast layer adapts the wrong quantity.}
+  \begin{itemize}
+  \item It moves a \emph{constant} per-axis offset, but the dominant error at this pace is a
+    \emph{direction-dependent lead} ($v\tau\approx8$--12\px, and $\approx40\px$ under the 150\,ms delay block).
+  \item In C its offset wandered to $-13\px$ before any bias, and the median command error grew from 4 to 8\px.
+  \item It did cancel the constant biases faster than SAC alone: 90\,\% of its reference within 48\,s ($x$) and
+    19\,s ($y$), against never within 180\,s in A.
+  \item It failed the delay block.
+  \end{itemize}
+  \emph{Fix:} adapt the parameters of the identified model online (lead $\tau$, offset per axis, $2T$), by
+  sliding-window system identification over the same flags. Then command
+  $g_{\text{snap}} + v\hat\tau + \hat o$, with SAC learning the residual (curvature, turns).
+\item \textbf{SAC's own adaptation is slow by construction.}
+  \begin{itemize}
+  \item The replay holds up to $10^6$ transitions, so minutes of new data are a small share of every batch.
+  \item It makes $\approx$20 updates/s (one per decision).
+  \item The echo prior ($w=1$) resists large offsets.
+  \end{itemize}
+  \emph{Fix:} give recent transitions priority in the replay, raise the updates per transition, and let the prior
+  act on the residual around the identified model rather than around raw echo.
+\end{enumerate}

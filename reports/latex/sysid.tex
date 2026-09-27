@@ -1,0 +1,27 @@
+\subsection{System identification from the flags}
+\label{sec:sysid}
+The app scores the blue against the green's \emph{current} position, while the packet carries an older snapshot. A
+per-packet model therefore needs two unknowns: the effective lag $\tau$ of the snapshot, and the tolerance. The
+model is
+\[
+  \text{hit}_i \iff \bigl|\,\text{cmd}_i - (g_{\text{snap}} + v\,\tau) - (S_g-20)\,\bigr| < 2T .
+\]
+Here $v$ is the velocity between the last two snapshots. The pair $(\tau, 2T)$ is chosen to maximise agreement with
+the app's per-axis flags over a window. Table~\ref{tab:sysid} lists the fits.
+
+The method recovers the known tolerance in arm A's clean warm-up (37\px{} fitted against 37.6\px{} from the
+formula), with 99.7\,\% flag agreement. The fits also show $\tau\approx40$--60\,ms throughout. At the speed-100 pace
+($\approx$200\px/s) that is a direction-dependent lead of 8--12\px. A \emph{constant} per-axis offset, which is what
+the fast layer adapts, cannot represent this lead.
+
+\begin{table}[H]\centering\small
+\caption{Identified lag and tolerance (grid: $\tau$ in 10\,ms steps, $2T$ in 1\px{} steps).}
+\label{tab:sysid}
+\begin{tabular}{llrrrr}\toprule
+Window & Setting & green px/s & $\tau$ [ms] & $2T$ [px] & agreement\\\midrule
+A, 0--480\,s & slider 200 (2T 37.6) & 109 & 40 & 37 & 99.7\,\%\\
+A, 600--780\,s & slider 100 by mouse (2T 48.8) & 195 & 50 & 47 & 97.5\,\%\\
+A, 2420--2520\,s & \texttt{C} 200, pace 100 (2T 37.6) & 197 & 60 & 39 & 95.5\,\%\\
+C, 600--780\,s & \texttt{C} 200, pace 100 (2T 37.6) & 191 & 40 & 33 & 94.0\,\%\\\bottomrule
+\end{tabular}
+\end{table}
