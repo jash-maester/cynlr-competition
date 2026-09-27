@@ -129,7 +129,8 @@ sac:
   critic_layer_norm: true
   actor_layer_norm: false
   actor_last_layer_zero_init: true   # initial policy = echo + size offset
-  init_log_std: -1.0          # initial exploration std of the pre-tanh Gaussian (0.37 -> about +-55 px)
+  init_log_std: -2.4          # initial pre-tanh std 0.09 -> about +-3.5 px at a_max 40: the level target_entropy -2 settles
+                              #   at anyway (at -1.0, +-15 px, the live blue visibly jittered around the green)
   lr_actor: 0.0001
   lr_critic: 0.0003
   lr_alpha: 0.0003
