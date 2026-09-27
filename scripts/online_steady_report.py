@@ -33,7 +33,8 @@ def report(run: str) -> dict:
     ok = dt < 0.2
     out: dict = {"run": run.rstrip("/").split("/")[-1], "packets": len(hit),
                  "error_pct": round(100 * (1 - hit.mean()), 2)}
-    rows = [r for r in csv.DictReader(open(run + "/metrics.csv", encoding="utf-8")) if float(r["packets"]) > 0]
+    with open(run + "/metrics.csv", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if float(r["packets"]) > 0]
     for mode in ("echo", "eval", "train"):
         rr = [r for r in rows if r["mode"] == mode]
         pk = sum(float(r["packets"]) for r in rr)

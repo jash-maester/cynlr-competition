@@ -32,7 +32,8 @@ def rolling(t: np.ndarray, h: np.ndarray, a: float, b: float, win: float = 10.0,
 
 
 def analyse(run: str) -> dict:
-    ev = [json.loads(line) for line in open(run + "/events.jsonl", encoding="utf-8")]
+    with open(run + "/events.jsonl", encoding="utf-8") as f:
+        ev = [json.loads(line) for line in f]
     clk = [e for e in ev if e["kind"] == "clock"]
     if not clk:
         raise SystemExit(f"{run}: no clock event (run predates the clock anchor)")
@@ -86,7 +87,8 @@ def main() -> None:
         for b in r["blocks"]:
             print(f"   {b['t0']:4d} {b['size']:5.0f} | {b['pre']:5.1f} | {b['first10']:5.1f} | {b['t90_s']} | {b['dec90']} | {b['last60']:5.1f}")
     if a.json:
-        json.dump(res, open(a.json, "w", encoding="utf-8"), indent=1)
+        with open(a.json, "w", encoding="utf-8") as f:
+            json.dump(res, f, indent=1)
 
 
 if __name__ == "__main__":
