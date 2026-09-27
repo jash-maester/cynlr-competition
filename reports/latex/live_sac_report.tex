@@ -32,8 +32,10 @@ green reachable, a command-rate fix that removed a 0.46\,s command backlog, a sm
 prior on the actor. The report then measures how quickly the loop returns to that level after forced misses, and
 how quickly it adapts to persistent changes the agent is not told about. These are offsets, delays, jitter, and
 size and speed changes sent with the app's \texttt{C} command. Recovery after a forced miss is immediate: hits resume 30\,ms (one
-decision) after the kick ends. Plain SAC does not re-adapt to persistent shifts within 3 minutes. A fast
-constant-offset layer cancels constant biases in 19--48\,s, but adapts the wrong quantity for delays. The report
+decision) after the kick ends. SAC trained from a clean start does not re-adapt to persistent shifts within 3 minutes.
+SAC trained with perturbations from minute~1 re-adapts to blind size and tolerance changes in 10--117\,s, and its
+policy beats echo by 6.5--10 points there. A fast constant-offset layer cancels constant biases in 19--48\,s, but
+adapts the wrong quantity for delays. The report
 identifies the app's effective lag ($\approx$40--60\,ms) and tolerance from the flags alone, and lists what the
 benchmark got wrong and how to fix it (§\ref{sec:assess}).
 \end{abstract}

@@ -190,5 +190,109 @@
   },
   "learner_updates_end": 44396,
   "updates_per_s": 19.5
+ },
+ {
+  "run": "adapt_B_early",
+  "aligned_kicks": "21/23",
+  "packets": 140838,
+  "span_s": 2511.4,
+  "error_pct_all": 29.3,
+  "error_pct_warmup": 25.4,
+  "error_pct_bench": 31.34,
+  "error_pct_tail": 16.98,
+  "miss_episodes": 7016,
+  "miss_ms_p50_p90_p99": [
+   37,
+   183,
+   1364
+  ],
+  "miss_decisions_p50_p90_p99": [
+   1,
+   4,
+   27
+  ],
+  "kicks": 96,
+  "kick_miss_during_pct": 39.3,
+  "reacquire_ms_p50_p90_warmup": [
+   13,
+   644
+  ],
+  "reacquire_decisions_p50_p90_warmup": [
+   0,
+   12
+  ],
+  "reacquire_ms_p50_p90_bench": [
+   31,
+   209
+  ],
+  "reacquire_decisions_p50_p90_bench": [
+   1,
+   4
+  ],
+  "reference_hit_pct": 87.0,
+  "shifts": {
+   "bias dx+35 dy+0": {
+    "baseline_hit_pct": 87.0,
+    "gain_eval_minus_echo": 9.8,
+    "first_10s_hit_pct": 71.9,
+    "last_60s_train_hit_pct": 70.2,
+    "eval_hit_pct": 65.0,
+    "echo_hit_pct": 55.2,
+    "adapt_s": null,
+    "adapt_decisions": null
+   },
+   "bias dx+0 dy-35": {
+    "baseline_hit_pct": 87.0,
+    "gain_eval_minus_echo": 3.0,
+    "first_10s_hit_pct": 61.0,
+    "last_60s_train_hit_pct": 67.0,
+    "eval_hit_pct": 62.7,
+    "echo_hit_pct": 59.7,
+    "adapt_s": null,
+    "adapt_decisions": null
+   },
+   "delay 150 ms": {
+    "baseline_hit_pct": 87.0,
+    "gain_eval_minus_echo": -13.3,
+    "first_10s_hit_pct": 16.4,
+    "last_60s_train_hit_pct": 35.5,
+    "eval_hit_pct": 33.9,
+    "echo_hit_pct": 47.1,
+    "adapt_s": null,
+    "adapt_decisions": null
+   },
+   "C speed 200 size 70": {
+    "baseline_hit_pct": 87.0,
+    "gain_eval_minus_echo": 6.8,
+    "first_10s_hit_pct": 66.2,
+    "last_60s_train_hit_pct": 83.7,
+    "eval_hit_pct": 80.5,
+    "echo_hit_pct": 73.7,
+    "adapt_s": 10.0,
+    "adapt_decisions": 196
+   },
+   "C speed 200 size 30": {
+    "baseline_hit_pct": 87.0,
+    "gain_eval_minus_echo": 6.5,
+    "first_10s_hit_pct": 71.4,
+    "last_60s_train_hit_pct": 80.7,
+    "eval_hit_pct": 74.2,
+    "echo_hit_pct": 67.7,
+    "adapt_s": 12.0,
+    "adapt_decisions": 236
+   },
+   "C speed 300 size 50": {
+    "baseline_hit_pct": 87.0,
+    "gain_eval_minus_echo": 10.2,
+    "first_10s_hit_pct": 66.2,
+    "last_60s_train_hit_pct": 77.9,
+    "eval_hit_pct": 80.0,
+    "echo_hit_pct": 69.8,
+    "adapt_s": 117.0,
+    "adapt_decisions": 2262
+   }
+  },
+  "learner_updates_end": 44534,
+  "updates_per_s": 19.4
  }
 ]

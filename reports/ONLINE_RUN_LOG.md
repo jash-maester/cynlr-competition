@@ -310,3 +310,23 @@ Next: the adaptation benchmark in plans/11 is waiting on the user's two decision
   - Echo and the learned policy are statistically indistinguishable here. At this setting (size 50, speed 200, 2T = 37.6 px), with the app kept responsive, echo is already near-perfect. The learned policy's contribution so far is to stay there, not to beat it.
   - The adaptation benchmark (plans/11) is where the policy has to earn its keep.
 - **Action**: none.
+
+## Adaptation benchmark: arms A, C and B (27 Sep 2026, IST; the laptop clock reads 12 h 30 min earlier, Pacific)
+
+**Arms** (all ended cleanly: 0 exceptions, 0 restarts, 0 HOLDs):
+- A (clean start): 10:28–11:10.
+- C (fast offset layer on): 11:10–11:52.
+- B (perturbations from minute 1): 11:52–12:35.
+
+**Full results**: `reports/ADAPTATION_BENCHMARK.md` and the PDF `reports/latex/live_sac_report.pdf`.
+
+**Headlines**:
+- **Kick recovery is immediate**: 30–31 ms median after the kick ends, in all arms.
+- **Pace and tolerance** are confirmed from the logs by system identification (`scripts/sysid_lead.py`):
+  - From A minute 10.5 onward, the green moved at the speed-100 pace (last slider mouse move). The 'C' speed writes change only the tolerance.
+  - A's first half ran at 2T 48.8; C and B ran at 37.6.
+- **Blind size and tolerance blocks** (the same in all arms):
+  - B's deterministic policy beats echo by +6.8, +6.5 and +10.2 points, and re-adapts in 10, 12 and 117 s.
+  - A: −3.2, +0.7 and +1.3.
+  - C: +2.1, −19.9 and +5.7.
+- **The fast layer (C)** cancels constant biases in 48 s (x) and 19 s (y). It fails the delay block: a constant offset cannot represent the direction-dependent lead.

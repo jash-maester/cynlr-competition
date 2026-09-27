@@ -1,10 +1,13 @@
 \subsection{Protocol}
-There are two arms of $\approx$41 minutes each, run back to back on the same app launch. Each arm is a fresh agent
-(no warm start). The arms differ only in the first 10 minutes:
+Three arms of $\approx$41 minutes each ran back to back on the same app launch on 27 September 2026 (IST): A
+10:28--11:10, C 11:10--11:52, B 11:52--12:35. Each arm is a fresh agent (no warm start). A and B differ only in the
+first 10 minutes, and C is A with the fast offset layer (§\ref{sec:next}) switched on:
 \begin{itemize}
 \item \textbf{A (clean):} undisturbed training.
 \item \textbf{B (early injection):} from minute 1 to 10, random kicks (40--90\px, 0.25\,s, every 5--10\,s),
   alternating 60\,s bias blocks of $\pm20\px$ on a random axis, and 20\,s jitter bursts ($\sigma=10\px$).
+\item \textbf{C (fast layer):} arm A plus the reward-weighted per-axis offset of \texttt{chase/online/adapt.py} and
+  its 4 context features in the SAC state.
 \end{itemize}
 
 Both arms then run the same benchmark block (same seed), listed in Table~\ref{tab:block}. All perturbations act on
@@ -56,5 +59,6 @@ aligns the two on the 22 scheduled kicks, which are unmistakable in the command 
 \item \textbf{Tolerance.} Arm A's kick, bias and delay blocks ran at the slider-100 tolerance ($2T=48.8\px$; fitted
   47\px). Arm C ran at $37.6\px$ (fitted 33\px), left there by arm A's final \texttt{C} write (200/50).
 \end{itemize}
-Only the three blocks that begin with a \texttt{C} write (size 70, size 30, speed-300 tolerance) are directly
-comparable between the arms. In the earlier blocks arm A had an $\approx$11\px{} wider tolerance.
+Arms C and B ran at the same pace and tolerance throughout (fitted $2T$ 33\px{} in both). Arm A differs in its
+first half: in the kick, bias and delay blocks it had an $\approx$11\px{} wider tolerance. The three blocks that begin
+with a \texttt{C} write (size 70, size 30, speed-300 tolerance) have the same pace and tolerance in all three arms.

@@ -243,9 +243,9 @@ def tex_results(res: list[dict], fig_dir: str | None) -> str:
         L.append(lab + " & " + " & ".join(_f(r.get(k), 2 if "error" in k else 1) for r in res) + r"\\")
     L += [r"\bottomrule\end{tabular}\end{table}", ""]
     L += [r"\begin{table}[H]\centering\small",
-          (r"\caption{Persistent shifts. Hit \% in the 60\,s before the shift (baseline), in its first 10\,s, in the "
+          (r"\caption{Persistent shifts. Base = the arm's reference (its kick phase). Hit \% in the shift's first 10\,s, in the "
           r"last 60\,s of the 180\,s train phase, then under deterministic eval and under echo (same shift). Adapt = "
-          r"time and cycles until the 10\,s hit rate holds $\ge$90\,\% of baseline for 10\,s (-- = not within 180\,s).}"),
+          r"time and cycles until the 10\,s hit rate holds $\ge$90\,\% of the reference for 10\,s (-- = not within 180\,s).}"),
           r"\label{tab:bench_shifts}", r"\begin{tabular}{llrrrrrrr}\toprule",
           r"Shift & Arm & Base & 0--10\,s & last 60\,s & Eval & Echo & Adapt [s] & [cycles]\\\midrule"]
     for name in res[0]["shifts"]:
