@@ -426,3 +426,22 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 
 - **No meaningful forgetting.** Every setting is within the ±0.5–1 point spread of 1–3 min windows on random paths. 500/50 keeps most of its sweep gain (35 % vs 28 %; 78 % before) and beats echo by 39 points.
 - **Minor ambiguity:** the measured pace ran 20–45 % above the rough 24000 / speed estimate in this run (e.g. 71 against 48 px/s at 500). In the sweep they matched. The cells here visit speeds in increasing order. A faster pace would make the task harder, not easier, so the frozen results are conservative.
+
+## Campaign, from 22:37 IST: speed-500 row with and without the tolerance-scaled residual
+
+**Setup.** Both runs warm-start from the coarse sweep's final agent. Same 5 cells (speed 500, sizes 10–100) and phases (30 s settle, 90 s train, 60 s eval, 30 s echo).
+- **row500_base:** residual range 40 px; 22:37–22:56.
+- **row500_scaled:** range min(40, 2T); 22:56–23:14.
+
+| Size (2T) | Eval, full range | Eval, tol-scaled | Train, full → scaled | Echo (base / scaled run) |
+|---|---|---|---|---|
+| 10 (0.8 px) | 99.13 % | 96.74 % | 98.6 → 96.4 % | 99.4 / 99.1 % |
+| 30 (2.4 px) | 76.93 % | **63.48 %** | 76.3 → 50.5 % | 89.3 / 72.0 % |
+| 50 (4.0 px) | 32.98 % | **27.20 %** | 34.5 → 15.2 % | 62.5 / 35.5 % |
+| 70 (5.6 px) | 29.18 % | **9.07 %** | 24.3 → 15.0 % | 20.1 / 49.4 % |
+| 100 (8.0 px) | 3.91 % | **2.40 %** | 4.6 → 1.2 % | 27.2 / 11.7 % |
+
+- **Scaling helps in every cell.** Eval error falls by 1.5–20 points and train error by 2–19 points; the policy beats echo in every cell (gains of 8–40 points).
+- **Continued learning also helped the full-range base run:** 500/70 was 46.6 % in the sweep and is 29.2 % here.
+- **Size 10 (0.8 px) stays out of reach** for any policy built on the stale snapshot.
+- **The full grid (sweep_full, from 23:14:56) uses the tol-scaled residual.**
