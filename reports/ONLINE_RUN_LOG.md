@@ -239,3 +239,20 @@ The user asked why the app's Error % is still ~100 %, and asked to train SAC off
   - `learner.init_from` offers a warm start.
 - **Tests**: 26/26 online tests pass on the Mac and on the laptop.
 - **Previous run**: `overnight2` stopped cleanly after ~7.9 h (1.07M+ updates). Its data is on disk and copied to `data/online/overnight2/` on the Mac.
+
+## New experiment `exp4_bigpane`: app restarted with a large window (the user approved the restart)
+
+- `overnight3` was stopped cleanly after ~12 min.
+- **The limit is read at app start, not per connection.**
+  - I maximized the running app's window (to 1936×1048) and opened a fresh TCP connection.
+  - A command at x = 900 was still clipped to 595. The block diagram's pane size is read once at start-up (re/SPEC.md §1).
+- **`Start-Process -WindowStyle Maximized` does not help**: LabVIEW applies it to its hidden root window. The front panel still opens at 1198×776 on the 1920×1080 screen.
+- **What worked**: `C:\CynLR\launch_app_race.ps1`, run by the scheduled task CynLR-LaunchAppRace in the interactive session.
+  - It restarts the app and polls the window list every 2 ms. The moment the window titled `MP_RL_problem.vi` appears (+1.38 s), it calls ShowWindow(SW_MAXIMIZE).
+  - The window came up at 1818×892 before the app read its pane size.
+- **Result**:
+  - A held command at x = 900 is now applied 100 %.
+  - ReachProbe: x_hi = 1213 (clamp 1215), against 593 before. The green's x range (≈572–1088) is now fully reachable.
+  - The y probe was ambiguous. It falls back to 560 and re-probes after 60 s.
+  - This only changes the window size at launch. Screenshots were used to look at the desktop and are not part of any code.
+- **Run**: `runs/online/exp4_bigpane`, 10 h, same config as `overnight3` (commit c8e4293).
