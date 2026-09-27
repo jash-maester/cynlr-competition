@@ -1,0 +1,11 @@
+# Slow-speed / small-target run: speed 301 (pace set by 'C' + one operator click into the speed field),
+# size 10 %, both known to the agent. Lead on, exploration T = 10 s, warm start from small_size_10.
+app: {size: 10.0, speed: 301, send_config: true, speed_click_task: CynLR-ClickSpeed}
+probe: {on_connect: false}
+trust:
+  hi_init: [1200, 790]
+  grow_px: 0
+schedule: {echo_at_start: true, echo_every_min: 0, eval_every_min: 4, eval_len_min: 1}
+learner: {init_from: runs/online/small_size_10/ckpt/latest.pt}
+lead: {enabled: true}
+explore: {enabled: true, t_decay_s: 10.0}

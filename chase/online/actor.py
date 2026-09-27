@@ -184,6 +184,19 @@ class Actor:
         self.iv.n_cmd += 1
         return t, xs, ys
 
+    def _apply_speed_click(self) -> None:
+        """Experiment harness, not the agent: a 'C' frame sets the speed value but the app recomputes the green's
+        pace only on a mouse event on its speed control, so an operator task (app.speed_click_task, a Windows
+        scheduled task that clicks once into the speed field) is triggered after the frame. No-op when unset."""
+        task = self.cfg["app"].get("speed_click_task")
+        if not task or sys.platform != "win32":
+            return
+        import subprocess
+
+        time.sleep(0.5)
+        rc = subprocess.run(["schtasks", "/run", "/tn", str(task)], capture_output=True, text=True, check=False).returncode
+        self.ev("speed_click", task=task, rc=rc, speed=int(self.cfg["app"]["speed"]))
+
     # ------------------------------------------------------------------------------------ connection
     def _connect(self) -> bool:
         lo, hi = self.cfg["actor"]["reconnect_backoff_s"]
@@ -193,6 +206,7 @@ class Actor:
                 self.be.connect(self.host, self.port)
                 if self.cfg["app"].get("send_config", False):
                     self.be.send_config(int(self.cfg["app"]["speed"]), float(self.cfg["app"]["size"]))
+                    self._apply_speed_click()
                 if self._connected_once:
                     self.n_reconnects += 1
                 self._connected_once = True
