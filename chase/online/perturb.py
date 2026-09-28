@@ -14,6 +14,7 @@ Schedule entries (seconds on the actor's schedule clock), from the `perturb:` co
     {kind: delay,  at_s, dur_s, ms}               # act on a green snapshot `ms` older
     {kind: config, at_s, speed, size, inform}     # one 'C' frame; blind to the agent unless inform: true
     {kind: mode,   at_s, dur_s, mode}             # force the actor mode (echo / eval control windows)
+    {kind: lead,   at_s, dur_s, method, tau_ms, continuous}  # override the lead for the block (A/B experiments)
     {kind: random_curriculum, from_s, to_s, ...}  # early injection: random kicks, bias blocks and jitter bursts
 
 Each block's start and end go to events.jsonl (`perturb_start` / `perturb_end`) for exact alignment in the report.
@@ -24,7 +25,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-KINDS = ("kick", "bias", "jitter", "delay", "config", "mode")
+KINDS = ("kick", "bias", "jitter", "delay", "config", "mode", "lead")
 
 
 @dataclass
@@ -43,6 +44,7 @@ class Active:
     sigma: float = 0.0
     delay_ms: float = 0.0
     mode: str | None = None
+    lead: dict | None = None  # lead override for the block: {method, tau_ms, continuous} (experiments)
     kinds: tuple[str, ...] = ()
 
 
@@ -82,7 +84,7 @@ def expand(schedule: list[dict], seed: int = 0) -> list[Block]:
                 out.append(Block("jitter", t, min(t + float(e.get("jitter_dur_s", 20)), t1),
                                  {"sigma": float(e.get("jitter_sigma", 10))}))
                 t += float(e.get("jitter_every_s", 90))
-        elif k in ("kick", "bias", "jitter", "delay", "mode"):
+        elif k in ("kick", "bias", "jitter", "delay", "mode", "lead"):
             p = {kk: v for kk, v in e.items() if kk not in ("kind", "at_s", "dur_s")}
             if k == "kick" and "px" in p:
                 ang = rng.uniform(0, 2 * math.pi)
@@ -145,6 +147,8 @@ class Perturber:
                     act.delay_ms = max(act.delay_ms, float(b.params["ms"]))
                 elif b.kind == "mode":
                     act.mode = str(b.params["mode"])
+                elif b.kind == "lead":
+                    act.lead = dict(b.params)
             elif b.id in self._started and b.id not in self._ended:
                 self._ended.add(b.id)
                 events.append({"kind": "perturb_end", "pid": b.id, "type": b.kind, "t_s": round(t_s, 3)})

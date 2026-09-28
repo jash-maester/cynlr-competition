@@ -136,6 +136,7 @@ class Actor:
         lc_ = cfg.get("lead") or {}
         self.lead_tau_ms = float(lc_.get("tau_ms", 0.0)) if lc_.get("enabled", False) else 0.0
         self.lead_method = str(lc_.get("method", "twopoint"))
+        self.lead_continuous = bool(lc_.get("continuous", False))
         exc = cfg.get("explore") or {}
         self.explore = ExploreSchedule(**{k: v for k, v in exc.items() if k not in ("enabled", "known_tol")}) \
             if exc.get("enabled", False) else None
@@ -410,7 +411,14 @@ class Actor:
                 and self.mode == self._dec_mode and self.sb.snapshot_id == self._dec_snap
                 and t_us - self._dec_t_us < self.decide_max_us):
             if self.n_ticks % self.resend_every == 0:
-                x, y, _, _ = self.trust.clip(*self._dec_cmd)
+                cx, cy = self._dec_cmd
+                if self._lead_cfg()[2] and self.mode != "echo":
+                    # intra-snapshot extrapolation: the green keeps moving between snapshots (~50 ms, up to 30 px at
+                    # 600 px/s); advance the resent command along the snapshot velocity by the time since the decision
+                    vx, vy = self.sb.velocity_px_per_ms()
+                    dt_ms = (t_us - self._dec_t_us) / 1000.0
+                    cx, cy = cx + vx * dt_ms, cy + vy * dt_ms
+                x, y, _, _ = self.trust.clip(cx, cy)
                 self._send(x, y)
             self._emit_ready(t_us)
             return
@@ -471,11 +479,20 @@ class Actor:
         tol = self.explore.tolerance_px() if self.explore is not None else self.two_T
         return float(max(1.0, min(self.a_max, k * tol)))
 
+    def _lead_cfg(self) -> tuple[str, float, bool]:
+        """(method, tau_ms, continuous): the config's, or a `lead` perturbation block's override (experiments)."""
+        o = self._pert.lead if self._pert is not None else None
+        if o:
+            return (str(o.get("method", self.lead_method)), float(o.get("tau_ms", self.lead_tau_ms)),
+                    bool(o.get("continuous", False)))
+        return self.lead_method, self.lead_tau_ms, self.lead_continuous
+
     def _lead(self) -> tuple[float, float]:
         """Feed-forward lead (px): snapshot velocity x the identified snapshot lag (config lead.tau_ms)."""
-        if self.lead_tau_ms <= 0:
+        method, tau_ms, _ = self._lead_cfg()
+        if tau_ms <= 0:
             return 0.0, 0.0
-        if self.lead_method == "poly2":
+        if method == "poly2":
             snaps = list(self.sb._snaps)
             if len(snaps) >= 4:  # least-squares quadratic over the kept snapshots (K = 6), evaluated tau ahead
                 t = (np.array([s[0] for s in snaps], float) - snaps[-1][0]) / 1000.0  # ms, newest at 0
@@ -483,11 +500,11 @@ class Actor:
                     g = np.array([[s[1], s[2]] for s in snaps], float)
                     A = np.stack([np.ones_like(t), t, t * t], 1)
                     coef, *_ = np.linalg.lstsq(A, g, rcond=None)
-                    tau = self.lead_tau_ms
+                    tau = tau_ms
                     pred = coef[0] + coef[1] * tau + coef[2] * tau * tau
                     return float(pred[0] - g[-1, 0]), float(pred[1] - g[-1, 1])
         vx, vy = self.sb.velocity_px_per_ms()
-        return vx * self.lead_tau_ms, vy * self.lead_tau_ms
+        return vx * tau_ms, vy * tau_ms
 
     def _emit_ready(self, t_us: int) -> None:
         trs = self.asm.pop_ready(t_us)
@@ -565,7 +582,8 @@ class Actor:
             "fast_cx": float(self.fast.c[0]) if self.fast is not None else 0.0,
             "fast_cy": float(self.fast.c[1]) if self.fast is not None else 0.0,
             "fast_lost": (int(self.fast.lost[0]) + 2 * int(self.fast.lost[1])) if self.fast is not None else 0,
-            "lead_tau_ms": self.lead_tau_ms,
+            "lead_tau_ms": self._lead_cfg()[1],
+            "lead_method": self._lead_cfg()[0] + ("+cont" if self._lead_cfg()[2] else ""),
             "a_max_eff": self._a_eff_last,
             "explore_k": self._k_last if self.explore is not None else 1.0,
             "explore_rearms": self.explore.n_rearms if self.explore is not None else 0,
