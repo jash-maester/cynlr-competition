@@ -108,13 +108,17 @@ def tex_tables(runs: list[dict]) -> str:
               r"packets).}", r"\begin{tabular}{lrrrrrrrrl}\toprule",
               r"Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule"]
         for r in rr:
+            if r["sweep"]:  # sweeps and cell lists visit many settings: the start cell is not "the" setting
+                setting = "row 500" if r["run"].startswith("row500") else ("5 cells" if "cells" in r["sweep"] else "grid")
+            else:
+                setting = f"{r['speed']}/{fmt(r['size'], 0)}" if r["speed"] else "--"
             meth = ", ".join(x for x in (
                 "lead" if r["lead"] else "", f"T{r['explore_T']:.0f}" if r["explore_T"] else "",
                 "tol-scaled" if r["tol_scale"] else "", "fast offset" if r["fast"] else "",
                 f"{r['perturb']} perturb." if r["perturb"] else "", r["sweep"]) if x)
             L.append(" & ".join([r["run"].replace("_", r"\_"), r["start_ist"], fmt(r["minutes"], 0), str(r["packets"]),
                                  fmt(r["error"]), fmt(r["error_train"]), fmt(r["error_eval"]), fmt(r["error_echo"]),
-                                 f"{r['speed']}/{fmt(r['size'], 0)}" if r["speed"] else "--", meth or "--"]) + r"\\")
+                                 setting, meth or "--"]) + r"\\")
         L += [r"\bottomrule\end{tabular}\end{table}", ""]
     return "\n".join(L)
 
@@ -161,7 +165,8 @@ def figures(runs: list[dict], fig_dir: Path, reports: Path) -> list[tuple[str, s
             xs = np.arange(len(rr))
             w = 0.27
             for k, (m, c) in enumerate((("error_train", "C0"), ("error_eval", "C2"), ("error_echo", "C1"))):
-                ax.bar(xs + (k - 1) * w, [max(r[m] or 0, 0.01) for r in rr], w, color=c, label=m.split("_")[1])
+                vals = [max(r[m], 0.01) if r[m] is not None else np.nan for r in rr]  # no window: no bar
+                ax.bar(xs + (k - 1) * w, vals, w, color=c, label=m.split("_")[1])
             ax.set_yscale("log")
             ax.axhline(1, color="k", lw=0.7, ls=":")
             ax.set_xticks(xs, [r["run"].replace(g + "_", "").replace("tune_decay_", "T=") for r in rr], rotation=45,
@@ -244,6 +249,8 @@ def main() -> None:
     figs = figures(runs, Path(a.fig_dir), Path(a.reports))
     body = tex_tables(runs)
     for fn, cap in figs:
+        if fn == "campaign_row500.png":
+            continue  # shown in the speed-500 section, not repeated in the inventory
         body += "\n".join([r"\begin{figure}[H]\centering", r"\includegraphics[width=\linewidth]{figs/" + fn + "}",
                            r"\caption{" + cap + "}", r"\end{figure}", ""])
     Path(a.tex).write_text(body, encoding="utf-8")

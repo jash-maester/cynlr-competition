@@ -8,6 +8,7 @@
 \usepackage{enumitem}
 \usepackage{siunitx}
 \usepackage{float}
+\usepackage{longtable}
 \hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
 \setlist{nosep,leftmargin=1.3em}
 \sisetup{detect-all}
@@ -16,7 +17,7 @@
 
 \title{Chase the Dot on the live app:\\ online SAC, recovery and adaptation}
 \author{Jashaswimalya Acharjee}
-\date{27 September 2026}
+\date{27--28 September 2026}
 
 \begin{document}
 \maketitle
@@ -38,6 +39,13 @@ policy beats echo by 6.5--10 points there. A fast constant-offset layer cancels 
 adapts the wrong quantity for delays. The report
 identifies the app's effective lag ($\approx$40--60\,ms) and tolerance from the flags alone, and lists what the
 benchmark got wrong and how to fix it (§\ref{sec:assess}).
+An overnight campaign (27--28 September) then swept the app's whole setting space with speed and size
+set programmatically. Across the full $9\times10$ grid, the agent's deterministic policy is at $\le$1\,\% error in
+66 of 92 cells, with a median of 0.24\,\% against 1.33\,\% for plain copying. At the slowest speed the residual
+correction must shrink with the tolerance; with that change the speed-500 row goes from 97.7\,\% error (size 10,
+0.8\px{} tolerance) to 0.8\,\% (size 100). Blind to the settings, the agent adapts wherever the unknown size offset
+is smaller than the tolerance (median 2.9\,\%), and fails where it is not (median $\approx$100\,\%). A retention
+test found no forgetting.
 \end{abstract}
 
 \section{Problem and interface}
@@ -247,6 +255,97 @@ snapshots.
 
 \input{sweep_results.tex}
 
+\section{Overnight campaign: speed-500 fix, full grid, blind sweep}
+\label{sec:campaign}
+Four runs ran back to back on 27--28 September (IST, all clean: no restarts, no exceptions):
+\begin{itemize}
+\item the speed-500 row twice (22:37 and 22:56), with and without the tolerance-scaled residual;
+\item the full $9\times10$ grid (23:15--04:48, 95 cells);
+\item the coarse grid with the agent blind to the settings (04:49--06:35).
+\end{itemize}
+The run inventory, the timeline and the group comparisons of every live run are in §\ref{sec:inventory}.
+
+\subsection{Speed 500: scaling the SAC residual with the tolerance}
+The residual's executed range becomes $\min(40\px, 2T)$ (\texttt{action.tol\_scale}). Both runs warm-start from the
+coarse sweep's final agent. The deterministic policy's error falls in every size:
+\begin{itemize}
+\item size 10: 99.1 $\to$ 96.7\,\%;
+\item size 30: 76.9 $\to$ 63.5\,\%;
+\item size 50: 33.0 $\to$ 27.2\,\%;
+\item size 70: 29.2 $\to$ 9.1\,\%;
+\item size 100: 3.9 $\to$ 2.4\,\%.
+\end{itemize}
+Training error falls by 2--19 points, and the policy beats echo in every cell. The analysis that motivated the
+change: at speed 500 the hit rate peaks with the blue 3--4\px{} \emph{ahead} of the snapshot, so the lead is right,
+but the residual's state-to-state variation ($\pm$2--3\px) exceeded the 4\px{} tolerance.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{figs/campaign_row500.png}
+\caption{Speed 500 per size: deterministic-policy error with the full residual range and with the tolerance-scaled
+range, against echo.}
+\end{figure}
+
+\subsection{Full grid (informed, tolerance-scaled residual)}
+\textbf{Speed control.} The measured pace was 0.86--1.25$\times$ the expected $24\,000/\text{speed}$ (median 1.04),
+so the speed click took effect in every cell.
+
+\textbf{Results.}
+\begin{itemize}
+\item \textbf{Overall:} the deterministic policy is at $\le$1\,\% error in 66 of 92 grid cells. The median is
+  0.24\,\%, against 1.33\,\% for echo.
+\item \textbf{Speeds 100--400:} nearly all cells are below 1\,\%. The outliers are 400/60 (9.2\,\%), 250/20
+  (5.1\,\%) and 250/70 (4.0\,\%).
+\item \textbf{Speed 450:} 0.2--5\,\% in most cells, with 12.0\,\% at size 10 and an unexplained 18.8\,\% at
+  size 100 (size 90 was at 0.4\,\%).
+\item \textbf{Speed 500:} the error falls monotonically with the tolerance: 97.7, 65.7, 48.1, 33.0, 19.0, 21.6,
+  15.8, 11.0, 4.8 and 0.8\,\% for sizes 10--100.
+\item \textbf{Anchors:} 200/50 stayed at 0--0.67\,\% over 5.5\,h; 500/50 at 19--21\,\%, against 28--66\,\% before
+  the change.
+\end{itemize}
+\input{sweep_full_results.tex}
+
+\subsection{Blind sweep: settings withheld from the agent}
+Each cell sends its \texttt{C} frame and speed click, but the agent keeps the size offset, reward tolerance and
+features of the start cell (200/50). It estimates the tolerance from the spread of its own hits: 3.0--3.7\px{} at
+500/50, where the true value is 4\px.
+\begin{itemize}
+\item \textbf{Where it adapts:} cells where the unknown size-offset error ($\pm$11, $\pm$22 or $+28$\px) is smaller
+  than the tolerance, 21 cells with a median error of 2.9\,\%. The policy often beats echo by a wide margin there,
+  e.g.\ 400/70: 10.7 vs 52.3\,\%, and 200/10: 2.9 vs 17.3\,\%.
+\item \textbf{Where it fails:} the 6 cells where the offset error exceeds the tolerance (400/10, 400/100, 500/30,
+  500/70, 500/100, 500/10), all at $\approx$100\,\%. Two mechanisms combine:
+  \begin{enumerate}
+  \item The tolerance-scaled residual range (the hit-spread estimate, e.g.\ 15\px) cannot reach a 22--28\px{}
+    correction.
+  \item Once hits vanish, the estimate stops updating: it stayed at 15.1\px{} from 05:48.
+  \end{enumerate}
+\end{itemize}
+\textbf{Fix.} Give the unknown constant offset to the fast offset layer (§\ref{sec:assess}; it cancelled 35\px{}
+biases in 19--48\,s), keep the tolerance-scaled residual for the moment-to-moment variation, and let the tolerance
+estimate relax upward when hits vanish.
+\input{blind_table.tex}
+\input{sweep_blind_results.tex}
+
+\subsection{Retention (frozen agent)}
+The final coarse-sweep agent was frozen (0 updates) and re-run on five earlier settings (21:42--22:00). The frozen
+deterministic error was within the spread of short windows of the values first learned:
+\begin{itemize}
+\item 100/50: 1.15 vs 0.48--1.82\,\%;
+\item 200/10: 0.15 vs 0.03\,\%;
+\item 301/10: 0.13 vs 0.22\,\%;
+\item 400/30: 1.05 vs 0.87\,\%;
+\item 500/50: 34.7\,\%, against 78\,\% before the sweep and 28\,\% at its end.
+\end{itemize}
+Together with the flat 200/50 anchors and the stable learner statistics over 5.5\,h, there is no sign of
+forgetting.
+
+\section{Run inventory and comparisons}
+\label{sec:inventory}
+Every live run of the two days, grouped by experiment, with the pooled error per mode (train = policy with
+exploration; eval = deterministic policy; echo = plain copying). Times are IST; runs stamped by the laptop's earlier
+Pacific clock are shifted by +12:30.
+\input{campaign_tables.tex}
+
 \section{Online adaptability: next steps}
 \label{sec:next}
 After a change the agent is not told about (a slider move, a new size), the packets still identify the new
@@ -271,12 +370,16 @@ and its width is $2T$. The proposed extensions keep SAC as the policy:
   \item Next: scale the SAC residual range and the velocity lead with $2T$. At speed 500 both currently cost more
     than they gain (§\ref{sec:sweep}).
   \end{itemize}
-\item \textbf{Speed sweeps.} Done: speed and size are automated via \texttt{C} plus the operator click, and the
-  coarse grid ran in §\ref{sec:sweep}. Next:
+\item \textbf{Speed sweeps.} Done: speed and size are automated via \texttt{C} plus the operator click. The
+  coarse (§\ref{sec:sweep}), full and blind (§\ref{sec:campaign}) grids have run.
+\item \textbf{Blind adaptation, next:}
   \begin{itemize}
-  \item the full 9$\times$10 grid;
-  \item a blind sweep, with the settings withheld from the agent, as the online-adaptability map.
+  \item fast constant-offset layer plus tolerance-scaled residual;
+  \item a tolerance estimate that relaxes upward when hits vanish;
+  \item a second blind sweep to measure the gain.
   \end{itemize}
+\item \textbf{Sub-pixel tolerances} (speed 500, sizes 10--40): predict the live green position from the path model
+  instead of the last two snapshots.
 \end{enumerate}
 
 \appendix
@@ -287,6 +390,8 @@ and its width is $2T$. The proposed extensions keep SAC as the policy:
   \texttt{configs/adapt\_B\_early.yaml}. Fast layer: \texttt{chase/online/adapt.py}.
 \item Report scripts: \texttt{scripts/online\_adapt\_report.py}, \texttt{scripts/report\_live\_figures.py} and
   \texttt{scripts/sysid\_lead.py} (lag and tolerance identification).
+\item Campaign: \texttt{scripts/run\_campaign.ps1}, \texttt{configs/row500\_*.yaml},
+  \texttt{configs/retention\_1.yaml}; aggregation \texttt{scripts/campaign\_report.py}.
 \item Sweep: \texttt{scripts/make\_sweep\_config.py}, \texttt{configs/sweep\_*.yaml},
   \texttt{scripts/online\_sweep\_report.py}; speed click: \texttt{scripts/click\_speed.ps1}.
 \item Operator log: \texttt{reports/ONLINE\_RUN\_LOG.md}.

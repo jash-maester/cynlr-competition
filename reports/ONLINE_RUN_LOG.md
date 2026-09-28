@@ -445,3 +445,17 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 - **Continued learning also helped the full-range base run:** 500/70 was 46.6 % in the sweep and is 29.2 % here.
 - **Size 10 (0.8 px) stays out of reach** for any policy built on the stale snapshot.
 - **The full grid (sweep_full, from 23:14:56) uses the tol-scaled residual.**
+
+**Campaign end (28 Sep, IST).**
+- **Runs:** sweep_full 23:14:56–04:48:35 and sweep_coarse_blind 04:48:50–06:35:11. Clean: 0 restarts, 0 exceptions, 0 HOLDs; every cell's speed click took effect (full-sweep pace ratio 0.86–1.25, median 1.04).
+- **Full grid (informed, tol-scaled):**
+  - Eval ≤ 1 % in 66 of 92 grid cells; median 0.24 % vs echo 1.33 %.
+  - Speed-500 row 97.7 % (size 10) → 0.8 % (size 100).
+  - Anchors: 200/50 0–0.67 %; 500/50 19–21 %.
+  - Outliers: 400/60 9.2 %, 450/10 12.0 %, 450/100 18.8 %.
+- **Blind coarse:**
+  - Adapts where the unknown size-offset error is below 2T: 21 cells, median 2.9 %.
+  - Fails where it exceeds 2T: 6 cells, ≈100 %.
+  - Cause: the tolerance-scaled residual cannot reach a 22–28 px offset, and the hit-spread tolerance estimate freezes when hits vanish (15.1 px from 05:48).
+  - Next: fast offset layer plus tol-scaled residual, and a tolerance estimate that relaxes upward.
+- **Report:** reports/latex/live_sac_report.pdf, 21 pages. It holds every run's table by group, the timeline and group bars, the coarse / full / blind sweeps (heatmaps, lines, parallel coordinates, per-cell tables), the speed-500 A/B, blind vs informed (table and heatmap), and retention.

@@ -204,12 +204,18 @@ def figures(cells: list[dict], fig_dir: Path, name: str) -> list[str]:
 
 
 def tex(cells: list[dict], name: str, files: list[str]) -> str:
-    L = [r"\subsection{Sweep results (" + name + ")}",
-         r"\begin{table}[H]\centering\scriptsize",
-         (r"\caption{Per cell, in visit order. Error \% per phase; gain = echo $-$ eval; adapt = s from the change until "
-         r"the 10\,s hit rate holds $\ge$90\,\% of the cell's eval hit rate; pace measured vs expected (24000/speed).}"),
-         r"\begin{tabular}{rrrrrrrrrrrr}\toprule",
-         r"\# & speed & size & 2T & pace & exp. & settle & train & eval & echo & gain & adapt\\\midrule"]
+    long = len(cells) > 40  # the full grid: a page-breaking longtable
+    cap = (r"Per cell, in visit order (* = anchor repeat). Error \% per phase; gain = echo $-$ eval; adapt = s from "
+           r"the change until the 10\,s hit rate holds $\ge$90\,\% of the cell's eval hit rate; pace measured vs "
+           r"expected (24000/speed).")
+    head = r"\# & speed & size & 2T & pace & exp. & settle & train & eval & echo & gain & adapt\\\midrule"
+    L = [r"\subsection{Sweep results (" + name + ")}"]
+    if long:
+        L += [r"{\scriptsize\begin{longtable}{rrrrrrrrrrrr}", r"\caption{" + cap + r"}\\\toprule", head,
+              r"\endfirsthead\toprule", head, r"\endhead"]
+    else:
+        L += [r"\begin{table}[H]\centering\scriptsize", r"\caption{" + cap + "}",
+              r"\begin{tabular}{rrrrrrrrrrrr}\toprule", head]
 
     def f(v, nd=1):
         return "--" if v is None or (isinstance(v, float) and np.isnan(v)) else (f"{v:.{nd}f}" if isinstance(v, float) else str(v))
@@ -219,7 +225,7 @@ def tex(cells: list[dict], name: str, files: list[str]) -> str:
                              f(c["tol_2T"]), f(c["pace_px_s"], 0), f(c["pace_expected"], 0), f(c["err_settle"]),
                              f(c["err_train"]), f(c["err_eval"]), f(c["err_echo"]), f(c["gain"]), f(c["adapt_s"])])
                  + r"\\")
-    L += [r"\bottomrule\end{tabular}\end{table}"]
+    L += [r"\bottomrule\end{longtable}}"] if long else [r"\bottomrule\end{tabular}\end{table}"]
     caps = {"heatmaps": "Speed $\\times$ size heatmaps (first visit of each cell): deterministic-policy (eval) error, echo "
                         "error, gain = echo $-$ eval, adaptation time, measured pace, and the tolerance $2T$.",
             "lines": "Error vs size per speed (left) and vs speed per size (right); solid = eval (policy), dashed = echo "

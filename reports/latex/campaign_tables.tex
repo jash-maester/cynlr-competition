@@ -1,0 +1,93 @@
+\begin{table}[H]\centering\scriptsize
+\caption{Early live runs and fixes (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+overnight2 & 26 18:00 & 872 & 1768638 & 97.73 & 98.37 & 98.21 & 95.35 & 200/50 & --\\
+overnight3 & 27 08:33 & 12 & 72779 & 98.05 & 98.10 & -- & 97.31 & 200/50 & --\\
+exp4\_bigpane & 27 08:49 & 3 & 11382 & 66.46 & 75.20 & -- & 37.16 & 200/50 & --\\
+exp6\_lownoise & 27 08:54 & 8 & 30370 & 12.21 & 9.49 & -- & 14.81 & 200/50 & --\\
+exp7\_prior & 27 09:02 & 78 & 265248 & 1.01 & 0.63 & 0.37 & 7.06 & 200/50 & --\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Adaptation benchmark arms (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+adapt\_A\_clean & 27 10:28 & 41 & 140389 & 18.93 & 17.11 & 28.24 & 31.49 & 200/50 & 21 perturb.\\
+adapt\_C\_fast & 27 11:10 & 41 & 141579 & 29.06 & 27.74 & 33.64 & 40.40 & 200/50 & fast offset, 21 perturb.\\
+adapt\_B\_early & 27 11:53 & 41 & 140838 & 29.30 & 27.79 & 32.22 & 44.54 & 200/50 & 22 perturb.\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Steady runs at the fastest pace (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+steady\_150 & 27 13:07 & 29 & 101518 & 4.60 & 4.35 & 4.93 & 5.95 & 200/50 & --\\
+fast101\_base & 27 15:52 & 29 & 95510 & 4.93 & 4.60 & 4.20 & 8.53 & 200/50 & --\\
+steady\_lead & 27 16:22 & 29 & 104698 & 1.45 & 0.74 & 0.48 & 8.49 & 200/50 & lead, T30\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Exploration-decay tuning (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+tune\_decay\_off & 27 16:52 & 14 & 52893 & 4.30 & 4.30 & -- & -- & 200/50 & lead, 4 perturb.\\
+tune\_decay\_10 & 27 17:08 & 14 & 52863 & 3.60 & 3.60 & -- & -- & 200/50 & lead, T10, 4 perturb.\\
+tune\_decay\_30 & 27 17:23 & 14 & 52732 & 4.08 & 4.08 & -- & -- & 200/50 & lead, T30, 4 perturb.\\
+tune\_decay\_90 & 27 17:38 & 14 & 52934 & 4.20 & 4.20 & -- & -- & 200/50 & lead, T90, 4 perturb.\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Small targets (fastest pace) (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+small\_size\_30 & 27 17:57 & 14 & 54060 & 1.90 & 1.04 & 1.08 & 7.73 & 101/30 & lead, T10\\
+small\_size\_20 & 27 18:12 & 14 & 54548 & 2.15 & 1.19 & 1.42 & 8.52 & 101/20 & lead, T10\\
+small\_size\_10 & 27 18:28 & 14 & 54956 & 2.20 & 1.36 & 1.08 & 8.22 & 101/10 & lead, T10\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Slow speeds (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+slow\_301\_s30 & 27 18:54 & 9 & 36510 & 0.74 & 0.67 & 1.01 & -- & 301/30 & lead, T10\\
+slow\_301\_s10 & 27 19:04 & 9 & 34572 & 0.51 & 0.58 & 0.22 & -- & 301/10 & lead, T10\\
+slow\_500\_s50 & 27 19:15 & 9 & 35580 & 82.95 & 84.14 & 77.88 & -- & 500/50 & lead, T10\\
+slow\_500\_s10 & 27 19:25 & 9 & 37149 & 99.36 & 99.37 & 99.35 & -- & 500/10 & lead, T10\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Speed x size sweeps (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+sweep\_coarse & 27 19:36 & 106 & 376378 & 14.77 & 15.40 & 14.08 & 13.63 & grid & lead, T10, 89 perturb., coarse\\
+sweep\_full & 27 23:15 & 333 & 1182902 & 5.79 & 5.17 & 4.98 & 9.84 & grid & lead, T10, tol-scaled, 284 perturb., full\\
+sweep\_coarse\_blind & 28 04:49 & 106 & 378677 & 30.85 & 30.16 & 28.99 & 37.44 & grid & lead, T10, tol-scaled, 89 perturb., blind coarse\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Speed-500 row: residual scaling (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+row500\_base & 27 22:37 & 18 & 69840 & 48.71 & 45.16 & 50.44 & 61.12 & row 500 & lead, T10, 14 perturb., cells\\
+row500\_scaled & 27 22:56 & 18 & 69982 & 39.14 & 34.58 & 41.25 & 54.73 & row 500 & lead, T10, tol-scaled, 14 perturb., cells\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Retention (frozen agent) (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+retention\_1 & 27 21:43 & 17 & 69873 & 10.09 & 22.52 & 7.61 & 17.06 & 5 cells & lead, T10, 19 perturb., cells\\
+\bottomrule\end{tabular}\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/campaign_timeline.png}
+\caption{Every live run in time order: error over the whole run (bars) and under deterministic evaluation (black ticks), log scale; dotted line: the 1\,\% target.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/campaign_groups.png}
+\caption{Error per run and mode within each experiment group (train, eval = deterministic policy, echo = plain copying), log scale.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/campaign_blind_minus_informed.png}
+\caption{Cost of not being told the setting: blind-sweep eval error minus the informed full sweep's, per coarse cell (red = worse when blind).}
+\end{figure}
