@@ -498,3 +498,5 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 
 - **Conclusion:** the three large full-sweep outliers at moderate tolerances were one-window transients. 450/10 is genuinely harder.
 - **Measurement:** single-window evals carry a few points of spread at speed 450. Repeats (as here) or longer eval windows are needed for fine comparisons.
+
+**Speed-500 lead test (09:29–10:26 IST):** row500b_twopoint / row500b_poly2 / row500b_poly2_tau70 all started on the laptop (poly2 ended 10:07:08 rc=0; tau70 started 10:07:23). The analysis is pending: from 10:52 the laptop was unreachable from the Mac (SSH refused at 192.168.1.3; the Mac had moved to another network). Copy and analyse these runs once back on the home LAN.

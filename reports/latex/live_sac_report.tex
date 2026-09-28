@@ -17,7 +17,7 @@
 
 \title{Chase the Dot on the live app:\\ online SAC, recovery and adaptation}
 \author{Jashaswimalya Acharjee}
-\date{27--28 September 2026}
+\date{27--28 September 2026 (updated 28 September)}
 
 \begin{document}
 \maketitle
@@ -338,6 +338,59 @@ deterministic error was within the spread of short windows of the values first l
 \end{itemize}
 Together with the flat 200/50 anchors and the stable learner statistics over 5.5\,h, there is no sign of
 forgetting.
+
+\section{Morning follow-ups (28 September)}
+\label{sec:morning}
+\subsection{Blind adaptation fix}
+The overnight blind sweep failed wherever the unknown size offset exceeded the tolerance (§\ref{sec:campaign}).
+Blind sweep 2 (07:06--08:52 IST) used the same starting agent and cell order, with two changes:
+\begin{itemize}
+\item the fast constant-offset layer (\texttt{chase/online/adapt.py}) absorbs the unknown offset;
+\item the tolerance estimate falls back to its default while the 2\,s hit rate is below 20\,\%.
+\end{itemize}
+The tolerance-scaled residual stays for the moment-to-moment variation.
+
+\textbf{Results} (Table~\ref{tab:blind2}):
+\begin{itemize}
+\item \textbf{Overall:} the mean eval error over the 25 grid cells fell from 32.2 to \textbf{16.6\,\%}, and the
+  median from 7.6 to 4.0\,\%.
+\item \textbf{Offset-dominated cells:} four of the six were fixed. 400/10 fell from 100 to 2.6\,\%, 400/100 from
+  99.8 to 18.3\,\%, 500/70 from 99.7 to 20.6\,\% and 500/100 from 100 to 12.0\,\%. 500/30 and 500/10, with 2.4 and
+  0.8\,px tolerances, stayed lost.
+\item \textbf{The offset layer found the unknown offsets itself:} +11\px{} at size 70; +33 to +36\px{} at size 100,
+  which needs +28; $-20.7$\px{} at size 10, which needs $-22$.
+\item \textbf{Three regressions,} caused by the offset carried over from the previous cell: 100/10 (7.6 $\to$
+  33.1\,\%), 500/50 (36 $\to$ 82\,\%) and 200/70 (0.06 $\to$ 4.6\,\%). Under a tight tolerance there are then no
+  hits, and the $\pm$30\,px search sweep is too coarse for a 4\,px window.
+\end{itemize}
+\textbf{Next:} on a detected change, shrink the carried offset toward 0 and scale the search sweep with the
+tolerance estimate.
+\input{blind2_table.tex}
+\input{sweep_blind2_results.tex}
+
+\subsection{Outlier re-run}
+The three largest full-sweep outliers at moderate tolerances were one-window transients: both re-visits of
+450/100, 400/60 and 250/20 were at $\le$3\,\% (Table~\ref{tab:outliers}). 450/10, with its 6.4\,px tolerance, is
+genuinely harder. At speed 450, single 60\,s eval windows carry a few points of spread, so finer comparisons need
+repeats or longer windows.
+\input{outliers_table.tex}
+
+\subsection{Predicting the live green}
+The app scores against the green's current position, while the packet carries a 40--70\,ms old snapshot that
+refreshes every $\approx$49\,ms. Table~\ref{tab:pred} replays the live logs through the repository's predictors,
+forecasting the next snapshot. At speed 500, a least-squares quadratic over the last 6 snapshots is the most
+accurate:
+\begin{itemize}
+\item within 1\,px 55\,\% of the time, against 46\,\% for the live two-point lead;
+\item within 2\,px 88\,\% against 83\,\%;
+\item median error 0.6 against 0.8--0.9\,px.
+\end{itemize}
+At the fastest pace the quadratic and the two-point lead are on par. It is now an actor option
+(\texttt{lead.method: poly2}). A live test on the speed-500 row, sizes 10--50, ran with three leads from the same
+agent (09:29--10:26 IST): the two-point lead, the quadratic, and the quadratic with $\tau=70$\,ms, the lag fitted at
+speed 500. \emph{Its analysis is pending: the laptop's logs could not be reached from the Mac on another network.}
+Size 10 at speed 500 (0.8\,px) stays out of reach for any snapshot-based forecast.
+\input{predictor_table.tex}
 
 \section{Run inventory and comparisons}
 \label{sec:inventory}

@@ -1,0 +1,31 @@
+\begin{table}[H]\centering\scriptsize
+\caption{Blind sweeps, eval error \% per coarse cell: blind 1 (27--28 Sep night) vs blind 2 (fast offset layer + tolerance estimate that relaxes without hits), with the informed full sweep for reference. \textbf{Bold}: the unknown size-offset error is $\ge 2T$.}
+\label{tab:blind2}
+\begin{tabular}{rrrrrrr}\toprule
+speed & size & $2T$ & offset err. & blind 1 & blind 2 & informed\\\midrule
+100 & 10 & 45.6 & -22 & 7.60 & 33.10 & 0.34\\
+100 & 30 & 47.2 & -11 & 4.06 & 0.97 & 0.65\\
+100 & 50 & 48.8 & +0 & 0.32 & 0.73 & 1.32\\
+100 & 70 & 50.4 & +11 & 1.34 & 0.15 & 0.36\\
+100 & 100 & 52.8 & +28 & 10.57 & 4.00 & 0.06\\
+200 & 10 & 34.4 & -22 & 2.89 & 5.61 & 0.17\\
+200 & 30 & 36.0 & -11 & 0.23 & 0.39 & 0.03\\
+200 & 50 & 37.6 & +0 & 0.86 & 0.12 & 0.00\\
+200 & 70 & 39.2 & +11 & 0.06 & 4.61 & 1.16\\
+200 & 100 & 41.6 & +28 & 2.30 & 0.44 & 1.53\\
+300 & 10 & 23.2 & -22 & 48.97 & 3.49 & 0.00\\
+300 & 30 & 24.8 & -11 & 1.50 & 7.93 & 0.00\\
+300 & 50 & 26.4 & +0 & 0.11 & 4.39 & 0.11\\
+300 & 70 & 28.0 & +11 & 0.72 & 1.10 & 0.06\\
+300 & 100 & 30.4 & +28 & 43.41 & 6.72 & 2.70\\
+400 & 10 & 12.0 & \textbf{-22} & \textbf{99.95} & \textbf{2.58} & 0.63\\
+400 & 30 & 13.6 & -11 & 28.01 & 3.54 & 0.25\\
+400 & 50 & 15.2 & +0 & 4.38 & 0.26 & 0.05\\
+400 & 70 & 16.8 & +11 & 10.70 & 2.39 & 0.09\\
+400 & 100 & 19.2 & \textbf{+28} & \textbf{99.81} & \textbf{18.26} & 0.00\\
+500 & 10 & 0.8 & \textbf{-22} & \textbf{100.00} & \textbf{100.00} & 97.68\\
+500 & 30 & 2.4 & \textbf{-11} & \textbf{100.00} & \textbf{99.95} & 48.11\\
+500 & 50 & 4.0 & +0 & 36.26 & 82.21 & 21.08\\
+500 & 70 & 5.6 & \textbf{+11} & \textbf{99.73} & \textbf{20.65} & 15.81\\
+500 & 100 & 8.0 & \textbf{+28} & \textbf{100.00} & \textbf{12.03} & 0.83\\
+\bottomrule\end{tabular}\end{table}

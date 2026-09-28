@@ -63,6 +63,7 @@ Run & start & min & packets & error & train & eval & echo & speed/size & method\
 sweep\_coarse & 27 19:36 & 106 & 376378 & 14.77 & 15.40 & 14.08 & 13.63 & grid & lead, T10, 89 perturb., coarse\\
 sweep\_full & 27 23:15 & 333 & 1182902 & 5.79 & 5.17 & 4.98 & 9.84 & grid & lead, T10, tol-scaled, 284 perturb., full\\
 sweep\_coarse\_blind & 28 04:49 & 106 & 378677 & 30.85 & 30.16 & 28.99 & 37.44 & grid & lead, T10, tol-scaled, 89 perturb., blind coarse\\
+sweep\_coarse\_blind2 & 28 07:07 & 106 & 365087 & 24.77 & 24.05 & 20.24 & 36.80 & grid & lead, T10, tol-scaled, fast offset, 89 perturb., blind coarse\\
 \bottomrule\end{tabular}\end{table}
 
 \begin{table}[H]\centering\scriptsize
@@ -71,6 +72,13 @@ sweep\_coarse\_blind & 28 04:49 & 106 & 378677 & 30.85 & 30.16 & 28.99 & 37.44 &
 Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
 row500\_base & 27 22:37 & 18 & 69840 & 48.71 & 45.16 & 50.44 & 61.12 & row 500 & lead, T10, 14 perturb., cells\\
 row500\_scaled & 27 22:56 & 18 & 69982 & 39.14 & 34.58 & 41.25 & 54.73 & row 500 & lead, T10, tol-scaled, 14 perturb., cells\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Outlier re-run (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+outliers\_1 & 28 08:53 & 35 & 126292 & 3.79 & 2.90 & 3.03 & 8.99 & 5 cells & lead, T10, tol-scaled, 29 perturb., cells\\
 \bottomrule\end{tabular}\end{table}
 
 \begin{table}[H]\centering\scriptsize

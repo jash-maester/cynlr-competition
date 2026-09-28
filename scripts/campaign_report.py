@@ -30,6 +30,8 @@ GROUPS = [  # (group, run-name prefixes, title)
     ("slow", ("slow_",), "Slow speeds"),
     ("sweep", ("sweep_",), "Speed x size sweeps"),
     ("row500", ("row500_",), "Speed-500 row: residual scaling"),
+    ("outliers", ("outliers_",), "Outlier re-run"),
+    ("lead", ("row500b_",), "Speed-500 lead predictors"),
     ("retention", ("retention_",), "Retention (frozen agent)"),
 ]
 PT_CUTOFF = "2026-09-27T01:00:00"
@@ -131,7 +133,7 @@ def figures(runs: list[dict], fig_dir: Path, reports: Path) -> list[tuple[str, s
 
     fig_dir.mkdir(parents=True, exist_ok=True)
     out = []
-    colours = dict(zip([g for g, _, _ in GROUPS], plt.get_cmap("tab10").colors))
+    colours = dict(zip([g for g, _, _ in GROUPS], plt.get_cmap("tab20").colors[::2] + plt.get_cmap("tab20").colors[1::2]))
     # 1. timeline
     fig, ax = plt.subplots(figsize=(12, 4.2))
     x = np.arange(len(runs))
@@ -166,11 +168,14 @@ def figures(runs: list[dict], fig_dir: Path, reports: Path) -> list[tuple[str, s
             w = 0.27
             for k, (m, c) in enumerate((("error_train", "C0"), ("error_eval", "C2"), ("error_echo", "C1"))):
                 vals = [max(r[m], 0.01) if r[m] is not None else np.nan for r in rr]  # no window: no bar
+                if g == "retention" and m == "error_train":
+                    vals = [np.nan for _ in rr]  # frozen agent: its few "train" packets are start-up transients
                 ax.bar(xs + (k - 1) * w, vals, w, color=c, label=m.split("_")[1])
             ax.set_yscale("log")
             ax.axhline(1, color="k", lw=0.7, ls=":")
-            ax.set_xticks(xs, [r["run"].replace(g + "_", "").replace("tune_decay_", "T=") for r in rr], rotation=45,
-                          fontsize=7)
+            labels = ["frozen" if g == "retention" else r["run"].replace(g + "_", "").replace("tune_decay_", "T=")
+                      for r in rr]
+            ax.set_xticks(xs, labels, rotation=45, fontsize=7)
             ax.set_title(t, fontsize=9)
         np.atleast_1d(axs)[0].set_ylabel("error % (log)")
         np.atleast_1d(axs)[0].legend(fontsize=7)

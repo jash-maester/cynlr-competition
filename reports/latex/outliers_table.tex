@@ -1,0 +1,11 @@
+\begin{table}[H]\centering\small
+\caption{Outlier re-run (informed, two visits per cell) vs the full sweep: eval error \%.}
+\label{tab:outliers}
+\begin{tabular}{rrrrrrl}\toprule
+speed & size & $2T$ & full sweep & visit 1 & visit 2 & verdict\\\midrule
+450 & 100 & 13.6 & 18.76 & 2.99 & 0.37 & transient\\
+400 & 60 & 16.0 & 9.23 & 0.40 & 0.11 & transient\\
+450 & 10 & 6.4 & 12.04 & 10.60 & 6.24 & genuinely hard (6.4\,px)\\
+450 & 90 & 12.8 & 0.39 & 3.09 & 5.35 & a few points of spread\\
+250 & 20 & 29.6 & 5.07 & 0.39 & 0.03 & transient\\
+\bottomrule\end{tabular}\end{table}
