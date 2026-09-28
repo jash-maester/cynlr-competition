@@ -12,6 +12,8 @@ counts as a change.
 The noise is also capped at `cap_frac` of the tolerance 2T, estimated online as the `tol_quantile` quantile of
 |command error| over recent hit packets. It is clipped to [tol_min_px, tol_max_px] and falls back to `tol_fallback_px`
 until enough hits are seen. At speed 500 the tolerance is 4 px, so an uncapped +-4 px noise alone would miss.
+With `lost_rate` > 0 the estimate also falls back while the 2 s hit rate is below it: without hits the spread
+estimate freezes at its last value (seen in the blind sweep: 15 px, too small to reach a 28 px size offset).
 """
 from __future__ import annotations
 
@@ -25,7 +27,8 @@ class ExploreSchedule:
     def __init__(self, t_decay_s: float = 30.0, k_min: float = 0.3, rearm_drop: float = 0.10, short_s: float = 2.0,
                  baseline_tau_s: float = 30.0, min_rearm_gap_s: float = 5.0, cap_frac: float = 0.1,
                  tol_quantile: float = 0.95, tol_window: int = 600, tol_min_px: float = 2.0,
-                 tol_max_px: float = 60.0, tol_fallback_px: float = 37.6, min_short_packets: int = 40) -> None:
+                 tol_max_px: float = 60.0, tol_fallback_px: float = 37.6, min_short_packets: int = 40,
+                 lost_rate: float = 0.0) -> None:
         self.t_decay_s = float(t_decay_s)
         self.k_min = float(k_min)
         self.rearm_drop = float(rearm_drop)
@@ -37,6 +40,7 @@ class ExploreSchedule:
         self.tol_min_px, self.tol_max_px = float(tol_min_px), float(tol_max_px)
         self.tol_fallback_px = float(tol_fallback_px)
         self.min_short_packets = int(min_short_packets)
+        self.lost_rate = float(lost_rate)  # > 0: while the short-window hit rate is below it, the estimate relaxes
         self._short: deque[tuple[float, bool]] = deque()
         self._errs: deque[float] = deque(maxlen=int(tol_window))
         self.baseline: float | None = None
@@ -81,6 +85,8 @@ class ExploreSchedule:
             return float(self.known_tol_px)
         if len(self._errs) < 50:
             return self.tol_fallback_px
+        if self.lost_rate > 0 and len(self._short) >= self.min_short_packets and self.short_rate() < self.lost_rate:
+            return self.tol_fallback_px  # hits vanished: the hit spread no longer measures the tolerance (blind)
         q = float(np.quantile(np.asarray(self._errs), self.tol_quantile))
         return float(np.clip(q, self.tol_min_px, self.tol_max_px))
 

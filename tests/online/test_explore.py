@@ -44,3 +44,17 @@ def test_policy_noise_scale_and_cap():
     half = np.std([pol(obs, False, rng, noise_scale=0.5)[0] for _ in range(2000)])
     capped = np.std([pol(obs, False, rng, max_std=0.01)[0] for _ in range(2000)])
     assert half < 0.6 * full and capped < 0.02
+
+
+def test_tolerance_relaxes_when_hits_vanish():
+    rng = np.random.default_rng(2)
+    es = ExploreSchedule(tol_fallback_px=37.6, lost_rate=0.2)
+    t = 0.0
+    for _ in range(600):
+        es.on_packet(t, True, (rng.uniform(-3, 3), rng.uniform(-3, 3)))
+        t += 0.016
+    assert es.tolerance_px() < 5
+    for _ in range(200):                      # a blind change: no hits at all
+        es.on_packet(t, False, None)
+        t += 0.016
+    assert es.tolerance_px() == 37.6

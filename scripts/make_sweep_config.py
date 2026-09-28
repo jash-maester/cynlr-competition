@@ -35,6 +35,8 @@ def main() -> None:
     ap.add_argument("--settle-mode", choices=("train", "eval"), default="train")
     ap.add_argument("--freeze", action="store_true", help="retention test: learner makes no updates (utd 0)")
     ap.add_argument("--tol-scale", type=float, default=0.0, help="action.tol_scale (residual range = min(40, k x 2T))")
+    ap.add_argument("--fast", action="store_true", help="fast constant-offset layer on (adapt.enabled; no state context)")
+    ap.add_argument("--lost-rate", type=float, default=0.0, help="explore.lost_rate: tolerance estimate relaxes below it")
     ap.add_argument("--settle-s", type=float, default=30.0)
     ap.add_argument("--train-s", type=float, default=90.0)
     ap.add_argument("--eval-s", type=float, default=60.0)
@@ -74,7 +76,9 @@ def main() -> None:
         "schedule": {"echo_at_start": False, "echo_every_min": 0, "eval_every_min": 0},
         "learner": {"init_from": a.init_from, **({"utd": 0.0} if a.freeze else {})},
         "lead": {"enabled": True},
-        "explore": {"enabled": True, "t_decay_s": 10.0, **({"known_tol": False} if a.blind else {})},
+        "explore": {"enabled": True, "t_decay_s": 10.0, **({"known_tol": False} if a.blind else {}),
+                    **({"lost_rate": a.lost_rate} if a.lost_rate > 0 else {})},
+        **({"adapt": {"enabled": True}} if a.fast else {}),
         "action": {"tol_scale": a.tol_scale},
         "perturb": {"seed": a.seed, "schedule": sched},
         "sweep": {"grid": "cells" if a.cells else a.grid, "blind": a.blind, "frozen": a.freeze, "phases_s": {"settle": a.settle_s, "train": a.train_s,
