@@ -134,6 +134,7 @@ class Actor:
             if adc.get("enabled", False) else None
         lc_ = cfg.get("lead") or {}
         self.lead_tau_ms = float(lc_.get("tau_ms", 0.0)) if lc_.get("enabled", False) else 0.0
+        self.lead_method = str(lc_.get("method", "twopoint"))
         exc = cfg.get("explore") or {}
         self.explore = ExploreSchedule(**{k: v for k, v in exc.items() if k not in ("enabled", "known_tol")}) \
             if exc.get("enabled", False) else None
@@ -473,6 +474,17 @@ class Actor:
         """Feed-forward lead (px): snapshot velocity x the identified snapshot lag (config lead.tau_ms)."""
         if self.lead_tau_ms <= 0:
             return 0.0, 0.0
+        if self.lead_method == "poly2":
+            snaps = list(self.sb._snaps)
+            if len(snaps) >= 4:  # least-squares quadratic over the kept snapshots (K = 6), evaluated tau ahead
+                t = (np.array([s[0] for s in snaps], float) - snaps[-1][0]) / 1000.0  # ms, newest at 0
+                if t[0] > -600.0:  # a gap (pause) in the history: fall back to the two-point velocity
+                    g = np.array([[s[1], s[2]] for s in snaps], float)
+                    A = np.stack([np.ones_like(t), t, t * t], 1)
+                    coef, *_ = np.linalg.lstsq(A, g, rcond=None)
+                    tau = self.lead_tau_ms
+                    pred = coef[0] + coef[1] * tau + coef[2] * tau * tau
+                    return float(pred[0] - g[-1, 0]), float(pred[1] - g[-1, 1])
         vx, vy = self.sb.velocity_px_per_ms()
         return vx * self.lead_tau_ms, vy * self.lead_tau_ms
 

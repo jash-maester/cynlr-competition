@@ -163,6 +163,8 @@ adapt:                        # fast online adaptation of the command offset (ch
 lead:                         # feed-forward lead: command += snapshot velocity x tau (chase/online/actor.py _lead)
   enabled: false
   tau_ms: 45.0                # identified snapshot lag (scripts/sysid_lead.py: 30-60 ms on the live app)
+  method: twopoint            # twopoint: velocity of the last two snapshots; poly2: quadratic over the kept snapshots
+                              #   (offline on speed-500 logs: next-snapshot error <= 2 px 83 -> 88 %, scripts/predictor_eval.py)
 
 explore:                      # exploration schedule (chase/online/explore.py); off = SAC's own noise, always on
   enabled: false
