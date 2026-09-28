@@ -410,7 +410,9 @@ class Actor:
         if (self.decide == "snapshot" and self._dec_cmd is not None and self.prev is not None
                 and self.mode == self._dec_mode and self.sb.snapshot_id == self._dec_snap
                 and t_us - self._dec_t_us < self.decide_max_us):
-            if self.n_ticks % self.resend_every == 0:
+            o = self._pert.lead if self._pert is not None else None
+            every = int(o.get("resend_every", self.resend_every)) if o else self.resend_every
+            if self.n_ticks % max(1, every) == 0:
                 cx, cy = self._dec_cmd
                 if self._lead_cfg()[2] and self.mode != "echo":
                     # intra-snapshot extrapolation: the green keeps moving between snapshots (~50 ms, up to 30 px at

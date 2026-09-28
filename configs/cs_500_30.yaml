@@ -1,0 +1,112 @@
+# Case study 500/30: 6 variants x 5 rounds x 60 s after 180 s warm-up = 0.55 h. scripts/make_case_config.py
+app: {speed: 500, size: 30.0, send_config: true, speed_click_task: CynLR-ClickSpeed}
+probe: {on_connect: false}
+trust:
+  hi_init: [1200, 790]
+  grow_px: 0
+schedule: {echo_at_start: false, echo_every_min: 0, eval_every_min: 0}
+learner: {init_from: runs/online/sweep_full/ckpt/latest.pt}
+lead: {enabled: true, method: twopoint, tau_ms: 45.0}
+explore: {enabled: true, t_decay_s: 10.0}
+action: {tol_scale: 1.0}
+perturb:
+  seed: 7
+  schedule:
+  - {kind: mode, at_s: 180.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 180.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: true, resend_every: 3}
+  - {kind: mode, at_s: 240.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 240.0, dur_s: 60.0, method: twopoint, tau_ms: 45.0, continuous: false}
+  - {kind: mode, at_s: 300.0, dur_s: 60.0, mode: echo}
+  - {kind: mode, at_s: 360.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 360.0, dur_s: 60.0, method: poly2, tau_ms: 90.0, continuous: false}
+  - {kind: mode, at_s: 420.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 420.0, dur_s: 60.0, method: twopoint, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 480.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 480.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 540.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 540.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 600.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 600.0, dur_s: 60.0, method: poly2, tau_ms: 90.0, continuous: false}
+  - {kind: mode, at_s: 660.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 660.0, dur_s: 60.0, method: twopoint, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 720.0, dur_s: 60.0, mode: echo}
+  - {kind: mode, at_s: 780.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 780.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: true, resend_every: 3}
+  - {kind: mode, at_s: 840.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 840.0, dur_s: 60.0, method: twopoint, tau_ms: 45.0, continuous: false}
+  - {kind: mode, at_s: 900.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 900.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 960.0, dur_s: 60.0, mode: echo}
+  - {kind: mode, at_s: 1020.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1020.0, dur_s: 60.0, method: poly2, tau_ms: 90.0, continuous: false}
+  - {kind: mode, at_s: 1080.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1080.0, dur_s: 60.0, method: twopoint, tau_ms: 45.0, continuous: false}
+  - {kind: mode, at_s: 1140.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1140.0, dur_s: 60.0, method: twopoint, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 1200.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1200.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: true, resend_every: 3}
+  - {kind: mode, at_s: 1260.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1260.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 1320.0, dur_s: 60.0, mode: echo}
+  - {kind: mode, at_s: 1380.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1380.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: true, resend_every: 3}
+  - {kind: mode, at_s: 1440.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1440.0, dur_s: 60.0, method: twopoint, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 1500.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1500.0, dur_s: 60.0, method: twopoint, tau_ms: 45.0, continuous: false}
+  - {kind: mode, at_s: 1560.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1560.0, dur_s: 60.0, method: poly2, tau_ms: 90.0, continuous: false}
+  - {kind: mode, at_s: 1620.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1620.0, dur_s: 60.0, method: twopoint, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 1680.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1680.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: false}
+  - {kind: mode, at_s: 1740.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1740.0, dur_s: 60.0, method: poly2, tau_ms: 90.0, continuous: false}
+  - {kind: mode, at_s: 1800.0, dur_s: 60.0, mode: echo}
+  - {kind: mode, at_s: 1860.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1860.0, dur_s: 60.0, method: poly2, tau_ms: 70.0, continuous: true, resend_every: 3}
+  - {kind: mode, at_s: 1920.0, dur_s: 60.0, mode: eval}
+  - {kind: lead, at_s: 1920.0, dur_s: 60.0, method: twopoint, tau_ms: 45.0, continuous: false}
+case:
+  speed: 500
+  size: 30.0
+  block_s: 60.0
+  warmup_s: 180.0
+  variants:
+    base: {method: twopoint, tau_ms: 45.0, continuous: false}
+    tp70: {method: twopoint, tau_ms: 70.0, continuous: false}
+    q70: {method: poly2, tau_ms: 70.0, continuous: false}
+    q90: {method: poly2, tau_ms: 90.0, continuous: false}
+    q70cg: {method: poly2, tau_ms: 70.0, continuous: true, resend_every: 3}
+    echo: null
+  blocks:
+  - {round: 0, variant: q70cg, t0: 180.0, t1: 240.0}
+  - {round: 0, variant: base, t0: 240.0, t1: 300.0}
+  - {round: 0, variant: echo, t0: 300.0, t1: 360.0}
+  - {round: 0, variant: q90, t0: 360.0, t1: 420.0}
+  - {round: 0, variant: tp70, t0: 420.0, t1: 480.0}
+  - {round: 0, variant: q70, t0: 480.0, t1: 540.0}
+  - {round: 1, variant: q70, t0: 540.0, t1: 600.0}
+  - {round: 1, variant: q90, t0: 600.0, t1: 660.0}
+  - {round: 1, variant: tp70, t0: 660.0, t1: 720.0}
+  - {round: 1, variant: echo, t0: 720.0, t1: 780.0}
+  - {round: 1, variant: q70cg, t0: 780.0, t1: 840.0}
+  - {round: 1, variant: base, t0: 840.0, t1: 900.0}
+  - {round: 2, variant: q70, t0: 900.0, t1: 960.0}
+  - {round: 2, variant: echo, t0: 960.0, t1: 1020.0}
+  - {round: 2, variant: q90, t0: 1020.0, t1: 1080.0}
+  - {round: 2, variant: base, t0: 1080.0, t1: 1140.0}
+  - {round: 2, variant: tp70, t0: 1140.0, t1: 1200.0}
+  - {round: 2, variant: q70cg, t0: 1200.0, t1: 1260.0}
+  - {round: 3, variant: q70, t0: 1260.0, t1: 1320.0}
+  - {round: 3, variant: echo, t0: 1320.0, t1: 1380.0}
+  - {round: 3, variant: q70cg, t0: 1380.0, t1: 1440.0}
+  - {round: 3, variant: tp70, t0: 1440.0, t1: 1500.0}
+  - {round: 3, variant: base, t0: 1500.0, t1: 1560.0}
+  - {round: 3, variant: q90, t0: 1560.0, t1: 1620.0}
+  - {round: 4, variant: tp70, t0: 1620.0, t1: 1680.0}
+  - {round: 4, variant: q70, t0: 1680.0, t1: 1740.0}
+  - {round: 4, variant: q90, t0: 1740.0, t1: 1800.0}
+  - {round: 4, variant: echo, t0: 1800.0, t1: 1860.0}
+  - {round: 4, variant: q70cg, t0: 1860.0, t1: 1920.0}
+  - {round: 4, variant: base, t0: 1920.0, t1: 1980.0}

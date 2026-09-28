@@ -399,6 +399,28 @@ does, rather than step or jump on decision-level hit shares.
 \input{blind3_table.tex}
 \input{sweep_blind3_results.tex}
 
+\subsection{Case study: speed 100, size 10}
+The fastest pace with the smallest target, informed. Six lead variants and echo ran in interleaved 60\,s
+deterministic-eval blocks: 5 rounds, a fresh random order per round, the same agent and app launch (28 Sep,
+21:52--22:31 IST). Table~\ref{tab:cs10010} and Fig.~\ref{fig:cs10010} give the results.
+\begin{itemize}
+\item \textbf{The baseline is already below the 1\,\% target:} the two-point 45\,ms lead scores 0.64\,\%, against
+  7.75\,\% for echo.
+\item \textbf{Extrapolation between snapshots is best on average.} Advancing each 16\,ms resend along the snapshot
+  velocity gives 0.40\,\%, better in 3 of 5 rounds. Misses above 600\,px/s fall from 6.1 to 2.6\,\%.
+\item \textbf{But it backs up the app:} packets fall from 59 to 42 per second, and the displayed command is 22\,ms
+  old instead of 9\,ms, because the command now changes every 16\,ms. The average gain ($-0.24\pm0.52$ points) is
+  within noise.
+\item \textbf{The quadratic lead is worse here} (1.30\,\% at 45\,ms, 0.78\,\% at 70\,ms), whereas it was the best
+  at speed 500. The right lead depends on the speed.
+\end{itemize}
+\input{cs_100_10_table.tex}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/cs_100_10.png}
+\caption{Case 100/10: pooled error per variant with the five rounds (left), and error by green speed (right).}
+\label{fig:cs10010}
+\end{figure}
+
 \subsection{Outlier re-run}
 The three largest full-sweep outliers at moderate tolerances were one-window transients: both re-visits of
 450/100, 400/60 and 250/20 were at $\le$3\,\% (Table~\ref{tab:outliers}). 450/10, with its 6.4\,px tolerance, is

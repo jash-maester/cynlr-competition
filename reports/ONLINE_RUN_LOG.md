@@ -534,3 +534,21 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 - **Next:** estimate the per-axis hit interval (centre and width) from all packets' flags over a sliding window, as sysid_lead.py does offline.
 
 ## Case study 100/10 started 21:51:59 IST (cs_100_10; 7 variants × 5 rounds × 60 s after a 3 min warm-up; ends ~22:31)
+
+**Case study 100/10 result (21:52–22:31 IST; 5 rounds × 60 s deterministic eval per variant):**
+
+| Variant | Error | Change vs base |
+|---|---|---|
+| base: two-point 45 ms | **0.64 %** | – |
+| two-point 70 ms | 0.70 % | +0.06 ± 0.55 |
+| quadratic 45 ms | 1.30 % | +0.66 ± 0.70 |
+| quadratic 70 ms | 0.78 % | +0.14 ± 0.42 |
+| two-point 45 ms + extrapolation | 0.40 % | −0.24 ± 0.52; better in 3/5 rounds |
+| quadratic 70 ms + extrapolation | 0.91 % | – |
+| echo | 7.75 % | – |
+
+- **The baseline is already below 1 %** at the fastest, smallest setting when informed.
+- **Extrapolation is best on average** (misses at green > 600 px/s: 6.1 → 2.6 %). The gain is within noise, and it costs responsiveness: packets/s 59 → 42 and displayed-command age 9 → 22 ms, because the command changes every 16 ms.
+- **The quadratic lead (best at speed 500) is worse at the fastest pace.** The right lead is speed-dependent.
+
+**Next:** case studies 150/10, 100/20 and 500/30. They test a gentler extrapolation resending every 24 ms (32 ms would exceed the app's 30 ms idle reset), plus τ 70 / 90 ms at speed 500.

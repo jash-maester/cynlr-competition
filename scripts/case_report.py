@@ -113,7 +113,9 @@ def main() -> None:
     a = ap.parse_args()
     r = analyse(Path(a.run))
     labels = {"base": "two-point 45 ms", "tp70": "two-point 70 ms", "q45": "quadratic 45 ms", "q70": "quadratic 70 ms",
-              "tp45c": "two-point 45 ms + extrap.", "q70c": "quadratic 70 ms + extrap.", "echo": "echo (copy)"}
+              "tp45c": "two-point 45 ms + extrap.", "q70c": "quadratic 70 ms + extrap.", "echo": "echo (copy)",
+              "tp45cg": "two-point 45 + extrap. 24 ms", "tp45cg4": "two-point 45 + extrap. 32 ms",
+              "q70cg": "quadratic 70 + extrap. 24 ms", "q90": "quadratic 90 ms"}
     print(f"== case {r['setting']}")
     print(" variant                    | error % | vs base (mean +- sd, better rounds) | per round | <300 300-450 450-600 >600 | pk/s chg/s age")
     for v, x in r["variants"].items():
@@ -147,7 +149,7 @@ def main() -> None:
         fig.tight_layout()
         fig.savefig(a.fig, dpi=130)
     if a.tex:
-        L = [r"\begin{table}[H]\centering\scriptsize",
+        L = [r"\begin{table}[H]\centering\scriptsize", r"\label{tab:cs" + r["setting"].replace("/", "") + "}",
              r"\caption{Case " + r["setting"] + r": lead variants in interleaved 60\,s deterministic-eval blocks (5 rounds, "
              r"random order per round). Error \% pooled; paired difference to the two-point 45\,ms baseline (mean $\pm$ sd "
              r"over rounds, rounds better); error by green speed; packets/s, command changes/s and the median age of the "
