@@ -500,3 +500,19 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 - **Measurement:** single-window evals carry a few points of spread at speed 450. Repeats (as here) or longer eval windows are needed for fine comparisons.
 
 **Speed-500 lead test (09:29–10:26 IST):** row500b_twopoint / row500b_poly2 / row500b_poly2_tau70 all started on the laptop (poly2 ended 10:07:08 rc=0; tau70 started 10:07:23). The analysis is pending: from 10:52 the laptop was unreachable from the Mac (SSH refused at 192.168.1.3; the Mac had moved to another network). Copy and analyse these runs once back on the home LAN.
+
+**Speed-500 lead test results** (copied at 20:00 IST, back on the home network; each run starts from the sweep_full agent):
+
+| Size (2T) | Eval: 2-pt / quad 45 / quad 70 | Train: 2-pt / quad 45 / quad 70 |
+|---|---|---|
+| 10 (0.8) | 90.6 / 89.2 / 93.5 | 95.8 / 93.8 / 89.9 |
+| 20 (1.6) | 64.9 / 69.6 / **58.7** | 66.7 / 61.4 / **61.4** |
+| 30 (2.4) | 46.3 / 49.2 / **28.8** | 48.6 / **24.3** / 31.9 |
+| 40 (3.2) | 26.9 / 18.1 / **14.0** | 40.9 / 29.8 / **11.8** |
+| 50 (4.0) | 18.3 / 30.4 / **4.3** | 21.6 / 10.6 / **9.6** |
+| Mean, sizes 20–50 | 39.1 / 41.8 / **26.5** | 44.5 / 31.5 / **28.7** |
+
+- **Quadratic lead with τ = 70 ms (the lag identified at speed 500) is best.**
+- The quadratic lead with 45 ms helps training but not eval, so most of the gain is the correct lead amount.
+- One run per variant; 60 s eval windows are noisy.
+- **Next:** estimate τ online from the flags.

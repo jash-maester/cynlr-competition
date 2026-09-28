@@ -17,7 +17,7 @@
 
 \title{Chase the Dot on the live app:\\ online SAC, recovery and adaptation}
 \author{Jashaswimalya Acharjee}
-\date{27--28 September 2026 (updated 28 September)}
+\date{27--28 September 2026 (updated 28 September, evening)}
 
 \begin{document}
 \maketitle
@@ -388,9 +388,30 @@ accurate:
 At the fastest pace the quadratic and the two-point lead are on par. It is now an actor option
 (\texttt{lead.method: poly2}). A live test on the speed-500 row, sizes 10--50, ran with three leads from the same
 agent (09:29--10:26 IST): the two-point lead, the quadratic, and the quadratic with $\tau=70$\,ms, the lag fitted at
-speed 500. \emph{Its analysis is pending: the laptop's logs could not be reached from the Mac on another network.}
-Size 10 at speed 500 (0.8\,px) stays out of reach for any snapshot-based forecast.
+speed 500.
 \input{predictor_table.tex}
+
+\textbf{Live result} (Table~\ref{tab:leadlive}, Fig.~\ref{fig:leadlive}):
+\begin{itemize}
+\item \textbf{The quadratic lead with $\tau=70$\,ms is the best of the three.} Over sizes 20--50 its mean
+  eval error is 26.5\,\%, against 39.1\,\% (two-point) and 41.8\,\% (quadratic, 45\,ms). Its mean training error
+  is 28.7\,\%, against 44.5 and 31.5\,\%. At size 50 ($2T=4$\px) the eval error falls from 18.3 to 4.3\,\%; at size
+  40 from 26.9 to 14.0\,\%.
+\item \textbf{The quadratic with the old 45\,ms lag helps training (44.5 $\to$ 31.5\,\%) but not eval.} Most of the
+  gain therefore comes from leading by the lag identified at this speed ($\approx$70\,ms, §\ref{sec:sweep}); the
+  quadratic shape adds to it.
+\item \textbf{Size 10} ($2T=0.8$\px) stays at $\approx$90\,\% for all three.
+\end{itemize}
+This is one run per variant with 60\,s eval windows, so differences of a few points are within noise. The
+$\tau=70$ quadratic is better in 7 of the 8 eval and train comparisons at sizes 20--50. The next step is to
+estimate $\tau$ online from the hit flags, which would also cover speed changes the agent is not told about,
+instead of fixing it per speed.
+\input{leadlive_table.tex}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/lead_live_row500.png}
+\caption{Speed 500, error per size for the three leads (deterministic eval and training).}
+\label{fig:leadlive}
+\end{figure}
 
 \section{Run inventory and comparisons}
 \label{sec:inventory}

@@ -82,6 +82,15 @@ outliers\_1 & 28 08:53 & 35 & 126292 & 3.79 & 2.90 & 3.03 & 8.99 & 5 cells & lea
 \bottomrule\end{tabular}\end{table}
 
 \begin{table}[H]\centering\scriptsize
+\caption{Speed-500 lead predictors (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+row500b\_twopoint & 28 09:30 & 18 & 71262 & 54.23 & 51.81 & 50.84 & 70.92 & row 500 & lead, T10, tol-scaled, 14 perturb., cells\\
+row500b\_poly2 & 28 09:49 & 18 & 72911 & 50.15 & 41.89 & 53.02 & 83.20 & row 500 & lead, T10, tol-scaled, 14 perturb., cells\\
+row500b\_poly2\_tau70 & 28 10:08 & 18 & 72133 & 43.74 & 37.24 & 40.61 & 78.26 & row 500 & lead, T10, tol-scaled, 14 perturb., cells\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
 \caption{Retention (frozen agent) (times IST, error \% pooled over packets).}
 \begin{tabular}{lrrrrrrrrl}\toprule
 Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule

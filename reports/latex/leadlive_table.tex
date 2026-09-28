@@ -1,0 +1,13 @@
+\begin{table}[H]\centering\small
+\caption{Live lead test at speed 500 (28 Sep, 09:29--10:26 IST): error \% per size under deterministic eval and training, for the two-point lead, the quadratic lead ($\tau=45$\,ms) and the quadratic lead with $\tau=70$\,ms. All three start from the full sweep's final agent; tolerance-scaled residual; one run each (60\,s eval, 90\,s train per cell).}
+\label{tab:leadlive}
+\begin{tabular}{rr|rrr|rrr}\toprule
+ & & \multicolumn{3}{c|}{eval error \%} & \multicolumn{3}{c}{train error \%}\\
+size & $2T$ & 2-pt & quad. & quad.\,70 & 2-pt & quad. & quad.\,70\\\midrule
+10 & 0.8 & 90.6 & \textbf{89.2} & 93.5 & 95.8 & 93.8 & \textbf{89.9}\\
+20 & 1.6 & 64.9 & 69.6 & \textbf{58.7} & 66.7 & 61.4 & \textbf{61.4}\\
+30 & 2.4 & 46.3 & 49.2 & \textbf{28.8} & 48.6 & \textbf{24.3} & 31.9\\
+40 & 3.2 & 26.9 & 18.1 & \textbf{14.0} & 40.9 & 29.8 & \textbf{11.8}\\
+50 & 4.0 & 18.3 & 30.4 & \textbf{4.2} & 21.6 & 10.6 & \textbf{9.6}\\
+\midrule mean 20--50 & & 39.1 & 41.8 & 26.5 & 44.5 & 31.5 & 28.7\\
+\bottomrule\end{tabular}\end{table}
