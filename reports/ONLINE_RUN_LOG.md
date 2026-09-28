@@ -552,3 +552,17 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 - **The quadratic lead (best at speed 500) is worse at the fastest pace.** The right lead is speed-dependent.
 
 **Next:** case studies 150/10, 100/20 and 500/30. They test a gentler extrapolation resending every 24 ms (32 ms would exceed the app's 30 ms idle reset), plus τ 70 / 90 ms at speed 500.
+
+**Case study 150/10 (22:38–23:12 IST):**
+
+| Variant | Error | Change vs base | Packets/s | Command age |
+|---|---|---|---|---|
+| base: two-point 45 ms | 0.13 % | – | 59 | 9 ms |
+| extrapolation, 16 ms resend | 0.09 % | −0.03 ± 0.15 | 43 | 22 ms |
+| extrapolation, 24 ms resend | 0.13 % | – | 49 | 19 ms |
+| two-point 70 ms | 0.18 % | – | – | – |
+| quadratic 70 ms | 0.29 % | worse in 5/5 rounds | – | – |
+| echo | 2.04 % | – | – | – |
+
+- **All lead variants are well below 1 %.** The differences are within noise.
+- **The gentle 24 ms extrapolation still backs up the app,** though less than the 16 ms one.

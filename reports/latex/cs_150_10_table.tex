@@ -1,0 +1,12 @@
+\begin{table}[H]\centering\scriptsize
+\label{tab:cs15010}
+\caption{Case 150/10: lead variants in interleaved 60\,s deterministic-eval blocks (5 rounds, random order per round). Error \% pooled; paired difference to the two-point 45\,ms baseline (mean $\pm$ sd over rounds, rounds better); error by green speed; packets/s, command changes/s and the median age of the displayed command (backlog check).}
+\begin{tabular}{lrrrrrrrrrr}\toprule
+variant & error & vs base & better & $<$300 & 300--450 & 450--600 & $>$600 & pk/s & chg/s & age ms\\\midrule
+two-point 45 ms & 0.13 & -- & -- & 0.05 & 0.65 & 0.00 & 0.00 & 59 & 20 & 9\\
+two-point 45 ms + extrap. & 0.09 & -0.03 $\pm$ 0.15 & 3/5 & 0.09 & 0.31 & 0.00 & 0.00 & 43 & 66 & 22\\
+two-point 45 + extrap. 24 ms & 0.13 & +0.00 $\pm$ 0.21 & 3/5 & 0.12 & 0.19 & 1.03 & 0.00 & 49 & 51 & 19\\
+two-point 70 ms & 0.18 & +0.05 $\pm$ 0.16 & 2/5 & 0.12 & 0.43 & 0.62 & 2.20 & 59 & 20 & 9\\
+quadratic 70 ms & 0.29 & +0.16 $\pm$ 0.11 & 0/5 & 0.16 & 0.71 & 2.30 & 0.00 & 61 & 20 & 9\\
+echo (copy) & 2.04 & +1.92 $\pm$ 1.68 & 0/5 & 0.43 & 9.31 & 20.18 & 19.44 & 60 & 20 & 9\\
+\bottomrule\end{tabular}\end{table}
