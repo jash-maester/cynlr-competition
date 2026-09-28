@@ -485,3 +485,16 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 - **The fast offset finds the unknown size offsets:** +11 px at size 70; +33 to +36 px at size 100 (needs +28); −20.7 px at size 10 (needs −22).
 - **Regressions from offset carry-over:** 100/10 7.6 → 33.1 %; 500/50 36 → 82 %; 200/70 0.06 → 4.6 %. The offset learned in one cell is carried into the next. When the new cell needs a very different offset under a tight tolerance, there are no hits, and the ±30 px search sweep is too coarse for a 4 px tolerance.
 - **Next:** on a detected change, shrink the carried offset toward 0 and scale the search sweep with the tolerance estimate.
+
+## Outlier re-run (08:53–09:29 IST; informed, tol-scaled, from sweep_full's agent; 2 visits per cell)
+
+| Cell (2T) | Full sweep eval | Visit 1 | Visit 2 | Verdict |
+|---|---|---|---|---|
+| 450/100 (13.6) | 18.76 % | 2.99 % | 0.37 % | Transient: the sweep value was an outlier |
+| 400/60 (16.0) | 9.23 % | 0.40 % | 0.11 % | Transient |
+| 250/20 (29.6) | 5.07 % | 0.39 % | 0.03 % | Transient |
+| 450/90 (12.8) | 0.39 % | 3.09 % | 5.35 % | Spread 0.4–5 %: single 60 s windows at speed 450 vary by a few points |
+| 450/10 (6.4) | 12.04 % | 10.60 % | 6.24 % | Consistently hard: the 6.4 px tolerance |
+
+- **Conclusion:** the three large full-sweep outliers at moderate tolerances were one-window transients. 450/10 is genuinely harder.
+- **Measurement:** single-window evals carry a few points of spread at speed 450. Repeats (as here) or longer eval windows are needed for fine comparisons.
