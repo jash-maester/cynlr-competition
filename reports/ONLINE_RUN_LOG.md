@@ -516,3 +516,21 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 - The quadratic lead with 45 ms helps training but not eval, so most of the gain is the correct lead amount.
 - One run per variant; 60 s eval windows are noisy.
 - **Next:** estimate τ online from the flags.
+
+## Blind sweep 3: carry-over fix (28 Sep 20:05–21:52 IST)
+
+**Setup.** Wide search plus lock-on added to blind 2's setup. Same start agent and cell order.
+
+| | Blind 1 | Blind 2 | Blind 3 |
+|---|---|---|---|
+| Mean | 32.2 % | 16.6 % | 15.9 % |
+| Median | 7.6 % | 4.0 % | 5.7 % |
+| Cells ≤ 1 % | 6 | 7 | 8 |
+
+- **Targeted cells fixed:** 100/10 33.1 → 12.0 %; 500/50 82.2 → 25.2 %.
+- **Other gains:** 300/100 6.7 → 0.1 %; 400/100 18.3 → 5.0 %; 400/70 2.4 → 0.3 %.
+- **New regressions:** 100/100 4.0 → 25.8 %; 200/10 5.6 → 21.3 %; 400/10 2.6 → 15.7 %; 500/70 20.7 → 41.1 %.
+- **Reading:** lock-on commits to the first hits, whose mean can sit off-centre at wide tolerances, and single 60 s windows are noisy.
+- **Next:** estimate the per-axis hit interval (centre and width) from all packets' flags over a sliding window, as sysid_lead.py does offline.
+
+## Case study 100/10 started 21:51:59 IST (cs_100_10; 7 variants × 5 rounds × 60 s after a 3 min warm-up; ends ~22:31)

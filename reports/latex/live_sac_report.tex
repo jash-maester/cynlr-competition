@@ -368,6 +368,37 @@ tolerance estimate.
 \input{blind2_table.tex}
 \input{sweep_blind2_results.tex}
 
+\subsection{Blind sweep 3: carry-over fix}
+Blind sweep 3 (28 Sep, 20:05--21:52 IST, same start agent and cell order) adds two changes to the fast offset
+layer. A lost axis now searches between 0 and the carried offset, widened by $\pm$30\px, instead of only around
+the carried offset. And as soon as a lost axis sees hits, the offset jumps to their hit-weighted position. In
+synthetic tests this turned a never-recovering $+28\to-22$\px{} jump under a $\pm4$\px{} tolerance into a 4\,s
+recovery.
+
+\textbf{Live, the fix repairs the cells it targeted:}
+\begin{itemize}
+\item 100/10: 33.1 $\to$ 12.0\,\%;
+\item 500/50: 82.2 $\to$ 25.2\,\%, the best of the three blind sweeps;
+\item it also improves 300/100 (6.7 $\to$ 0.1\,\%), 400/100 (18.3 $\to$ 5.0\,\%) and 400/70 (2.4 $\to$ 0.3\,\%).
+\end{itemize}
+\textbf{It also introduces new regressions elsewhere:}
+\begin{itemize}
+\item 100/100: 4.0 $\to$ 25.8\,\%;
+\item 200/10: 5.6 $\to$ 21.3\,\%;
+\item 400/10: 2.6 $\to$ 15.7\,\%;
+\item 500/70: 20.7 $\to$ 41.1\,\%.
+\end{itemize}
+Overall the mean is 15.9\,\% (blind 2: 16.6\,\%), the median 5.7\,\% (4.0\,\%), and 8 of 25 cells are
+$\le$1\,\% (7).
+
+\textbf{Reading.} Lock-on commits to the first hits a search finds. At wide tolerances, hits appear across a broad
+band, so their weighted mean can land well away from the true centre. With one 60\,s eval window per cell, the
+cell-to-cell noise is also several points. The blind problem calls for a more principled estimator: fit the per-axis
+hit interval (centre and width) from all packets' flags over a sliding window, as the offline system identification
+does, rather than step or jump on decision-level hit shares.
+\input{blind3_table.tex}
+\input{sweep_blind3_results.tex}
+
 \subsection{Outlier re-run}
 The three largest full-sweep outliers at moderate tolerances were one-window transients: both re-visits of
 450/100, 400/60 and 250/20 were at $\le$3\,\% (Table~\ref{tab:outliers}). 450/10, with its 6.4\,px tolerance, is

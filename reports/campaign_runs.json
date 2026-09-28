@@ -691,5 +691,26 @@
   "prior": 1.0,
   "perturb": 14,
   "sweep": "cells"
+ },
+ {
+  "run": "sweep_coarse_blind3",
+  "group": "sweep",
+  "start_ist": "28 20:05",
+  "end_ist": "28 21:51",
+  "minutes": 105.5,
+  "packets": 366726,
+  "error": 21.76,
+  "error_train": 20.61,
+  "error_eval": 16.12,
+  "error_echo": 37.74,
+  "speed": 200,
+  "size": 50.0,
+  "lead": true,
+  "explore_T": 10.0,
+  "tol_scale": 1.0,
+  "fast": true,
+  "prior": 1.0,
+  "perturb": 89,
+  "sweep": "blind coarse"
  }
 ]
