@@ -28,13 +28,21 @@ import numpy as np
 
 class FastOffset:
     def __init__(self, window: int = 40, eta: float = 0.5, max_px: float = 45.0, lost_rate: float = 0.2,
-                 sweep_px: float = 30.0, sweep_period_s: float = 1.2, min_decisions: int = 10) -> None:
+                 sweep_px: float = 30.0, sweep_period_s: float = 1.2, min_decisions: int = 10,
+                 wide_search: bool = False, lock_on: bool = False) -> None:
         self.window = int(window)
         self.eta = float(eta)
         self.max_px = float(max_px)
         self.lost_rate = float(lost_rate)
         self.sweep_px = float(sweep_px)
         self.sweep_period_s = float(sweep_period_s)
+        # blind-sweep fixes (28 Sep): a carried-over offset can sit 50 px from the new target (size 100 -> 10), out of
+        # reach of a +-sweep_px search around it; wide_search centres the search between 0 and c and widens it to
+        # cover both. lock_on jumps c to the hit-weighted offset as soon as a lost axis sees hits, instead of the slow
+        # weighted step (built for small corrections, it needs seconds to cross tens of pixels).
+        self.wide_search = bool(wide_search)
+        self.lock_on = bool(lock_on)
+        self.n_lock = 0
         self.min_decisions = int(min_decisions)
         self.c = np.zeros(2)
         self._buf: deque[tuple[float, float, float, float]] = deque(maxlen=self.window)
@@ -55,8 +63,16 @@ class FastOffset:
     def sweep(self, t_s: float) -> np.ndarray:
         """Search offset for lost axes (x and y out of phase, so a lost pair traces a circle)."""
         ph = 2 * math.pi * t_s / self.sweep_period_s
-        return np.array([self.sweep_px * math.sin(ph) if self.lost[0] else 0.0,
-                         self.sweep_px * math.cos(ph) if self.lost[1] else 0.0])
+        out = np.zeros(2)
+        for ax, f in ((0, math.sin), (1, math.cos)):
+            if not self.lost[ax]:
+                continue
+            if self.wide_search:  # offsets c + sweep span [min(0, c) - A, max(0, c) + A]
+                c = self.c[ax]
+                out[ax] = -0.5 * c + (0.5 * abs(c) + self.sweep_px) * f(ph)
+            else:
+                out[ax] = self.sweep_px * f(ph)
+        return out
 
     def decide(self, used_offset_px: tuple[float, float]) -> None:
         """Close the previous decision (its packets' hit shares) and open a new one with the offset it uses."""
@@ -78,13 +94,24 @@ class FastOffset:
         if len(self._buf) < self.min_decisions:
             return
         B = np.asarray(self._buf)
+        locked = False
         for ax in (0, 1):
             d, h = B[:, ax], B[:, 2 + ax]
+            was_lost = self.lost[ax]
             self.lost[ax] = bool(h.mean() < self.lost_rate)
             if h.sum() <= 1e-9:
                 continue
+            if self.lock_on and was_lost and self.lost[ax]:
+                # lost, but the search found hits: go straight to where they were and restart the window
+                self.c[ax] = float(np.clip((h * d).sum() / h.sum(), -self.max_px, self.max_px))
+                self.lost[ax] = False
+                self.n_lock += 1
+                locked = True
+                continue
             step = float((h * d).sum() / h.sum() - d.mean())
             self.c[ax] = float(np.clip(self.c[ax] + self.eta / self.window * step, -self.max_px, self.max_px))
+        if locked:
+            self._buf.clear()  # the old window describes the offset before the jump
         self.n_updates += 1
 
     def hit_rates(self) -> np.ndarray:

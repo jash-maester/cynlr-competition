@@ -36,6 +36,7 @@ def main() -> None:
     ap.add_argument("--freeze", action="store_true", help="retention test: learner makes no updates (utd 0)")
     ap.add_argument("--tol-scale", type=float, default=0.0, help="action.tol_scale (residual range = min(40, k x 2T))")
     ap.add_argument("--fast", action="store_true", help="fast constant-offset layer on (adapt.enabled; no state context)")
+    ap.add_argument("--fast-v2", action="store_true", help="with --fast: wide search + lock-on (carry-over fix)")
     ap.add_argument("--lead-method", default="twopoint", choices=("twopoint", "poly2"))
     ap.add_argument("--lead-tau-ms", type=float, default=45.0)
     ap.add_argument("--lost-rate", type=float, default=0.0, help="explore.lost_rate: tolerance estimate relaxes below it")
@@ -80,7 +81,8 @@ def main() -> None:
         "lead": {"enabled": True, "method": a.lead_method, "tau_ms": a.lead_tau_ms},
         "explore": {"enabled": True, "t_decay_s": 10.0, **({"known_tol": False} if a.blind else {}),
                     **({"lost_rate": a.lost_rate} if a.lost_rate > 0 else {})},
-        **({"adapt": {"enabled": True}} if a.fast else {}),
+        **({"adapt": {"enabled": True, **({"wide_search": True, "lock_on": True} if a.fast_v2 else {})}}
+           if a.fast else {}),
         "action": {"tol_scale": a.tol_scale},
         "perturb": {"seed": a.seed, "schedule": sched},
         "sweep": {"grid": "cells" if a.cells else a.grid, "blind": a.blind, "frozen": a.freeze, "phases_s": {"settle": a.settle_s, "train": a.train_s,

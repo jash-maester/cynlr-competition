@@ -130,7 +130,8 @@ class Actor:
         self._pert = Active()
         adc = cfg.get("adapt") or {}
         self.fast = FastOffset(**{k: adc[k] for k in ("window", "eta", "max_px", "lost_rate", "sweep_px",
-                                                      "sweep_period_s", "min_decisions") if k in adc}) \
+                                                      "sweep_period_s", "min_decisions", "wide_search", "lock_on")
+                                  if k in adc}) \
             if adc.get("enabled", False) else None
         lc_ = cfg.get("lead") or {}
         self.lead_tau_ms = float(lc_.get("tau_ms", 0.0)) if lc_.get("enabled", False) else 0.0

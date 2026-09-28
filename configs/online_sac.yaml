@@ -159,6 +159,8 @@ adapt:                        # fast online adaptation of the command offset (ch
   sweep_px: 30.0
   sweep_period_s: 1.2
   min_decisions: 10
+  wide_search: false          # lost axis: search between 0 and the carried offset (+- sweep_px), not around it
+  lock_on: false              # lost axis that sees hits: jump the offset to the hit-weighted position
 
 lead:                         # feed-forward lead: command += snapshot velocity x tau (chase/online/actor.py _lead)
   enabled: false
