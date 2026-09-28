@@ -92,6 +92,16 @@ row500b\_poly2\_tau70 & 28 10:08 & 18 & 72133 & 43.74 & 37.24 & 40.61 & 78.26 & 
 \bottomrule\end{tabular}\end{table}
 
 \begin{table}[H]\centering\scriptsize
+\caption{Worst-case studies (interleaved lead variants) (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+cs\_100\_10 & 28 21:52 & 38 & 129374 & 1.84 & 1.79 & 0.82 & 7.36 & 100/10 & lead, T10, tol-scaled, 65 perturb.\\
+cs\_150\_10 & 28 22:38 & 34 & 115194 & 0.51 & 0.43 & 0.16 & 2.14 & 150/10 & lead, T10, tol-scaled, 55 perturb.\\
+cs\_100\_20 & 28 23:13 & 34 & 113258 & 1.54 & 1.06 & 0.72 & 5.71 & 100/20 & lead, T10, tol-scaled, 55 perturb.\\
+cs\_500\_30 & 28 23:47 & 34 & 127894 & 42.02 & 45.18 & 33.65 & 79.34 & 500/30 & lead, T10, tol-scaled, 55 perturb.\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
 \caption{Retention (frozen agent) (times IST, error \% pooled over packets).}
 \begin{tabular}{lrrrrrrrrl}\toprule
 Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule

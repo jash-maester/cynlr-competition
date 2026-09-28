@@ -580,3 +580,27 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 
 - **Here the longer lead or extrapolation halves the error.** The 70 ms two-point lead gets most of that gain without slowing the app.
 - **Error above 600 px/s:** base 10.5 %; 70 ms lead 3.9 %; gentle extrapolation 3.3 %.
+
+**Case study 500/30 (23:47–00:21 IST; 2T 2.4 px):**
+
+| Variant | Error | Change vs base; rounds better |
+|---|---|---|
+| base: two-point 45 ms | 49.7 % | – |
+| two-point 70 ms | 38.2 % | −11.8 ± 12.8; 4/5 |
+| quadratic 70 ms | 33.7 % | −16.1 ± 10.4; 5/5 |
+| quadratic 90 ms | 26.6 % | −23.4 ± 13.0; 5/5 |
+| **quadratic 70 ms + extrapolation, 24 ms resend** | **19.8 %** | **−30.1 ± 18.3; 5/5** |
+| echo | 78.8 % | – |
+
+- **The winning variant costs little responsiveness here:** packets/s 57 (base 63), command age 17 ms. The slow green means small command changes.
+
+## Worst-case studies: conclusion (28–29 Sep)
+
+- **Fastest pace (speed 100–150), informed:** the two-point 45 ms lead already reaches 0.13–0.97 % (echo 2–8 %).
+  - A 70 ms lead helps at 100/20 (0.97 → 0.56 %) and costs no responsiveness.
+  - Extrapolation's small gains come with an app backlog (packets/s 59 → 42–49, command age 9 → 19–24 ms).
+- **Slowest speed (500):** a longer, curvature-aware lead plus gentle extrapolation more than halves the error (49.7 → 19.8 % at size 30).
+- **Next:**
+  - a speed-scheduled lead as the informed default (fast: two-point 45–70 ms, no extrapolation; slow: quadratic 70–90 ms plus 24 ms extrapolation);
+  - online estimation of τ from the flags (for blind speed changes);
+  - the flag-based offset / tolerance estimator for blind mode.

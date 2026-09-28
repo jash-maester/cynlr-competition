@@ -32,6 +32,7 @@ GROUPS = [  # (group, run-name prefixes, title)
     ("row500", ("row500_",), "Speed-500 row: residual scaling"),
     ("outliers", ("outliers_",), "Outlier re-run"),
     ("lead", ("row500b_",), "Speed-500 lead predictors"),
+    ("case", ("cs_",), "Worst-case studies (interleaved lead variants)"),
     ("retention", ("retention_",), "Retention (frozen agent)"),
 ]
 PT_CUTOFF = "2026-09-27T01:00:00"

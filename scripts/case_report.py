@@ -149,11 +149,12 @@ def main() -> None:
         fig.tight_layout()
         fig.savefig(a.fig, dpi=130)
     if a.tex:
-        L = [r"\begin{table}[H]\centering\scriptsize", r"\label{tab:cs" + r["setting"].replace("/", "") + "}",
+        L = [r"\begin{table}[H]\centering\scriptsize",
              r"\caption{Case " + r["setting"] + r": lead variants in interleaved 60\,s deterministic-eval blocks (5 rounds, "
              r"random order per round). Error \% pooled; paired difference to the two-point 45\,ms baseline (mean $\pm$ sd "
              r"over rounds, rounds better); error by green speed; packets/s, command changes/s and the median age of the "
              r"displayed command (backlog check).}",
+             r"\label{tab:cs" + r["setting"].replace("/", "") + "}",
              r"\begin{tabular}{lrrrrrrrrrr}\toprule",
              r"variant & error & vs base & better & $<$300 & 300--450 & 450--600 & $>$600 & pk/s & chg/s & age ms\\\midrule"]
         for v, x in r["variants"].items():
