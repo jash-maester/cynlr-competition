@@ -566,3 +566,17 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
 
 - **All lead variants are well below 1 %.** The differences are within noise.
 - **The gentle 24 ms extrapolation still backs up the app,** though less than the 16 ms one.
+
+**Case study 100/20 (23:12–23:47 IST):**
+
+| Variant | Error | Change vs base | Packets/s | Command age |
+|---|---|---|---|---|
+| base: two-point 45 ms | 0.97 % | – | – | – |
+| extrapolation, 16 ms resend | 0.52 % | −0.44 ± 0.22; 5/5 rounds better | 42 | 24 ms |
+| extrapolation, 24 ms resend | **0.47 %** | −0.50 ± 0.53; 4/5 | 48 | 19 ms |
+| two-point 70 ms | 0.56 % | −0.41 ± 0.45; 4/5; no backlog | 59 | 9 ms |
+| quadratic 70 ms | 0.95 % | – | – | – |
+| echo | 5.91 % | – | – | – |
+
+- **Here the longer lead or extrapolation halves the error.** The 70 ms two-point lead gets most of that gain without slowing the app.
+- **Error above 600 px/s:** base 10.5 %; 70 ms lead 3.9 %; gentle extrapolation 3.3 %.
