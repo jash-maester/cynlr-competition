@@ -459,3 +459,29 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
   - Cause: the tolerance-scaled residual cannot reach a 22–28 px offset, and the hit-spread tolerance estimate freezes when hits vanish (15.1 px from 05:48).
   - Next: fast offset layer plus tol-scaled residual, and a tolerance estimate that relaxes upward.
 - **Report:** reports/latex/live_sac_report.pdf, 21 pages. It holds every run's table by group, the timeline and group bars, the coarse / full / blind sweeps (heatmaps, lines, parallel coordinates, per-cell tables), the speed-500 A/B, blind vs informed (table and heatmap), and retention.
+
+## Blind sweep 2 with the fix (28 Sep 07:06–08:52 IST)
+
+**Setup.** Blind (0 app_setting events); fast offset layer on; tol-scaled residual; tolerance estimate relaxes when hits vanish. Same start agent (sweep_full) and cell order as blind 1.
+
+| | Blind 1 (last night) | Blind 2 (fix) |
+|---|---|---|
+| Mean eval error, 25 grid cells | 32.2 % | **16.6 %** |
+| Median | 7.6 % | **4.0 %** |
+| Cells ≤ 1 % | 6 | 7 |
+
+**The 6 cells where the unknown size offset exceeds 2T:**
+
+| Cell | Blind 1 | Blind 2 |
+|---|---|---|
+| 400/10 | 100 % | **2.6 %** |
+| 400/100 | 99.8 % | **18.3 %** |
+| 500/70 | 99.7 % | **20.6 %** |
+| 500/100 | 100 % | **12.0 %** |
+| 500/30 (2T 2.4 px) | 100 % | 100 % |
+| 500/10 (2T 0.8 px) | 100 % | 100 % |
+
+- **Other large gains:** 300/10 49.0 → 3.5 %; 300/100 43.4 → 6.7 %; 400/30 28.0 → 3.5 %.
+- **The fast offset finds the unknown size offsets:** +11 px at size 70; +33 to +36 px at size 100 (needs +28); −20.7 px at size 10 (needs −22).
+- **Regressions from offset carry-over:** 100/10 7.6 → 33.1 %; 500/50 36 → 82 %; 200/70 0.06 → 4.6 %. The offset learned in one cell is carried into the next. When the new cell needs a very different offset under a tight tolerance, there are no hits, and the ±30 px search sweep is too coarse for a 4 px tolerance.
+- **Next:** on a detected change, shrink the carried offset toward 0 and scale the search sweep with the tolerance estimate.
