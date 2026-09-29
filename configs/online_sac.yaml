@@ -191,3 +191,6 @@ flagfit:                      # online system identification from the hit flags 
   apply_tau: false            # accepted lag -> the lead's tau (clipped 20-120 ms)
   apply_tol: false            # accepted tolerance -> exploration cap and tol-scaled residual
   feed_state: false           # blind: policy size/speed inputs from offset/pace estimates, reward 2T from the fit
+  tol_calib_below_px: 10.0    # estimates below this are multiplied by tol_calib_factor (prediction-error widening)
+  tol_calib_factor: 1.0       # 0.67 undoes the ~1.5x widening measured at speed 500
+  tight_tol_px: 8.0           # a fit with misses <= this latches the tight regime (speed-500 lead, speed from the formula)

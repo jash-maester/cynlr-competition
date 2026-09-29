@@ -74,3 +74,38 @@ def test_all_hits_raise_the_tolerance_lower_bound():
         ff.on_packet(k / 60.0, (100 + d[0], 100 + d[1]), (100.0, 100.0), (0.0, 0.0), 0.0, False, False)
     assert ff.accepted == [False, False]
     assert (ff.W > 18).all() and ff.n_fits > 0
+
+
+def test_tight_regime_picks_the_slow_lead_and_latches():
+    from types import SimpleNamespace
+
+    from chase.online.actor import Actor
+
+    sched = [{"min_pace_px_s": 150, "method": "twopoint", "tau_ms": 45.0, "continuous": True},
+             {"tight": True, "method": "poly2", "tau_ms": 70.0, "continuous": True},
+             {"method": "twopoint", "tau_ms": 45.0, "continuous": False}]
+    ff = FlagFit()
+    a = SimpleNamespace(_pert=None, lead_schedule=sched, lead_schedule_by="pace", _pace_ema=55.0, _tight=False,
+                        flagfit=ff, ff_tight_px=8.0, ff_calib_below_px=10.0, ff_calib_factor=0.67,
+                        ff_apply={"apply_offset": False, "apply_tol": False, "feed_state": False}, fast=None,
+                        explore=None)
+    a._ff_tol = lambda: Actor._ff_tol(a)
+    assert Actor._lead_entry(a)["method"] == "twopoint"          # no fit yet
+    ff.W[:] = 6.0
+    ff.accepted = [False, False]
+    Actor._apply_flagfit(a)
+    assert not a._tight                                          # all-hit lower bound cannot enter
+    ff.accepted = [True, False]
+    Actor._apply_flagfit(a)
+    assert a._tight and Actor._lead_entry(a)["method"] == "poly2"
+    ff.accepted = [False, False]
+    ff.W[:] = 9.0
+    Actor._apply_flagfit(a)
+    assert a._tight                                              # latched below 1.25 x 8
+    ff.W[:] = 12.0
+    Actor._apply_flagfit(a)
+    assert not a._tight
+    a._pace_ema = 200.0
+    assert Actor._lead_entry(a)["continuous"] is True and Actor._lead_entry(a)["method"] == "twopoint"
+    ff.W[:] = 6.0
+    assert abs(Actor._ff_tol(a) - 4.02) < 1e-6                   # calibrated below 10 px

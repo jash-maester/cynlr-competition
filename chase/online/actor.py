@@ -150,6 +150,10 @@ class Actor:
         self.ff_apply = {k: bool(ffc.get(k, False)) for k in ("apply_offset", "apply_tau", "apply_tol",
                                                                      "feed_state")}
         self._ff_fits = 0
+        self.ff_calib_below_px = float(ffc.get("tol_calib_below_px", 10.0))
+        self.ff_calib_factor = float(ffc.get("tol_calib_factor", 1.0))
+        self.ff_tight_px = float(ffc.get("tight_tol_px", 8.0))
+        self._tight = False
         self._ff_lost = False
         exc = cfg.get("explore") or {}
         self.explore = ExploreSchedule(**{k: v for k, v in exc.items() if k not in ("enabled", "known_tol")}) \
@@ -516,10 +520,17 @@ class Actor:
         if not self.lead_schedule:
             return None
         if self.lead_schedule_by == "pace":  # blind: the green's measured pace stands in for the unknown setting
+            # an entry applies when the pace is at least its min_pace_px_s and, if it is marked `tight`, the flag
+            # fit says the tolerance is tight (see _apply_flagfit). The pace alone cannot tell speed 400 from 500
+            # (EMA 41-59 px/s at 500 vs median 57 at 400; b500 runs 29 Sep picked the two-point lead at 500/70);
+            # the tolerance can
             pace = self._pace_ema
             for e in self.lead_schedule:
-                if np.isnan(pace) or pace >= float(e.get("min_pace_px_s", 0.0)):
-                    return e
+                if not (np.isnan(pace) or pace >= float(e.get("min_pace_px_s", 0.0))):
+                    continue
+                if e.get("tight") and not self._tight:
+                    continue
+                return e
             return self.lead_schedule[-1]
         sp = float(self.cfg["app"]["speed"])
         for e in self.lead_schedule:
@@ -546,7 +557,15 @@ class Actor:
                 continue
             if self.ff_apply["apply_offset"] and self.fast is not None and not self.fast.lost[ax]:
                 self.fast.c[ax] = float(np.clip(ff.c[ax], -self.fast.max_px, self.fast.max_px))
-        w = ff.tolerance_px()
+        # tight-tolerance regime (speed ~500), latched: entered when a fit with misses (edges observed) gives
+        # <= tight_tol_px, left when the estimate exceeds 1.25x that. All-hit windows only give a lower bound, which
+        # at speeds 300-400 often reads < 8 px, so they cannot enter it; they cannot leave it either unless W grows
+        w_raw = ff.tolerance_px()
+        if any(ff.accepted) and np.isfinite(w_raw) and w_raw <= self.ff_tight_px:
+            self._tight = True
+        elif not np.isfinite(w_raw) or w_raw > 1.25 * self.ff_tight_px:
+            self._tight = False
+        w = self._ff_tol()
         if self.ff_apply["apply_tol"] and self.explore is not None and np.isfinite(w):
             self.explore.known_tol_px = float(np.clip(w, 1.0, 60.0))
         if self.ff_apply["feed_state"]:
@@ -558,8 +577,22 @@ class Actor:
             if all(ff.accepted):
                 tot = self.off + float(np.mean(ff.c))
                 self.sb.size = float(np.clip((tot + 20.0) / 0.56, 10.0, 100.0))
+                if np.isfinite(w) and self._tight:
+                    # tight tolerance: invert 2T = 2 (0.1 size + 56 (1 - (speed - 100) / 400)) / 2.5 for the speed,
+                    # far sharper there than the pace (d2T/dspeed = 0.11 px per unit)
+                    sp = 100.0 + 400.0 * (1.0 - (1.25 * w - 0.1 * self.sb.size) / 56.0)
+                    self.sb.speed = float(np.clip(sp, 100.0, 500.0))
             if np.isfinite(w):
                 self.rew.two_T = float(np.clip(w, 1.0, 60.0))
+
+    def _ff_tol(self) -> float:
+        """The flag fit's tolerance, calibrated: small estimates are shrunk by tol_calib_factor. The fit sees the hit
+        band through the lead's prediction error, which widens it by a few px: at speed 500 by ~1.5x (informed runs
+        29 Sep, W/2T median 1.46); at wide tolerances the error is negligible."""
+        w = self.flagfit.tolerance_px()
+        if np.isfinite(w) and w < self.ff_calib_below_px:
+            w *= self.ff_calib_factor
+        return w
 
     def _lead(self) -> tuple[float, float]:
         """Feed-forward lead (px): snapshot velocity x the identified snapshot lag (config lead.tau_ms)."""
@@ -664,6 +697,7 @@ class Actor:
             "ff_W": self.flagfit.tolerance_px() if self.flagfit is not None else float("nan"),
             "ff_tau_ms": float(self.flagfit.tau_ms) if self.flagfit is not None else float("nan"),
             "pace_px_s": self._pace_ema,
+            "ff_tight": int(self._tight),
             "state_speed": float(self.sb.speed), "state_size": float(self.sb.size), "rew_two_T": float(self.rew.two_T),
             "explore_k": self._k_last if self.explore is not None else 1.0,
             "explore_rearms": self.explore.n_rearms if self.explore is not None else 0,

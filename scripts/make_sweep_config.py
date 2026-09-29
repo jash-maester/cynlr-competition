@@ -38,6 +38,12 @@ LEAD_SCHEDULE_SPEED = [
     {"max_speed": 450, "method": "twopoint", "tau_ms": 45.0, "continuous": False},
     {"max_speed": 10000, "method": "poly2", "tau_ms": 70.0, "continuous": True, "resend_every": 3},
 ]
+# Blind v3 (29 Sep evening): the tight-tolerance band is picked by the flag fit's tolerance, not the pace.
+LEAD_SCHEDULE_PACE_TOL = [
+    {"min_pace_px_s": 150, **LEAD_SCHEDULE_SPEED[0]},
+    {"tight": True, **LEAD_SCHEDULE_SPEED[2]},
+    {**LEAD_SCHEDULE_SPEED[1]},
+]
 LEAD_SCHEDULE_PACE = [
     {"min_pace_px_s": 150, **LEAD_SCHEDULE_SPEED[0]},
     {"min_pace_px_s": 53, **LEAD_SCHEDULE_SPEED[1]},
@@ -59,6 +65,8 @@ def main() -> None:
     ap.add_argument("--lost-rate", type=float, default=0.0, help="explore.lost_rate: tolerance estimate relaxes below it")
     ap.add_argument("--lead-schedule", action="store_true",
                     help="speed-scheduled lead (case studies 28 Sep): keyed on the app speed, or on the measured pace if --blind")
+    ap.add_argument("--lead-by-tol", action="store_true", help="blind: pick the speed-500 lead by the fitted tolerance")
+    ap.add_argument("--tol-calib", type=float, default=1.0, help="flag fit tol_calib_factor for estimates < 10 px")
     ap.add_argument("--feed-state", action="store_true", help="with --flagfit apply: estimates feed the policy state and reward")
     ap.add_argument("--flagfit", choices=("off", "log", "apply"), default="off",
                     help="online flag fit: log = estimates in the metrics only; apply = offset and tolerance used (the lag estimate is too noisy to steer the lead, Run A 29 Sep: 5-80 ms)")
@@ -101,9 +109,11 @@ def main() -> None:
         "schedule": {"echo_at_start": False, "echo_every_min": 0, "eval_every_min": 0},
         "learner": {"init_from": a.init_from, **({"utd": 0.0} if a.freeze else {})},
         "lead": {"enabled": True, "method": a.lead_method, "tau_ms": a.lead_tau_ms,
-                 **({"schedule": LEAD_SCHEDULE_PACE if a.blind else LEAD_SCHEDULE_SPEED,
+                 **({"schedule": (LEAD_SCHEDULE_PACE_TOL if a.lead_by_tol else LEAD_SCHEDULE_PACE) if a.blind
+                     else LEAD_SCHEDULE_SPEED,
                      "schedule_by": "pace" if a.blind else "setting"} if a.lead_schedule else {})},
-        **({"flagfit": {"enabled": True, **({"apply_offset": True, "apply_tol": True, "feed_state": a.feed_state}
+        **({"flagfit": {"enabled": True, **({"apply_offset": True, "apply_tol": True, "feed_state": a.feed_state,
+                                                "tol_calib_factor": a.tol_calib}
                                             if a.flagfit == "apply" else {})}} if a.flagfit != "off" else {}),
         "explore": {"enabled": True, "t_decay_s": 10.0, **({"known_tol": False} if a.blind else {}),
                     **({"lost_rate": a.lost_rate} if a.lost_rate > 0 else {})},
