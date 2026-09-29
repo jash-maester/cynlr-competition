@@ -581,12 +581,11 @@ class Actor:
             if c_used is not None:
                 tot = self.off + float(np.mean(c_used))
                 self.sb.size = float(np.clip((tot + 20.0) / 0.56, 10.0, 100.0))
-            if all(ff.accepted):
-                if np.isfinite(w) and self._tight:
-                    # tight tolerance: invert 2T = 2 (0.1 size + 56 (1 - (speed - 100) / 400)) / 2.5 for the speed,
-                    # far sharper there than the pace (d2T/dspeed = 0.11 px per unit)
-                    sp = 100.0 + 400.0 * (1.0 - (1.25 * w - 0.1 * self.sb.size) / 56.0)
-                    self.sb.speed = float(np.clip(sp, 100.0, 500.0))
+            if all(ff.accepted) and np.isfinite(w) and self._tight:
+                # tight tolerance: invert 2T = 2 (0.1 size + 56 (1 - (speed - 100) / 400)) / 2.5 for the speed,
+                # far sharper there than the pace (d2T/dspeed = 0.11 px per unit)
+                sp = 100.0 + 400.0 * (1.0 - (1.25 * w - 0.1 * self.sb.size) / 56.0)
+                self.sb.speed = float(np.clip(sp, 100.0, 500.0))
             if np.isfinite(w):
                 self.rew.two_T = float(np.clip(w, 1.0, 60.0))
 
