@@ -66,6 +66,9 @@ def main() -> None:
     ap.add_argument("--lead-schedule", action="store_true",
                     help="speed-scheduled lead (case studies 28 Sep): keyed on the app speed, or on the measured pace if --blind")
     ap.add_argument("--lead-by-tol", action="store_true", help="blind: pick the speed-500 lead by the fitted tolerance")
+    ap.add_argument("--tight-strict", action="store_true",
+                    help="tight regime needs 3 consecutive fits, pace < 62 px/s, offset layer not lost (blind 6 fix)")
+    ap.add_argument("--backlog-guard", type=float, default=0.0, help="lead.backlog_min_pk_s (0 = off)")
     ap.add_argument("--tol-calib", type=float, default=1.0, help="flag fit tol_calib_factor for estimates < 10 px")
     ap.add_argument("--feed-state", action="store_true", help="with --flagfit apply: estimates feed the policy state and reward")
     ap.add_argument("--flagfit", choices=("off", "log", "apply"), default="off",
@@ -111,9 +114,12 @@ def main() -> None:
         "lead": {"enabled": True, "method": a.lead_method, "tau_ms": a.lead_tau_ms,
                  **({"schedule": (LEAD_SCHEDULE_PACE_TOL if a.lead_by_tol else LEAD_SCHEDULE_PACE) if a.blind
                      else LEAD_SCHEDULE_SPEED,
-                     "schedule_by": "pace" if a.blind else "setting"} if a.lead_schedule else {})},
+                     "schedule_by": "pace" if a.blind else "setting"} if a.lead_schedule else {}),
+                 **({"backlog_min_pk_s": a.backlog_guard} if a.backlog_guard > 0 else {})},
         **({"flagfit": {"enabled": True, **({"apply_offset": True, "apply_tol": True, "feed_state": a.feed_state,
-                                                "tol_calib_factor": a.tol_calib}
+                                                "tol_calib_factor": a.tol_calib,
+                                                **({"tight_n": 3, "tight_max_pace_px_s": 62.0,
+                                                    "tight_exit_pace_px_s": 72.0} if a.tight_strict else {})}
                                             if a.flagfit == "apply" else {})}} if a.flagfit != "off" else {}),
         "explore": {"enabled": True, "t_decay_s": 10.0, **({"known_tol": False} if a.blind else {}),
                     **({"lost_rate": a.lost_rate} if a.lost_rate > 0 else {})},

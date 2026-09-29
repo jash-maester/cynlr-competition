@@ -86,6 +86,7 @@ def test_tight_regime_picks_the_slow_lead_and_latches():
              {"method": "twopoint", "tau_ms": 45.0, "continuous": False}]
     ff = FlagFit()
     a = SimpleNamespace(_pert=None, lead_schedule=sched, lead_schedule_by="pace", _pace_ema=55.0, _tight=False,
+                        _tight_count=0, ff_tight_n=1, ff_tight_max_pace=1e9, ff_tight_exit_pace=1e9,
                         flagfit=ff, ff_tight_px=8.0, ff_calib_below_px=10.0, ff_calib_factor=0.67,
                         ff_apply={"apply_offset": False, "apply_tol": False, "feed_state": False}, fast=None,
                         explore=None)
@@ -109,3 +110,58 @@ def test_tight_regime_picks_the_slow_lead_and_latches():
     assert Actor._lead_entry(a)["continuous"] is True and Actor._lead_entry(a)["method"] == "twopoint"
     ff.W[:] = 6.0
     assert abs(Actor._ff_tol(a) - 4.02) < 1e-6                   # calibrated below 10 px
+
+
+def test_strict_tight_entry_needs_consecutive_slow_fits():
+    from types import SimpleNamespace
+
+    from chase.online.actor import Actor
+
+    ff = FlagFit()
+    fast = SimpleNamespace(lost=[False, False], c=np.zeros(2), max_px=45.0)
+    a = SimpleNamespace(_pert=None, _pace_ema=70.0, _tight=False, _tight_count=0, ff_tight_n=3,
+                        ff_tight_max_pace=62.0, ff_tight_exit_pace=72.0, flagfit=ff, ff_tight_px=8.0,
+                        ff_calib_below_px=10.0, ff_calib_factor=1.0,
+                        ff_apply={"apply_offset": False, "apply_tol": False, "feed_state": False}, fast=fast,
+                        explore=None)
+    a._ff_tol = lambda: Actor._ff_tol(a)
+    ff.W[:] = 5.0
+    ff.accepted = [True, True]
+    for _ in range(5):
+        Actor._apply_flagfit(a)
+    assert not a._tight                                          # speed-300 pace: never enters
+    a._pace_ema = 52.0
+    Actor._apply_flagfit(a)
+    Actor._apply_flagfit(a)
+    assert not a._tight                                          # two fits are not enough
+    fast.lost = [True, False]
+    Actor._apply_flagfit(a)
+    assert not a._tight and a._tight_count == 0                  # lost resets the count
+    fast.lost = [False, False]
+    for _ in range(3):
+        Actor._apply_flagfit(a)
+    assert a._tight
+    a._pace_ema = 80.0
+    Actor._apply_flagfit(a)
+    assert not a._tight                                          # leaves on a fast pace
+
+
+def test_backlog_guard_turns_extrapolation_off(tmp_path):
+    import json
+
+    from chase.online.actor import Actor
+    from chase.online.common import load_config
+    from chase.sim.server import StubServerThread, make_twin
+
+    cfg = load_config(None, {
+        "probe": {"on_connect": False}, "trust": {"hi_init": [1200, 900], "grow_px": 0},
+        "schedule": {"echo_at_start": False, "eval_every_min": 0, "echo_every_min": 0},
+        "lead": {"enabled": True, "method": "poly2", "tau_ms": 70.0, "continuous": True,
+                 "backlog_min_pk_s": 500.0, "backlog_resume_pk_s": 600.0},   # stub rate < 500: guard on
+        "actor": {"metrics_every_s": 1.0}})
+    twin = make_twin("nominal", seed=5, speed=200, size=50)
+    with StubServerThread(twin, port=0, tx_period_ms=6.5) as srv:
+        rc = Actor(cfg, tmp_path, host="127.0.0.1", port=srv.port, seconds=5.0).run()
+    assert rc == 0
+    ev = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert any(e["kind"] == "backlog" and e["on"] for e in ev)

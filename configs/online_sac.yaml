@@ -168,6 +168,8 @@ lead:                         # feed-forward lead: command += snapshot velocity 
   method: twopoint            # twopoint: velocity of the last two snapshots; poly2: quadratic over the kept snapshots
                               #   (offline on speed-500 logs: next-snapshot error <= 2 px 83 -> 88 %, scripts/predictor_eval.py)
   continuous: false           # advance each 16 ms resend along the snapshot velocity (intra-snapshot extrapolation)
+  backlog_min_pk_s: 0.0       # > 0: extrapolated resend off while packets/s < this (app backlog guard)
+  backlog_resume_pk_s: 52.0   # back on above this
 
 explore:                      # exploration schedule (chase/online/explore.py); off = SAC's own noise, always on
   enabled: false
@@ -194,3 +196,6 @@ flagfit:                      # online system identification from the hit flags 
   tol_calib_below_px: 10.0    # estimates below this are multiplied by tol_calib_factor (prediction-error widening)
   tol_calib_factor: 1.0       # 0.67 undoes the ~1.5x widening measured at speed 500
   tight_tol_px: 8.0           # a fit with misses <= this latches the tight regime (speed-500 lead, speed from the formula)
+  tight_n: 1                  # consecutive qualifying fits (misses, W <= tight_tol_px, not lost, slow pace) to enter
+  tight_max_pace_px_s: 1.0e9  # pace EMA must be below this to enter (speed 500 ~41-59 px/s, 300 ~70)
+  tight_exit_pace_px_s: 1.0e9 # leave above this pace

@@ -154,6 +154,20 @@ class Actor:
         self.ff_calib_factor = float(ffc.get("tol_calib_factor", 1.0))
         self.ff_tight_px = float(ffc.get("tight_tol_px", 8.0))
         self._tight = False
+        # entry needs tight_n consecutive qualifying fits at a slow pace with the offset layer not lost; a blind size
+        # change briefly narrows the hit band (only a sliver overlaps), which read W 5 px at 300/70 and latched the
+        # speed-500 lead there (blind sweep 6, 29 Sep)
+        self.ff_tight_n = int(ffc.get("tight_n", 1))
+        self.ff_tight_max_pace = float(ffc.get("tight_max_pace_px_s", 1e9))
+        self.ff_tight_exit_pace = float(ffc.get("tight_exit_pace_px_s", 1e9))
+        self._tight_count = 0
+        # backlog guard: the extrapolated resend changes the command every 24 ms; when the app falls behind
+        # (packets/s < backlog_min_pk_s) it is switched off until the rate recovers above backlog_resume_pk_s
+        lg = cfg.get("lead") or {}
+        self.backlog_min = float(lg.get("backlog_min_pk_s", 0.0))
+        self.backlog_resume = float(lg.get("backlog_resume_pk_s", self.backlog_min + 7.0))
+        self._pk_times: deque[float] = deque(maxlen=90)
+        self._backlog = False
         self._ff_lost = False
         exc = cfg.get("explore") or {}
         self.explore = ExploreSchedule(**{k: v for k, v in exc.items() if k not in ("enabled", "known_tol")}) \
@@ -325,6 +339,15 @@ class Actor:
                 lx, ly = self._lead()
                 err = (self._last_sent[0] - (o.gx + lx) - self.off, self._last_sent[1] - (o.gy + ly) - self.off)
             self.explore.on_packet(t_us / 1e6, hit, err)
+        self._pk_times.append(t_us / 1e6)
+        if self.backlog_min > 0 and len(self._pk_times) >= 60:
+            rate = (len(self._pk_times) - 1) / max(self._pk_times[-1] - self._pk_times[0], 1e-3)
+            if not self._backlog and rate < self.backlog_min:
+                self._backlog = True
+                self.ev("backlog", on=True, pk_s=round(rate, 1))
+            elif self._backlog and rate > self.backlog_resume:
+                self._backlog = False
+                self.ev("backlog", on=False, pk_s=round(rate, 1))
         vxy = self.sb.velocity_px_per_ms()
         sp_now = 1000.0 * float(np.hypot(*vxy))
         if 0 < sp_now < 3000:
@@ -442,7 +465,7 @@ class Actor:
                 and self.mode == self._dec_mode and self.sb.snapshot_id == self._dec_snap
                 and t_us - self._dec_t_us < self.decide_max_us):
             o = self._lead_entry()
-            every = int(o.get("resend_every", self.resend_every)) if o else self.resend_every
+            every = int(o.get("resend_every", self.resend_every)) if o and not self._backlog else self.resend_every
             if self.n_ticks % max(1, every) == 0:
                 cx, cy = self._dec_cmd
                 if self._lead_cfg()[2] and self.mode != "echo":
@@ -544,6 +567,8 @@ class Actor:
         method = str(e.get("method", self.lead_method)) if e else self.lead_method
         tau = float(e.get("tau_ms", self.lead_tau_ms)) if e else self.lead_tau_ms
         cont = bool(e.get("continuous", False)) if e else self.lead_continuous
+        if self._backlog and not (self._pert is not None and self._pert.lead):
+            cont = False
         if (self.flagfit is not None and self.ff_apply["apply_tau"] and np.isfinite(self.flagfit.tau_ms)
                 and not (self._pert is not None and self._pert.lead)):
             tau = float(np.clip(self.flagfit.tau_ms, 20.0, 120.0))
@@ -561,10 +586,19 @@ class Actor:
         # <= tight_tol_px, left when the estimate exceeds 1.25x that. All-hit windows only give a lower bound, which
         # at speeds 300-400 often reads < 8 px, so they cannot enter it; they cannot leave it either unless W grows
         w_raw = ff.tolerance_px()
-        if any(ff.accepted) and np.isfinite(w_raw) and w_raw <= self.ff_tight_px:
-            self._tight = True
-        elif not np.isfinite(w_raw) or w_raw > 1.25 * self.ff_tight_px:
+        lost = self.fast is not None and any(self.fast.lost)
+        pace = self._pace_ema if np.isfinite(self._pace_ema) else 0.0
+        if (any(ff.accepted) and np.isfinite(w_raw) and w_raw <= self.ff_tight_px and not lost
+                and pace < self.ff_tight_max_pace):
+            self._tight_count += 1
+            if self._tight_count >= self.ff_tight_n:
+                self._tight = True
+        else:  # consecutive qualifying fits only
+            self._tight_count = 0
+        if self._tight and (not np.isfinite(w_raw) or w_raw > 1.25 * self.ff_tight_px or lost
+                            or pace > self.ff_tight_exit_pace):
             self._tight = False
+            self._tight_count = 0
         w = self._ff_tol()
         if self.ff_apply["apply_tol"] and self.explore is not None and np.isfinite(w):
             self.explore.known_tol_px = float(np.clip(w, 1.0, 60.0))
@@ -702,6 +736,7 @@ class Actor:
             "ff_tau_ms": float(self.flagfit.tau_ms) if self.flagfit is not None else float("nan"),
             "pace_px_s": self._pace_ema,
             "ff_tight": int(self._tight),
+            "backlog": int(self._backlog),
             "state_speed": float(self.sb.speed), "state_size": float(self.sb.size), "rew_two_T": float(self.rew.two_T),
             "explore_k": self._k_last if self.explore is not None else 1.0,
             "explore_rearms": self.explore.n_rearms if self.explore is not None else 0,
