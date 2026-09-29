@@ -34,6 +34,8 @@ GROUPS = [  # (group, run-name prefixes, title)
     ("lead", ("row500b_",), "Speed-500 lead predictors"),
     ("case", ("cs_",), "Worst-case studies (interleaved lead variants)"),
     ("retention", ("retention_",), "Retention (frozen agent)"),
+    ("b500", ("b500_",), "Speed-500 blind diagnosis (same 6 cells)"),
+    ("ybox", ("ybox_",), "Vertical box-limit test"),
 ]
 PT_CUTOFF = "2026-09-27T01:00:00"
 

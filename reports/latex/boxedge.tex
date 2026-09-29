@@ -1,0 +1,33 @@
+\subsection{The bottom edge: an unreachable target, not a tracking error}
+\label{sec:boxedge}
+The agent never commands the blue below $y=790$\,px (the trust box). At large sizes the target sits up to 36\,px
+below the green ($S_g-20=+36$ at size 100), so when the green runs low the target is outside the box and the blue
+waits at the edge. Excluding the packets within 0.3\,s of such a moment (eval phase):
+\begin{table}[H]\centering\small
+\caption{High-error cells and the share caused by an out-of-box target (eval phase).}
+\label{tab:boxedge}
+\begin{tabular}{llrrr}\toprule
+run & cell & error \% & out-of-box share & error excluding it\\\midrule
+per-speed lead (A) & 400/100 & 5.32 & 8.6\,\% & 0.09\\
+repeat (seed 13) & 300/100 & 11.20 & 17.4\,\% & 0.00\\
+repeat (seed 13) & 500/70 & 27.77 & 26.6\,\% & 5.52\\
+repeat (seed 13) & 500/100 & 6.48 & 9.1\,\% & 0.00\\
+repeat (seed 13) & 400/70 & 3.42 & 5.0\,\% & 0.37\\
+blind 5 & 300/70 & 7.18 & 9.3\,\% & 0.13\\
+blind 5 repeat & 400/100 & 10.93 & 12.2\,\% & 0.46\\
+blind 5 repeat & 500/50 (last) & 33.02 & 24.4\,\% & 16.62\\\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Box test} (19:50--19:58 IST, cells 300/100 and 400/100, box limit raised to $y=1000$). The data answer
+whether the box is too conservative:
+\begin{itemize}
+\item The app clamps the blue at $y\approx804$: every command between 790 and 850 displays the blue at 804.
+\item Each time the commands went beyond the clamp, the app stopped applying commands altogether (applied share
+  0\,\%, packets/s down from $\sim$65 to 28--45). Twice it recovered after $\sim$30\,s; the third time it did not
+  recover before the run ended, and the 400/100 cell ended at 70\,\% eval and 100\,\% echo error.
+\item A fresh connection at 200/50 right after (20:00) was normal again: 62--64 packets/s, 100\,\% applied, 98--100\,\%
+  hits.
+\end{itemize}
+So the trust box is a guard, not a guess. Beyond it the target is physically unreachable, and pushing past it breaks
+the app's tracking. These misses count in the app's Error\,\% but no policy can avoid them. Moving the box edge from
+790 to $\sim$800 would recover at most a few pixels of the 36.

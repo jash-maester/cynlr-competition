@@ -652,3 +652,69 @@ Speed-500 cells:
 - the pace-scheduled lead;
 - the flag fit applied to the offset (per accepted axis, not while lost) and the tolerance;
 - the fast offset layer's wide search / lock-on for the lost state.
+
+**Run B, blind sweep 4 (09:36–11:22 IST):** mean eval 8.79 %, 15/25 cells ≤1 % (blind 3: 15.9 %, 8/25).
+
+## Day campaign 5, unattended (11:23–18:49 IST, all rc=0)
+
+**Flag fit v2 (commit 6ccda0b):**
+- An all-hit window raises W to the hits' spread (a lower bound).
+- Blind estimates feed the policy's size/speed inputs (size from the total offset, speed ≈ 24000/pace) and the reward's 2T.
+
+| Sweep | Mean eval | Median | ≤1 % |
+|---|---|---|---|
+| Blind 3 | 15.91 % | 5.66 | 8/25 |
+| Blind 4 | 8.79 % | 0.61 | 15/25 |
+| **Blind 5** | **6.96 %** | 0.82 | **17/25** |
+| Blind 5, seed 13 | 8.04 % | 0.72 | 15/25 |
+| Informed per-speed lead (A) | 5.20 % | 0.25 | 19/25 |
+| Informed per-speed lead, seed 13 | 6.87 % | 0.19 | 17/25 |
+
+- Blind now matches informed below speed 500. The worst blind-3 cells are fixed:
+  - 100/10: 12.0 → 0.9 %;
+  - 100/100: 25.8 → 0.1 %;
+  - 200/10: 21.3 → 0.1 %;
+  - 400/10: 15.7 → 0.4 %.
+
+**Speed-500 blind diagnosis (b500_*; same 6 cells, each a blind jump from 200/50), eval error:**
+
+| Cell | Blind, estimates fed | Blind, not fed | Informed |
+|---|---|---|---|
+| 500/30 | 26.2 % | 35.4 % | 23.7 % |
+| 500/50 | **7.3 %** | 27.4 % | 4.7 % |
+| 500/70 | **13.0 %** | 22.4 % | 3.6 % |
+
+- Feeding the estimates closes most of the gap.
+
+**Speed-500 lead push (cs_500_30b, cs_500_10b; reference q70cg):**
+- 500/30:
+  - q70cg 22.0 %;
+  - q90cg 22.1 % (tie);
+  - q90c (16 ms resend) 27.3 %;
+  - tp90cg 32.7 %;
+  - q110cg 33.7 %.
+- 500/10: 90–94 % for every variant.
+- The default stays.
+
+**Flag-fit accuracy vs truth (informed runs, logging mode, eval rows):**
+- offset: median |c| 0.7 px at speed 500, 2–5 px elsewhere;
+- W/2T: median 0.46–0.79 at speeds 100–400 (a lower bound when the agent sits centred); 1.46 at speed 500;
+- lag: median 20–40 ms, IQR 30–44 ms (unusable).
+
+**Bottom edge.** The large errors at sizes 70–100 are mostly an out-of-box target (y > 790). Excluding those moments:
+- 300/100 11.2 → 0 %;
+- 500/100 6.5 → 0 %;
+- 400/100 5.3 → 0.09 % and 10.9 → 0.46 %;
+- 500/70 27.8 → 5.5 %.
+
+**Box test (`ybox_test`, 19:50–19:58, y limit raised to 1000):**
+- The app clamps the blue at y ≈ 804.
+- Every time commands went beyond it, the app stopped applying commands (applied 0 %, packets/s 65 → 28–45).
+  - It recovered twice after ~30 s.
+  - It did not recover the third time (400/100 cell: 70 % eval, 100 % echo).
+- A fresh connection at 200/50 (`health_check`, 20:00) was normal: 62–64 pk/s, 100 % applied, 98–100 % hits.
+- **The 790 box is a guard. Beyond it the target is unreachable and the app's tracking breaks.**
+
+**Next:**
+- correct the flag fit's tolerance at speed 500 (1.5× too high: it sets the residual range and exploration cap);
+- report the reachable-packet error for large sizes.

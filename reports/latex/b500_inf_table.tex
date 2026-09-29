@@ -1,0 +1,24 @@
+\subsection{Sweep results (b500_inf)}
+\begin{table}[H]\centering\scriptsize
+\caption{Per cell, in visit order (* = anchor repeat). Error \% per phase; gain = echo $-$ eval; adapt = s from the change until the 10\,s hit rate holds $\ge$90\,\% of the cell's eval hit rate; pace measured vs expected (24000/speed).}
+\begin{tabular}{rrrrrrrrrrrr}\toprule
+\# & speed & size & 2T & pace & exp. & settle & train & eval & echo & gain & adapt\\\midrule
+0 & 200 & 50 & 37.6 & 146 & 120 & 1.4 & 0.0 & 0.0 & 0.9 & 0.9 & 0.0\\
+1 & 500 & 30 & 2.4 & 52 & 48 & 31.4 & 23.9 & 23.7 & 77.2 & 53.5 & 22.5\\
+2 & 200 & 50 & 37.6 & 114 & 120 & 0.1 & 0.1 & 0.1 & 0.0 & -0.1 & 0.0\\
+3 & 500 & 50 & 4.0 & 48 & 48 & 5.4 & 5.6 & 4.7 & 54.1 & 49.4 & 0.5\\
+4 & 200 & 50 & 37.6 & 130 & 120 & 0.1 & 0.7 & 0.1 & 1.1 & 1.0 & 0.0\\
+5 & 500 & 70 & 5.6 & 51 & 48 & 6.7 & 2.9 & 3.6 & 44.1 & 40.5 & 1.5\\
+\bottomrule\end{tabular}\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/sweep_b500_inf_heatmaps.png}
+\caption{Speed $\times$ size heatmaps (first visit of each cell): deterministic-policy (eval) error, echo error, gain = echo $-$ eval, adaptation time, measured pace, and the tolerance $2T$.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/sweep_b500_inf_lines.png}
+\caption{Error vs size per speed (left) and vs speed per size (right); solid = eval (policy), dashed = echo (plain copying). Dotted line: the 1\,\% target.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/sweep_b500_inf_parallel.png}
+\caption{Parallel coordinates, one line per cell (axis minimum at the bottom, maximum at the top), coloured by eval error.}
+\end{figure}

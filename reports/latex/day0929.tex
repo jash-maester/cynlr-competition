@@ -1,0 +1,124 @@
+\section{Per-speed lead and online system identification (29 September)}
+\label{sec:day0929}
+The case studies (Table~\ref{tab:worst}) pointed at two missing pieces: the lead should depend on the speed, and a blind
+agent needs the offset, tolerance and lag of the scoring model, not heuristics. Both were built in the morning,
+tested on the stub, and run unattended on the laptop from 07:49 to 18:49 IST (ten runs, all exit code 0).
+
+\subsection{What was built}
+\begin{itemize}
+\item \textbf{Speed-scheduled lead} (\texttt{lead.schedule}). Informed runs key it on the app speed; blind runs key
+  it on the green's measured pace (medians from blind sweep 3: speed 100 $\approx$200\,px/s, 200 $\approx$100,
+  300 $\approx$70, 400 $\approx$57, 500 $\approx$51).
+  \begin{itemize}
+  \item Speeds 100--150 (pace $\ge$150\,px/s): two-point 45\,ms with extrapolation at a 24\,ms resend.
+  \item Speeds 200--450 (pace 53--150): two-point 45\,ms (the sweep default).
+  \item Speed 500 (pace $<$53): quadratic 70\,ms with extrapolation at a 24\,ms resend.
+  \end{itemize}
+\item \textbf{Online flag fit} (\texttt{chase/online/flagfit.py}). Per axis the scoring model is
+  $\text{hit}\Leftrightarrow|c_{\text{cmd}}-(g+v\tau)-o-c|<W$. For each candidate lag $\tau$ the residual
+  $r=c_{\text{cmd}}-g-v\tau-o$ is known per packet, and the interval $[c-W,c+W]$ that best separates hits from misses
+  is the maximum-sum run over the sorted residuals (weights $+1$ hit, $-1$ miss; Kadane). The fit runs every second
+  over the last $\sim$15\,s and is accepted only with $\ge$30 hits and $\ge$15 misses on the axis.
+  \begin{itemize}
+  \item v2 (from blind sweep 5): a window of nearly all hits raises $W$ to the hits' spread (a lower bound), so a
+    tight tolerance is not carried into a wide cell.
+  \item v2: the window is dropped when the fast offset layer loses the target.
+  \end{itemize}
+\item \textbf{Estimates fed to the agent (blind)}. Without this, the policy's size and speed inputs and the
+  reward's $2T$ stay at the last informed setting. Speed now comes from the pace ($\approx24000/\text{pace}$), size
+  from the total offset ($\text{round}(0.56\,\text{size})-20$), and the reward's $2T$ from the fit.
+\end{itemize}
+
+\subsection{Informed: the per-speed lead}
+Two coarse sweeps with the schedule, in two cell orders (Run A: seed 12, 07:49--09:35; repeat: seed 13,
+15:16--17:02), against the full informed sweep's coarse cells and the first coarse sweep
+(Table~\ref{tab:cmpinformed}, Fig.~\ref{fig:cmpinformed}).
+\begin{itemize}
+\item Mean eval error 7.72\,\% (full sweep) $\to$ \textbf{5.20\,\%} (Run A) and 6.87\,\% (repeat). Cells $\le$1\,\%:
+  17 $\to$ 19 and 17 of 25. Median 0.34 $\to$ 0.25 / 0.19\,\%.
+\item Speed 500: 500/50 21.1 $\to$ 2.4 / 4.5\,\%; 500/70 15.8 $\to$ 1.5\,\% (Run A); 500/30 48.1 $\to$ 23\,\% in both.
+\item The repeat's large errors at 300/100 (11.2\,\%), 500/70 (27.8\,\%) and 500/100 (6.5\,\%) are almost entirely
+  the box edge (§\ref{sec:boxedge}).
+\end{itemize}
+\input{cmp_informed_table.tex}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/cmp_informed.png}
+\caption{Informed sweeps per coarse cell (eval error, log scale; the dashed line is 1\,\%).}
+\label{fig:cmpinformed}
+\end{figure}
+
+\subsection{Blind: flag fit, sweeps 4 and 5}
+\begin{itemize}
+\item \textbf{Blind sweep 4} (09:36--11:22): pace-scheduled lead, flag fit applied to offset and tolerance, fast
+  offset layer for the lost state. The lag estimate was logged only: live it varied from 5 to 80\,ms between
+  fits.
+\item \textbf{Blind sweep 5} (11:23--13:09) and its repeat in the other cell order (17:03--18:49): flag fit v2 and
+  the estimates fed to the policy state and reward.
+\end{itemize}
+Mean eval error over the 25 cells (Table~\ref{tab:cmpday}, Fig.~\ref{fig:cmpday}):
+\begin{itemize}
+\item blind 3: 15.9\,\% (8/25 cells $\le$1\,\%);
+\item blind 4: 8.8\,\% (15/25);
+\item \textbf{blind 5: 7.0\,\% (17/25)}; its repeat 8.0\,\% (15/25);
+\item informed with the same lead: 5.2 and 6.9\,\%.
+\end{itemize}
+The blind agent now matches the informed one on every speed below 500 (typically 0--1\,\%, the exceptions again
+mostly box-edge). The worst blind-3 cells are fixed: 100/10 12.0 $\to$ 0.9\,\%, 100/100 25.8 $\to$ 0.1\,\%,
+200/10 21.3 $\to$ 0.1\,\%, 400/10 15.7 $\to$ 0.4\,\%. The remaining blind gap is at speed 500.
+\input{cmp_day_table.tex}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/cmp_day.png}
+\caption{Blind sweeps 3--5 against the informed per-speed-lead sweeps, per coarse cell.}
+\label{fig:cmpday}
+\end{figure}
+
+\subsection{Speed-500 blind diagnosis}
+Six cells, each speed-500 cell reached by a blind jump from 200/50, in three variants
+(13:09--14:16, Table~\ref{tab:b500}). Feeding the estimates to the policy is what closes most of the gap at
+500/50 (27.4 $\to$ 7.3\,\%, informed 4.7\,\%) and halves it at 500/70 (22.4 $\to$ 13.0\,\%, informed 3.6\,\%). At
+500/30 all three are at 24--35\,\%, the informed ceiling. Blind echo is at 100\,\% in these cells: it copies with
+the old size's offset, 11\,px from a 2.4\,px target.
+\input{b500_table.tex}
+
+\subsection{Estimator accuracy against the truth}
+In the informed sweeps the flag fit ran in logging mode, so its estimates can be checked against the known
+setting (eval rows, both cell orders):
+\begin{itemize}
+\item \textbf{Offset}: median $|c|$ 0.7\,px at speed 500 and 2--5\,px elsewhere (truth 0); well inside the
+  tolerance everywhere.
+\item \textbf{Tolerance}: $W/2T$ median 0.46--0.79 at speeds 100--400 and 1.46 at speed 500 (p10--p90
+  0.62--1.83). At wide tolerances the agent sits near the centre, so the misses rarely outline the edges and
+  the estimate is a lower bound. At speed 500 it is high by half, which widens the residual range and exploration
+  cap: a candidate for the remaining blind speed-500 gap.
+\item \textbf{Lag}: median 20--40\,ms with an interquartile range of 30--44\,ms: not usable to steer the lead. The
+  schedule's fixed $\tau$ stays.
+\end{itemize}
+
+\subsection{Speed-500 lead: longer is not better}
+Two more case studies against the scheduled default (quadratic 70\,ms with 24\,ms extrapolation), 5 rounds of 60\,s
+per variant (Tables~\ref{tab:cs50030b}, \ref{tab:cs50010b}):
+\begin{itemize}
+\item 500/30: default 22.0\,\%, quadratic 90\,ms 22.1\,\% (tie), faster 16\,ms resend 27.3\,\%, two-point 90\,ms
+  32.7\,\%, quadratic 110\,ms 33.7\,\%. The default stands.
+\item 500/10 (0.8\,px): 90--94\,\% for every variant. This cell is out of reach for snapshot-based tracking.
+\end{itemize}
+\input{cs_500_30b_table.tex}
+\input{cs_500_10b_table.tex}
+
+\input{boxedge.tex}
+
+\subsection{State at the end of 29 September, and next steps}
+\begin{itemize}
+\item \textbf{Informed}: every speed 100--400 cell is at $\le$1\,\% except where the target leaves the reachable
+  area. Speed 500: sizes 50--100 at 1.5--4.5\,\%, size 30 at $\sim$23\,\%, size 10 out of reach ($\sim$90\,\%).
+\item \textbf{Blind}: from 15.9\,\% to 7.0--8.0\,\% mean in one day; below speed 500 the blind agent now matches the
+  informed one. At speed 500 it trails by 3--10 points (sizes 50--70).
+\item \textbf{Next}:
+  \begin{enumerate}
+  \item Correct the tolerance estimate at speed 500 (it is 1.5$\times$ too high there): it sets the residual range
+    and the exploration cap, and it is the most likely source of the remaining blind speed-500 gap.
+  \item Report the reachable-packet error next to the app's Error\,\% for the large sizes, since the bottom-edge
+    misses cannot be avoided.
+  \item Raise the box edge from 790 to $\sim$800\,px only with a margin test; the app breaks beyond $\sim$804.
+  \end{enumerate}
+\end{itemize}

@@ -65,6 +65,11 @@ sweep\_full & 27 23:15 & 333 & 1182902 & 5.79 & 5.17 & 4.98 & 9.84 & grid & lead
 sweep\_coarse\_blind & 28 04:49 & 106 & 378677 & 30.85 & 30.16 & 28.99 & 37.44 & grid & lead, T10, tol-scaled, 89 perturb., blind coarse\\
 sweep\_coarse\_blind2 & 28 07:07 & 106 & 365087 & 24.77 & 24.05 & 20.24 & 36.80 & grid & lead, T10, tol-scaled, fast offset, 89 perturb., blind coarse\\
 sweep\_coarse\_blind3 & 28 20:05 & 106 & 366726 & 21.76 & 20.61 & 16.12 & 37.74 & grid & lead, T10, tol-scaled, fast offset, 89 perturb., blind coarse\\
+sweep\_coarse\_sched & 29 07:50 & 106 & 359889 & 6.45 & 5.55 & 4.71 & 13.11 & grid & lead, T10, tol-scaled, 89 perturb., coarse\\
+sweep\_coarse\_blind4 & 29 09:36 & 106 & 354487 & 14.26 & 11.41 & 9.17 & 34.94 & grid & lead, T10, tol-scaled, fast offset, 89 perturb., blind coarse\\
+sweep\_coarse\_blind5 & 29 11:23 & 106 & 364133 & 14.08 & 10.67 & 7.89 & 38.95 & grid & lead, T10, tol-scaled, fast offset, 89 perturb., blind coarse\\
+sweep\_coarse\_sched13 & 29 15:16 & 106 & 359812 & 7.20 & 5.66 & 6.15 & 15.11 & grid & lead, T10, tol-scaled, 89 perturb., coarse\\
+sweep\_coarse\_blind5s13 & 29 17:03 & 106 & 362501 & 14.36 & 10.86 & 8.60 & 38.95 & grid & lead, T10, tol-scaled, fast offset, 89 perturb., blind coarse\\
 \bottomrule\end{tabular}\end{table}
 
 \begin{table}[H]\centering\scriptsize
@@ -99,6 +104,8 @@ cs\_100\_10 & 28 21:52 & 38 & 129374 & 1.84 & 1.79 & 0.82 & 7.36 & 100/10 & lead
 cs\_150\_10 & 28 22:38 & 34 & 115194 & 0.51 & 0.43 & 0.16 & 2.14 & 150/10 & lead, T10, tol-scaled, 55 perturb.\\
 cs\_100\_20 & 28 23:13 & 34 & 113258 & 1.54 & 1.06 & 0.72 & 5.71 & 100/20 & lead, T10, tol-scaled, 55 perturb.\\
 cs\_500\_30 & 28 23:47 & 34 & 127894 & 42.02 & 45.18 & 33.65 & 79.34 & 500/30 & lead, T10, tol-scaled, 55 perturb.\\
+cs\_500\_30b & 29 14:17 & 29 & 100209 & 31.57 & 50.22 & 27.80 & -- & 500/30 & lead, T10, tol-scaled, 50 perturb.\\
+cs\_500\_10b & 29 14:47 & 29 & 102497 & 92.57 & 95.30 & 92.01 & -- & 500/10 & lead, T10, tol-scaled, 50 perturb.\\
 \bottomrule\end{tabular}\end{table}
 
 \begin{table}[H]\centering\scriptsize
@@ -106,6 +113,22 @@ cs\_500\_30 & 28 23:47 & 34 & 127894 & 42.02 & 45.18 & 33.65 & 79.34 & 500/30 & 
 \begin{tabular}{lrrrrrrrrl}\toprule
 Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
 retention\_1 & 27 21:43 & 17 & 69873 & 10.09 & 22.52 & 7.61 & 17.06 & 5 cells & lead, T10, 19 perturb., cells\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Speed-500 blind diagnosis (same 6 cells) (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+b500\_feed & 29 13:10 & 22 & 78878 & 16.96 & 15.51 & 7.87 & 40.14 & 5 cells & lead, T10, tol-scaled, fast offset, 17 perturb., blind cells\\
+b500\_nofeed & 29 13:32 & 22 & 78762 & 19.15 & 14.73 & 14.45 & 46.93 & 5 cells & lead, T10, tol-scaled, fast offset, 17 perturb., blind cells\\
+b500\_inf & 29 13:55 & 22 & 75588 & 9.04 & 5.65 & 5.19 & 30.25 & 5 cells & lead, T10, tol-scaled, 17 perturb., cells\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Vertical box-limit test (times IST, error \% pooled over packets).}
+\begin{tabular}{lrrrrrrrrl}\toprule
+Run & start & min & packets & error & train & eval & echo & speed/size & method\\\midrule
+ybox\_test & 29 19:50 & 7 & 26577 & 29.39 & 26.10 & 26.06 & 49.22 & 5 cells & lead, T10, tol-scaled, 5 perturb., cells\\
 \bottomrule\end{tabular}\end{table}
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{figs/campaign_timeline.png}

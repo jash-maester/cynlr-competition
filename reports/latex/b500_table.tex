@@ -1,0 +1,17 @@
+\begin{table}[H]\centering\small
+\caption{Speed-500 blind diagnosis: the same six cells (200/50 between each speed-500 cell, so every change is a blind jump from 200/50), three agent variants. Error \% per phase; eval is the deterministic policy.}
+\label{tab:b500}
+\begin{tabular}{llrrrr}\toprule
+cell ($2T$) & variant & settle & train & eval & echo\\\midrule
+500/30 (2.4\,px) & blind, estimates fed & 61.9 & 44.0 & 26.2 & 100.0\\
+ & blind, not fed & 57.7 & 46.5 & 35.4 & 100.0\\
+ & informed & 31.4 & 23.9 & 23.7 & 77.2\\
+\midrule
+500/50 (4.0\,px) & blind, estimates fed & 21.2 & 19.9 & 7.3 & 35.6\\
+ & blind, not fed & 35.0 & 15.0 & 27.4 & 77.3\\
+ & informed & 5.4 & 5.6 & 4.7 & 54.1\\
+\midrule
+500/70 (5.6\,px) & blind, estimates fed & 36.2 & 11.3 & 13.0 & 100.0\\
+ & blind, not fed & 28.9 & 11.3 & 22.4 & 99.9\\
+ & informed & 6.7 & 2.9 & 3.6 & 44.1\\
+\bottomrule\end{tabular}\end{table}

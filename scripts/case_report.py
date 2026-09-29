@@ -55,7 +55,7 @@ def command_age_ms(p, c, sel, max_back: int = 300) -> float:
     return float(np.median(ages)) if ages else float("nan")
 
 
-def analyse(run: Path) -> dict:
+def analyse(run: Path, ref: str | None = None) -> dict:
     cfg, p, c, tp, tc = load(run)
     case = cfg["case"]
     hit = (~p["ex"].astype(bool)) & (~p["ey"].astype(bool))
@@ -83,7 +83,9 @@ def analyse(run: Path) -> dict:
         blocks.append(rec)
     variants = list(case["variants"])
     out = {"setting": f"{case['speed']}/{case['size']:.0f}", "blocks": blocks, "variants": {}}
-    base_by_round = {b["round"]: b["error"] for b in blocks if b["variant"] == "base"}
+    ref = ref or ("base" if "base" in variants else variants[0])  # the reference for the paired differences
+    out["ref"] = ref
+    base_by_round = {b["round"]: b["error"] for b in blocks if b["variant"] == ref}
     for v in variants:
         bb = [b for b in blocks if b["variant"] == v]
         if not bb:
@@ -110,8 +112,9 @@ def main() -> None:
     ap.add_argument("--fig", default=None)
     ap.add_argument("--tex", default=None)
     ap.add_argument("--json", default=None)
+    ap.add_argument("--ref", default=None, help="reference variant (default: base, else the first variant)")
     a = ap.parse_args()
-    r = analyse(Path(a.run))
+    r = analyse(Path(a.run), a.ref)
     labels = {"base": "two-point 45 ms", "tp70": "two-point 70 ms", "q45": "quadratic 45 ms", "q70": "quadratic 70 ms",
               "tp45c": "two-point 45 ms + extrap.", "q70c": "quadratic 70 ms + extrap.", "echo": "echo (copy)",
               "tp45cg": "two-point 45 + extrap. 24 ms", "tp45cg4": "two-point 45 + extrap. 32 ms",
@@ -119,7 +122,7 @@ def main() -> None:
               "q90cg": "quadratic 90 + extrap. 24 ms", "q110cg": "quadratic 110 + extrap. 24 ms",
               "q90c": "quadratic 90 + extrap. 16 ms", "tp90cg": "two-point 90 + extrap. 24 ms"}
     print(f"== case {r['setting']}")
-    print(" variant                    | error % | vs base (mean +- sd, better rounds) | per round | <300 300-450 450-600 >600 | pk/s chg/s age")
+    print(f" variant (ref {r['ref']})     | error % | vs ref (mean +- sd, better rounds) | per round | <300 300-450 450-600 >600 | pk/s chg/s age")
     for v, x in r["variants"].items():
         print(f" {labels.get(v, v):26s} | {x['error']:6.2f}  | {x['diff_mean']:+6.2f} +- {x['diff_sd']:.2f} ({x['better_rounds']}/{x['n_rounds']})"
               f" | {x['rounds']} | {x['err_0']:5.2f} {x['err_300']:6.2f} {x['err_450']:6.2f} {x['err_600']:6.2f}"
@@ -137,7 +140,7 @@ def main() -> None:
         for k, v in enumerate(vs):
             ys = r["variants"][v]["rounds"]
             axs[0].scatter([k] * len(ys), ys, s=14, color="0.5", zorder=3)
-            axs[0].bar(k, r["variants"][v]["error"], color="#2563eb" if v != "base" else "#6b7280", alpha=0.8)
+            axs[0].bar(k, r["variants"][v]["error"], color="#2563eb" if v != r["ref"] else "#6b7280", alpha=0.8)
         axs[0].set_xticks(range(len(vs)), [labels[v] for v in vs], rotation=30, ha="right", fontsize=8)
         axs[0].set_ylabel("error % (bar: pooled; dots: rounds)")
         axs[0].set_title(f"Case {r['setting']}: lead variants (deterministic eval)", fontsize=9)
@@ -153,17 +156,17 @@ def main() -> None:
     if a.tex:
         L = [r"\begin{table}[H]\centering\scriptsize",
              r"\caption{Case " + r["setting"] + r": lead variants in interleaved 60\,s deterministic-eval blocks (5 rounds, "
-             r"random order per round). Error \% pooled; paired difference to the two-point 45\,ms baseline (mean $\pm$ sd "
+             r"random order per round). Error \% pooled; paired difference to the reference variant, " + labels.get(r["ref"], r["ref"]) + r" (mean $\pm$ sd "
              r"over rounds, rounds better); error by green speed; packets/s, command changes/s and the median age of the "
              r"displayed command (backlog check).}",
-             r"\label{tab:cs" + r["setting"].replace("/", "") + "}",
+             r"\label{tab:" + Path(a.tex).stem.replace("_table", "").replace("_", "") + "}",
              r"\begin{tabular}{lrrrrrrrrrr}\toprule",
-             r"variant & error & vs base & better & $<$300 & 300--450 & 450--600 & $>$600 & pk/s & chg/s & age ms\\\midrule"]
+             r"variant & error & vs ref & better & $<$300 & 300--450 & 450--600 & $>$600 & pk/s & chg/s & age ms\\\midrule"]
         for v, x in r["variants"].items():
             L.append(" & ".join([labels.get(v, v), f"{x['error']:.2f}",
-                                 "--" if v in ("base",) else f"{x['diff_mean']:+.2f} $\\pm$ {x['diff_sd']:.2f}",
-                                 "--" if v == "base" else f"{x['better_rounds']}/{x['n_rounds']}",
-                                 *(f"{x[f'err_{lo}']:.2f}" for lo, _ in SPEED_BINS),
+                                 "--" if v == r["ref"] else f"{x['diff_mean']:+.2f} $\\pm$ {x['diff_sd']:.2f}",
+                                 "--" if v == r["ref"] else f"{x['better_rounds']}/{x['n_rounds']}",
+                                 *(f"{x[f'err_{lo}']:.2f}" if np.isfinite(x[f'err_{lo}']) else "--" for lo, _ in SPEED_BINS),
                                  f"{x['pk_s']:.0f}", f"{x['changes_s']:.0f}", f"{x['cmd_age_ms']:.0f}"]) + r"\\")
         L += [r"\bottomrule\end{tabular}\end{table}"]
         Path(a.tex).write_text("\n".join(L) + "\n", encoding="utf-8")

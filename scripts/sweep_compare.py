@@ -34,6 +34,7 @@ def main() -> None:
     ap.add_argument("--tex", default=None)
     ap.add_argument("--fig", default=None)
     ap.add_argument("--title", default="")
+    ap.add_argument("--label", default=None, help="LaTeX label (default: tab:cmp + the title's letters)")
     a = ap.parse_args()
     names, data = [], []
     for s in a.runs:
@@ -55,7 +56,7 @@ def main() -> None:
         L = [r"\begin{table}[H]\centering\scriptsize",
              r"\caption{" + a.title + r": eval error \% per coarse cell (speed/size), first non-anchor visit. Bottom: "
              r"mean, median and cells $\le$1\,\% over the cells all runs share.}",
-             r"\label{tab:cmp" + a.title.lower().replace(" ", "") + "}",
+             r"\label{" + (a.label or "tab:cmp" + "".join(ch for ch in a.title.lower() if ch.isalnum())) + "}",
              r"\begin{tabular}{l" + "r" * len(names) + r"}\toprule",
              "cell & " + " & ".join(names) + r"\\\midrule"]
         for k in keys:
