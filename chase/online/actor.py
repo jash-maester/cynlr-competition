@@ -36,6 +36,7 @@ from chase.online.common import (
     stop_requested,
 )
 from chase.online.explore import ExploreSchedule
+from chase.online.flagfit import FlagFit
 from chase.online.io import OnlineTcpBackend, RotatingSessionLogger, now_us
 from chase.online.limiter import ReachProbe, TrustRegion
 from chase.online.perturb import Active, Perturber
@@ -137,6 +138,18 @@ class Actor:
         self.lead_tau_ms = float(lc_.get("tau_ms", 0.0)) if lc_.get("enabled", False) else 0.0
         self.lead_method = str(lc_.get("method", "twopoint"))
         self.lead_continuous = bool(lc_.get("continuous", False))
+        # speed-scheduled lead (informed default, from the 28 Sep case studies): entries {max_speed, method, tau_ms,
+        # continuous, resend_every}, the first whose max_speed >= the app speed applies; blind runs key it on the
+        # measured green pace instead (entries {min_pace_px_s, ...}, checked in order)
+        self.lead_schedule = list(lc_.get("schedule") or [])
+        self.lead_schedule_by = str(lc_.get("schedule_by", "setting"))
+        self._pace_ema = float("nan")
+        ffc = cfg.get("flagfit") or {}
+        self.flagfit = FlagFit(**{k: v for k, v in ffc.items() if k in ("window", "every_s", "min_hits", "min_misses",
+                                                                          "ema")}) if ffc.get("enabled") else None
+        self.ff_apply = {k: bool(ffc.get(k, False)) for k in ("apply_offset", "apply_tau", "apply_tol")}
+        self._ff_fits = 0
+        self._ff_lost = False
         exc = cfg.get("explore") or {}
         self.explore = ExploreSchedule(**{k: v for k, v in exc.items() if k not in ("enabled", "known_tol")}) \
             if exc.get("enabled", False) else None
@@ -307,6 +320,19 @@ class Actor:
                 lx, ly = self._lead()
                 err = (self._last_sent[0] - (o.gx + lx) - self.off, self._last_sent[1] - (o.gy + ly) - self.off)
             self.explore.on_packet(t_us / 1e6, hit, err)
+        vxy = self.sb.velocity_px_per_ms()
+        sp_now = 1000.0 * float(np.hypot(*vxy))
+        if 0 < sp_now < 3000:
+            self._pace_ema = sp_now if np.isnan(self._pace_ema) else 0.998 * self._pace_ema + 0.002 * sp_now
+        if self.flagfit is not None:
+            lost = self.fast is not None and any(self.fast.lost)
+            if lost and not self._ff_lost:
+                self.flagfit.reset()
+            self._ff_lost = lost
+            self.flagfit.on_packet(t_us / 1e6, self._last_sent, (o.gx, o.gy), vxy, self.off, bool(o.ex), bool(o.ey))
+            if self.flagfit.n_fits != self._ff_fits:
+                self._ff_fits = self.flagfit.n_fits
+                self._apply_flagfit()
         rx, ry = self.trust.contains(o.gx + self.off, o.gy + self.off)
         iv.n_pk += 1
         iv.n_hit += hit
@@ -410,7 +436,7 @@ class Actor:
         if (self.decide == "snapshot" and self._dec_cmd is not None and self.prev is not None
                 and self.mode == self._dec_mode and self.sb.snapshot_id == self._dec_snap
                 and t_us - self._dec_t_us < self.decide_max_us):
-            o = self._pert.lead if self._pert is not None else None
+            o = self._lead_entry()
             every = int(o.get("resend_every", self.resend_every)) if o else self.resend_every
             if self.n_ticks % max(1, every) == 0:
                 cx, cy = self._dec_cmd
@@ -481,13 +507,48 @@ class Actor:
         tol = self.explore.tolerance_px() if self.explore is not None else self.two_T
         return float(max(1.0, min(self.a_max, k * tol)))
 
-    def _lead_cfg(self) -> tuple[str, float, bool]:
-        """(method, tau_ms, continuous): the config's, or a `lead` perturbation block's override (experiments)."""
+    def _lead_entry(self) -> dict | None:
+        """The active lead override: a `lead` perturbation block (experiments) or the speed schedule entry."""
         o = self._pert.lead if self._pert is not None else None
         if o:
-            return (str(o.get("method", self.lead_method)), float(o.get("tau_ms", self.lead_tau_ms)),
-                    bool(o.get("continuous", False)))
-        return self.lead_method, self.lead_tau_ms, self.lead_continuous
+            return o
+        if not self.lead_schedule:
+            return None
+        if self.lead_schedule_by == "pace":  # blind: the green's measured pace stands in for the unknown setting
+            pace = self._pace_ema
+            for e in self.lead_schedule:
+                if np.isnan(pace) or pace >= float(e.get("min_pace_px_s", 0.0)):
+                    return e
+            return self.lead_schedule[-1]
+        sp = float(self.cfg["app"]["speed"])
+        for e in self.lead_schedule:
+            if sp <= float(e.get("max_speed", 1e9)):
+                return e
+        return self.lead_schedule[-1]
+
+    def _lead_cfg(self) -> tuple[str, float, bool]:
+        """(method, tau_ms, continuous) from the override / schedule / config; tau from the flag fit if applied."""
+        e = self._lead_entry()
+        method = str(e.get("method", self.lead_method)) if e else self.lead_method
+        tau = float(e.get("tau_ms", self.lead_tau_ms)) if e else self.lead_tau_ms
+        cont = bool(e.get("continuous", False)) if e else self.lead_continuous
+        if (self.flagfit is not None and self.ff_apply["apply_tau"] and np.isfinite(self.flagfit.tau_ms)
+                and not (self._pert is not None and self._pert.lead)):
+            tau = float(np.clip(self.flagfit.tau_ms, 20.0, 120.0))
+        return method, tau, cont
+
+    def _apply_flagfit(self) -> None:
+        """Use the flag fit's accepted per-axis estimates: extra offset -> fast offset layer, tolerance -> cap."""
+        ff = self.flagfit
+        for ax in (0, 1):
+            if not ff.accepted[ax]:
+                continue
+            if self.ff_apply["apply_offset"] and self.fast is not None and not self.fast.lost[ax]:
+                self.fast.c[ax] = float(np.clip(ff.c[ax], -self.fast.max_px, self.fast.max_px))
+        if self.ff_apply["apply_tol"] and self.explore is not None and any(ff.accepted):
+            w = ff.tolerance_px()
+            if np.isfinite(w):
+                self.explore.known_tol_px = float(np.clip(w, 1.0, 60.0))
 
     def _lead(self) -> tuple[float, float]:
         """Feed-forward lead (px): snapshot velocity x the identified snapshot lag (config lead.tau_ms)."""
@@ -587,6 +648,11 @@ class Actor:
             "lead_tau_ms": self._lead_cfg()[1],
             "lead_method": self._lead_cfg()[0] + ("+cont" if self._lead_cfg()[2] else ""),
             "a_max_eff": self._a_eff_last,
+            "ff_c_x": float(self.flagfit.c[0]) if self.flagfit is not None else float("nan"),
+            "ff_c_y": float(self.flagfit.c[1]) if self.flagfit is not None else float("nan"),
+            "ff_W": self.flagfit.tolerance_px() if self.flagfit is not None else float("nan"),
+            "ff_tau_ms": float(self.flagfit.tau_ms) if self.flagfit is not None else float("nan"),
+            "pace_px_s": self._pace_ema,
             "explore_k": self._k_last if self.explore is not None else 1.0,
             "explore_rearms": self.explore.n_rearms if self.explore is not None else 0,
             "tol_est_px": self.explore.tolerance_px() if self.explore is not None else float("nan"),

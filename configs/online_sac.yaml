@@ -179,3 +179,14 @@ explore:                      # exploration schedule (chase/online/explore.py); 
   min_rearm_gap_s: 5.0
   cap_frac: 0.1               # noise std capped at cap_frac x estimated tolerance 2T
   tol_fallback_px: 37.6
+
+flagfit:                      # online system identification from the hit flags (chase/online/flagfit.py); off by default
+  enabled: false
+  window: 900                 # packets (~15 s)
+  every_s: 1.0
+  min_hits: 30                # an axis's estimate is accepted only with enough hits AND misses in the window
+  min_misses: 15
+  ema: 0.5
+  apply_offset: false         # accepted extra offset -> the fast offset layer (blind size changes)
+  apply_tau: false            # accepted lag -> the lead's tau (clipped 20-120 ms)
+  apply_tol: false            # accepted tolerance -> exploration cap and tol-scaled residual

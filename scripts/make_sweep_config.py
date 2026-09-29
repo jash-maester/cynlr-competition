@@ -28,6 +28,23 @@ GRIDS = {
 }
 
 
+# Speed-scheduled lead, from the case studies (28-29 Sep): at speeds 100-150 two-point 45 ms with intra-snapshot
+# extrapolation at a 24 ms resend (100/20: 0.97 -> 0.47 %, 100/10: 0.64 -> 0.40 %); 200-450 the sweep default
+# (informed sweeps already <= 1 %); 500 quadratic 70 ms + extrapolation at 24 ms (500/30: 49.7 -> 19.8 %).
+# Blind runs key it on the green's measured pace (blind sweep 3 medians: speed 100 ~200 px/s, 200 ~100, 300 ~70,
+# 400 ~57, 500 ~51).
+LEAD_SCHEDULE_SPEED = [
+    {"max_speed": 150, "method": "twopoint", "tau_ms": 45.0, "continuous": True, "resend_every": 3},
+    {"max_speed": 450, "method": "twopoint", "tau_ms": 45.0, "continuous": False},
+    {"max_speed": 10000, "method": "poly2", "tau_ms": 70.0, "continuous": True, "resend_every": 3},
+]
+LEAD_SCHEDULE_PACE = [
+    {"min_pace_px_s": 150, **LEAD_SCHEDULE_SPEED[0]},
+    {"min_pace_px_s": 53, **LEAD_SCHEDULE_SPEED[1]},
+    {"min_pace_px_s": 0, **LEAD_SCHEDULE_SPEED[2]},
+]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--grid", choices=sorted(GRIDS), default="coarse")
@@ -40,6 +57,10 @@ def main() -> None:
     ap.add_argument("--lead-method", default="twopoint", choices=("twopoint", "poly2"))
     ap.add_argument("--lead-tau-ms", type=float, default=45.0)
     ap.add_argument("--lost-rate", type=float, default=0.0, help="explore.lost_rate: tolerance estimate relaxes below it")
+    ap.add_argument("--lead-schedule", action="store_true",
+                    help="speed-scheduled lead (case studies 28 Sep): keyed on the app speed, or on the measured pace if --blind")
+    ap.add_argument("--flagfit", choices=("off", "log", "apply"), default="off",
+                    help="online flag fit: log = estimates in the metrics only; apply = offset, lag and tolerance used")
     ap.add_argument("--settle-s", type=float, default=30.0)
     ap.add_argument("--train-s", type=float, default=90.0)
     ap.add_argument("--eval-s", type=float, default=60.0)
@@ -78,14 +99,19 @@ def main() -> None:
         "probe": {"on_connect": False}, "trust": {"hi_init": [1200, 790], "grow_px": 0},
         "schedule": {"echo_at_start": False, "echo_every_min": 0, "eval_every_min": 0},
         "learner": {"init_from": a.init_from, **({"utd": 0.0} if a.freeze else {})},
-        "lead": {"enabled": True, "method": a.lead_method, "tau_ms": a.lead_tau_ms},
+        "lead": {"enabled": True, "method": a.lead_method, "tau_ms": a.lead_tau_ms,
+                 **({"schedule": LEAD_SCHEDULE_PACE if a.blind else LEAD_SCHEDULE_SPEED,
+                     "schedule_by": "pace" if a.blind else "setting"} if a.lead_schedule else {})},
+        **({"flagfit": {"enabled": True, **({"apply_offset": True, "apply_tau": True, "apply_tol": True}
+                                            if a.flagfit == "apply" else {})}} if a.flagfit != "off" else {}),
         "explore": {"enabled": True, "t_decay_s": 10.0, **({"known_tol": False} if a.blind else {}),
                     **({"lost_rate": a.lost_rate} if a.lost_rate > 0 else {})},
         **({"adapt": {"enabled": True, **({"wide_search": True, "lock_on": True} if a.fast_v2 else {})}}
            if a.fast else {}),
         "action": {"tol_scale": a.tol_scale},
         "perturb": {"seed": a.seed, "schedule": sched},
-        "sweep": {"grid": "cells" if a.cells else a.grid, "blind": a.blind, "frozen": a.freeze, "phases_s": {"settle": a.settle_s, "train": a.train_s,
+        "sweep": {"grid": "cells" if a.cells else a.grid, "blind": a.blind, "lead_schedule": a.lead_schedule,
+                  "flagfit": a.flagfit, "frozen": a.freeze, "phases_s": {"settle": a.settle_s, "train": a.train_s,
                                                                   "eval": a.eval_s, "echo": a.echo_s},
                   "cells": table},
     }
