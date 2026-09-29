@@ -574,9 +574,14 @@ class Actor:
             # size from the total offset (round(0.56 size) - 20), 2T from the flag fit.
             if np.isfinite(self._pace_ema) and self._pace_ema > 0:
                 self.sb.speed = float(np.clip(24000.0 / self._pace_ema, 100.0, 500.0))
-            if all(ff.accepted):
-                tot = self.off + float(np.mean(ff.c))
+            # size from the offset actually applied: the fast layer's c (set from the fit when it is accepted, and
+            # still re-centred on the hits when it is not). The fit's own c freezes in all-hit windows at whatever the
+            # last transition left (b500_v3 29 Sep: size fed as 10 at 200/50 after 500/30)
+            c_used = self.fast.c if self.fast is not None else (ff.c if all(ff.accepted) else None)
+            if c_used is not None:
+                tot = self.off + float(np.mean(c_used))
                 self.sb.size = float(np.clip((tot + 20.0) / 0.56, 10.0, 100.0))
+            if all(ff.accepted):
                 if np.isfinite(w) and self._tight:
                     # tight tolerance: invert 2T = 2 (0.1 size + 56 (1 - (speed - 100) / 400)) / 2.5 for the speed,
                     # far sharper there than the pace (d2T/dspeed = 0.11 px per unit)
