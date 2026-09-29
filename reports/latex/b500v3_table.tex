@@ -1,0 +1,11 @@
+\begin{table}[H]\centering\small
+\caption{Speed-500 blind rerun: the same six cells as Table~\ref{tab:b500} (each speed-500 cell a blind jump from 200/50). Eval error \%, and the mean of train and eval over the three speed-500 cells.}
+\label{tab:b500v3}
+\begin{tabular}{lrrrrrr}\toprule
+cell & not fed & fed & lead by tol. & + calib. 0.67 & informed & informed (rep.)\\\midrule
+500/30 (2.4\,px) & 35.4 & 26.2 & 29.4 & 31.1 & 23.7 & 22.7\\
+500/50 (4.0\,px) & 27.4 & 7.3 & 9.3 & 6.4 & 4.7 & 4.1\\
+500/70 (5.6\,px) & 22.4 & 13.0 & 5.7 & 12.3 & 3.6 & 8.4\\
+\midrule
+train+eval mean & 26.3 & 20.3 & \textbf{13.8} & 17.6 & 10.7 & 12.2\\
+\bottomrule\end{tabular}\end{table}

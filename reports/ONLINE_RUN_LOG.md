@@ -747,3 +747,11 @@ Speed-500 cells:
 - The calibration does not help, so it is dropped (factor 1.0).
 - Single 60 s eval cells vary by ±4 points: the informed repeat at 500/70 gave 3.6 vs 8.4 %.
 - Blind sweep 6 was restarted at 21:35 without the calibration. The first attempt is kept as `sweep_coarse_blind6_aborted`; the first b500_v3 attempt as `b500_v3_aborted`.
+
+**Blind sweep 6 (21:35–23:22 IST): mean eval 19.3 % (8/25 ≤1 %), invalidated by an app backlog.**
+- 21:53–22:21: 28–44 packets/s instead of ~60.
+- 9 cells failed, mean 34.3 %: 300/100 84 %, 500/70 79 %, 400/50 59 %, 200/100 36 %.
+- **Cause:** after the blind jump to 300/70, the fit read W = 5 px (true 28), because only the sliver where the old command overlaps the new band hit. That latched the speed-500 lead, whose extrapolated resend backed up the app at speed 300. The backlog kept the estimates wrong, and it only cleared at the 200/50 anchor.
+- **Outside the backlog:** speeds 100–400 averaged 1.2 % (15 cells). 500/50 was 14.5 / 19.2 / 16.7 % (blind 5: 5.2 %), which is open.
+- **Fix (135eda0):** strict tight entry (3 consecutive fits, pace < 62 px/s, not lost; exit above 72 px/s) and a backlog guard (extrapolation off below 38 pk/s, on above 52).
+- **Blind sweep 7** with both fixes started 23:22 IST.

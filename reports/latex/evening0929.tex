@@ -1,0 +1,64 @@
+\section{Evening (29 September): blind speed 500}
+\label{sec:evening0929}
+\subsection{Why the tolerance estimate is high at speed 500}
+The fit sees the hit band in the agent's own coordinates: the command minus the \emph{predicted} green. The app
+scores against the live green, so the lead's prediction error widens the band by a few pixels. At wide
+tolerances this is negligible; at speed 500 it is comparable to $2T$.
+\begin{itemize}
+\item Offline on the informed speed-500 eval windows, the fitted half-width is about twice the formula's $2T$
+  (500/50: 7--9\,px against 4.0; 500/30: 4.5--5 against 2.4).
+\item Using the displayed blue (recovered from bytes 8--9) instead of the sent command, or a fixed lag, changes
+  little.
+\item A noise-aware maximum-likelihood fit (a box convolved with a Gaussian) does not recover $2T$ either: the width
+  and the blur are confounded.
+\end{itemize}
+
+\subsection{The actual cause: the lead choice}
+Comparing the logged internals of the blind and informed speed-500 runs showed the blind agent running the
+\emph{two-point} lead at 500/70. At speed 500 the pace EMA swings between 41 and 59\,px/s, which overlaps speed 400
+(median 57), so the pace threshold put much of the speed-500 time in the wrong band.
+
+\textbf{Fix:} a latched tight-tolerance regime picks the speed-500 lead. It is entered when a fit with misses gives
+$W\le8$\,px and left when $W>10$\,px. Two related changes:
+\begin{itemize}
+\item In the tight regime the speed fed to the policy comes from inverting the $2T$ formula, which is far sharper
+  there than the pace.
+\item The size is fed from the offset actually applied: the fit's own centre freezes in all-hit windows.
+\end{itemize}
+A calibration of small tolerance estimates ($\times0.67$) was tested alongside.
+
+\subsection{Rerun on the speed-500 cells (20:23--21:31 IST)}
+\input{b500v3_table.tex}
+\begin{itemize}
+\item \textbf{The lead choice closes most of the gap}: 20.3 $\to$ 13.8\,\% (train+eval mean), against 10.7--12.2\,\%
+  informed. 500/70: 13.0 $\to$ 5.7\,\%.
+\item \textbf{The tolerance calibration did not help} (17.7\,\%) and was dropped.
+\item One-minute eval cells vary by about $\pm4$ points: the two informed runs gave 3.6 and 8.4\,\% at 500/70.
+\end{itemize}
+
+\subsection{Blind sweep 6: an app backlog}
+Blind sweep 6 (21:35--23:22) used the lead-by-tolerance rule on the full grid. Mean eval error 19.3\,\% (blind 5:
+7.0\,\%), for a specific reason (Table~\ref{tab:blind6}).
+\begin{itemize}
+\item From 21:53 to 22:21 the app ran at 28--44 packets/s instead of $\sim$60, and every cell in that window failed
+  (mean 34.3\,\% over 9 cells).
+\item It started at 300/70. Right after a blind size change the offset is wrong, so hits come only from the sliver
+  where the old command overlaps the new band. The fit read $W=5$\,px there (true 28), which latched the speed-500
+  lead.
+\item That lead re-aims the command between snapshots. At speed 300 the green is faster than at 500, so the command
+  changes more and the app backs up (the backlog effect of the case studies).
+\item The backlog caused more misses and worse estimates, which kept the regime latched. It cleared at the easy
+  200/50 anchor.
+\item Outside the backlog, cells at speeds 100--400 averaged 1.2\,\% (15 cells). The speed-500 cells were worse than
+  in blind 5 (500/50: 14.5--19.2\,\% against 5.2\,\%), a point still open.
+\end{itemize}
+\input{blind6_table.tex}
+
+\textbf{Fixes, in blind sweep 7} (started 23:22 IST, unattended):
+\begin{itemize}
+\item \textbf{Strict entry} to the tight regime: three consecutive qualifying fits, a pace EMA below 62\,px/s (speed
+  300 runs at $\sim$70), and the offset layer not lost. It is left above 72\,px/s.
+\item \textbf{Backlog guard}: the extrapolated resend is switched off while the app delivers fewer than 38
+  packets/s, and back on above 52.
+\end{itemize}
+Blind sweep 7's result will be added when it completes.
