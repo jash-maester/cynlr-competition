@@ -16,7 +16,7 @@ lead:
   - {min_pace_px_s: 53, max_speed: 450, method: twopoint, tau_ms: 45.0, continuous: false}
   - {min_pace_px_s: 0, max_speed: 10000, method: poly2, tau_ms: 70.0, continuous: true, resend_every: 3}
   schedule_by: pace
-flagfit: {enabled: true, apply_offset: true, apply_tau: true, apply_tol: true}
+flagfit: {enabled: true, apply_offset: true, apply_tol: true}
 explore: {enabled: true, t_decay_s: 10.0, known_tol: false, lost_rate: 0.2}
 adapt: {enabled: true, wide_search: true, lock_on: true}
 action: {tol_scale: 1.0}
