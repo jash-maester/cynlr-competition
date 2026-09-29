@@ -604,3 +604,51 @@ sweep_coarse: 30 cells × 210 s, ends ~21:22 IST. Warm start from slow_500_s10 (
   - a speed-scheduled lead as the informed default (fast: two-point 45–70 ms, no extrapolation; slow: quadratic 70–90 ms plus 24 ms extrapolation);
   - online estimation of τ from the flags (for blind speed changes);
   - the flag-based offset / tolerance estimator for blind mode.
+
+## Per-speed lead and online flag fit (29 Sep)
+
+**Built (commits e671620 and the one after):**
+- `chase/online/flagfit.py`: online system identification from the hit flags.
+  - Per axis and per candidate lag τ, it finds the interval [c−W, c+W] of `cmd − g − v·τ − off` that best separates hits from misses (Kadane over the sorted residuals).
+  - The fit is accepted only with ≥30 hits and ≥15 misses on that axis in the last ~15 s, then EMA-smoothed.
+  - The window is dropped when the fast offset layer loses the target.
+- Speed-scheduled lead (`lead.schedule`), keyed on the app speed (informed) or the measured green pace (blind):
+
+| App speed | Blind: pace | Lead |
+|---|---|---|
+| 100–150 | ≥150 px/s | two-point 45 ms + extrapolation, 24 ms resend |
+| 200–450 | 53–150 | two-point 45 ms |
+| 500 | <53 | quadratic 70 ms + extrapolation, 24 ms resend |
+
+- Measured green pace per speed (blind sweep 3 medians): 100 → ~200 px/s, 200 → ~100, 300 → ~70, 400 → ~57, 500 → ~51.
+
+**Run A: `sweep_coarse_sched` (07:49–09:35 IST).** Informed coarse sweep with the per-speed lead. The flag fit was logged only. Initialised from the full sweep's checkpoint.
+
+| | Full sweep (coarse cells) | Coarse (old) | **Per-speed lead** |
+|---|---|---|---|
+| Mean eval error | 7.72 % | 12.25 % | **5.20 %** |
+| Median | 0.34 % | 0.33 % | **0.25 %** |
+| Cells ≤1 % | 17/25 | 17/25 | **19/25** |
+
+Speed-500 cells:
+
+| Size | Full sweep | Per-speed lead |
+|---|---|---|
+| 10 | 97.7 % | 91.9 % |
+| 30 | 48.1 % | **23.1 %** |
+| 50 | 21.1 % | **2.4 %** |
+| 70 | 15.8 % | **1.5 %** |
+| 100 | 0.8 % | **0.2 %** |
+
+- Speed 100 stays at 0.2–0.4 %. 100/100 is 1.1 % (echo 6.2 %).
+- **The one regression, 400/100 at 5.3 % (train 0.08 %), is a box-edge effect.**
+  - During the eval the green went down to y ≈ 825, and the size-100 offset (+36 px) puts the target beyond the trust box's y limit of 790 px. 47 % of the y commands in the miss window sat at 790.
+  - It is path luck in that one minute. It is not the lead.
+- **Flag fit, logged only:**
+  - The tolerance estimate is close at wide tolerances (200/50: 29–36 px vs 2T 37.6) and high at 500/50 (6–7 px vs 4.0).
+  - The lag estimate is too noisy to use live (5–80 ms from fit to fit). Blind sweep 4 therefore applies the offset and tolerance only.
+
+**Run B: `sweep_coarse_blind4` started 09:36 IST.** Blind coarse sweep with:
+- the pace-scheduled lead;
+- the flag fit applied to the offset (per accepted axis, not while lost) and the tolerance;
+- the fast offset layer's wide search / lock-on for the lost state.
