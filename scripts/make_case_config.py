@@ -15,6 +15,10 @@ Variants (lead overrides, see chase/online/perturb.py `lead` blocks):
               must stay under the app's 30 ms idle reset, so 24 ms is the gentlest usable rate at an 8 ms tick)
     q70cg     quadratic 70 ms, extrapolation at 24 ms resend
     q90       quadratic lead, tau 90 ms
+    q90cg     quadratic 90 ms, extrapolation at 24 ms resend (speed-500 push, 29 Sep)
+    q110cg    quadratic 110 ms, extrapolation at 24 ms resend
+    q90c      quadratic 90 ms, extrapolation at 16 ms resend
+    tp90cg    two-point 90 ms, extrapolation at 24 ms resend
     echo      plain copying (reference)
 """
 from __future__ import annotations
@@ -34,6 +38,10 @@ VARIANTS = {
     "tp45cg": {"method": "twopoint", "tau_ms": 45.0, "continuous": True, "resend_every": 3},  # gentle: 24 ms
     "q70cg": {"method": "poly2", "tau_ms": 70.0, "continuous": True, "resend_every": 3},
     "q90": {"method": "poly2", "tau_ms": 90.0, "continuous": False},
+    "q90cg": {"method": "poly2", "tau_ms": 90.0, "continuous": True, "resend_every": 3},
+    "q110cg": {"method": "poly2", "tau_ms": 110.0, "continuous": True, "resend_every": 3},
+    "q90c": {"method": "poly2", "tau_ms": 90.0, "continuous": True},
+    "tp90cg": {"method": "twopoint", "tau_ms": 90.0, "continuous": True, "resend_every": 3},
     "echo": None,
 }
 

@@ -55,6 +55,7 @@ class FlagFit:
         self.tau_ms = float("nan")
         self.n_fits = 0
         self.accepted = [False, False]
+        self.relaxed = [False, False]
 
     def on_packet(self, t_s: float, cmd: tuple[float, float] | None, g: tuple[float, float], v_px_ms: tuple[float, float],
                   off: float, ex: bool, ey: bool) -> None:
@@ -74,7 +75,21 @@ class FlagFit:
         n_miss = len(B) - n_hit
         ok = (n_hit >= self.min_hits) & (n_miss >= self.min_misses)
         self.accepted = [bool(ok[0]), bool(ok[1])]
+        # nearly all hits: the interval's edges are not observable, but every hit lies inside it, so the hits' spread
+        # around the current centre is a lower bound on W. Without it W stayed at the last tight cell's value (Run A /
+        # blind 4, 29 Sep: 2.2 px carried from 500/50 into 200/30, true 36 px)
+        self.relaxed = [False, False]
+        tau0 = 50.0 if np.isnan(self.tau_ms) else self.tau_ms
+        for ax in (0, 1):
+            if not ok[ax] and n_hit[ax] >= self.min_hits and n_miss[ax] < self.min_misses:
+                r = base[hits[:, ax], ax] - v[hits[:, ax], ax] * tau0
+                lb = float(np.percentile(np.abs(r - self.c[ax]), 98))
+                if np.isnan(self.W[ax]) or self.W[ax] < lb:
+                    self.W[ax] = lb
+                    self.relaxed[ax] = True
         if not ok.any():
+            if any(self.relaxed):
+                self.n_fits += 1
             return
         best = None
         for tau in self.taus:

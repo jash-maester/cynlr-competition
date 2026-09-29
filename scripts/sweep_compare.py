@@ -22,7 +22,7 @@ def cells(path: str) -> dict[tuple[int, int], float]:
     rows = json.loads(Path(path).read_text(encoding="utf-8"))
     rows = rows["cells"] if isinstance(rows, dict) else rows
     for c in sorted(rows, key=lambda c: (c.get("anchor", False), c["i"])):
-        k = (int(c["speed"]), int(round(c["size"])))
+        k = (int(c["speed"]), round(c["size"]))
         if k[0] in SPEEDS and k[1] in SIZES and k not in out and c.get("err_eval") is not None:
             out[k] = float(c["err_eval"])
     return out

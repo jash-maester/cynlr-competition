@@ -115,7 +115,9 @@ def main() -> None:
     labels = {"base": "two-point 45 ms", "tp70": "two-point 70 ms", "q45": "quadratic 45 ms", "q70": "quadratic 70 ms",
               "tp45c": "two-point 45 ms + extrap.", "q70c": "quadratic 70 ms + extrap.", "echo": "echo (copy)",
               "tp45cg": "two-point 45 + extrap. 24 ms", "tp45cg4": "two-point 45 + extrap. 32 ms",
-              "q70cg": "quadratic 70 + extrap. 24 ms", "q90": "quadratic 90 ms"}
+              "q70cg": "quadratic 70 + extrap. 24 ms", "q90": "quadratic 90 ms",
+              "q90cg": "quadratic 90 + extrap. 24 ms", "q110cg": "quadratic 110 + extrap. 24 ms",
+              "q90c": "quadratic 90 + extrap. 16 ms", "tp90cg": "two-point 90 + extrap. 24 ms"}
     print(f"== case {r['setting']}")
     print(" variant                    | error % | vs base (mean +- sd, better rounds) | per round | <300 300-450 450-600 >600 | pk/s chg/s age")
     for v, x in r["variants"].items():

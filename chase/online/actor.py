@@ -147,7 +147,8 @@ class Actor:
         ffc = cfg.get("flagfit") or {}
         self.flagfit = FlagFit(**{k: v for k, v in ffc.items() if k in ("window", "every_s", "min_hits", "min_misses",
                                                                           "ema")}) if ffc.get("enabled") else None
-        self.ff_apply = {k: bool(ffc.get(k, False)) for k in ("apply_offset", "apply_tau", "apply_tol")}
+        self.ff_apply = {k: bool(ffc.get(k, False)) for k in ("apply_offset", "apply_tau", "apply_tol",
+                                                                     "feed_state")}
         self._ff_fits = 0
         self._ff_lost = False
         exc = cfg.get("explore") or {}
@@ -545,10 +546,20 @@ class Actor:
                 continue
             if self.ff_apply["apply_offset"] and self.fast is not None and not self.fast.lost[ax]:
                 self.fast.c[ax] = float(np.clip(ff.c[ax], -self.fast.max_px, self.fast.max_px))
-        if self.ff_apply["apply_tol"] and self.explore is not None and any(ff.accepted):
-            w = ff.tolerance_px()
+        w = ff.tolerance_px()
+        if self.ff_apply["apply_tol"] and self.explore is not None and np.isfinite(w):
+            self.explore.known_tol_px = float(np.clip(w, 1.0, 60.0))
+        if self.ff_apply["feed_state"]:
+            # blind: the policy's size / speed inputs and the reward's 2T otherwise stay at the last informed
+            # setting (at 500/50 the policy was told 200/50). Speed from the green pace (~24000 / speed px/s),
+            # size from the total offset (round(0.56 size) - 20), 2T from the flag fit.
+            if np.isfinite(self._pace_ema) and self._pace_ema > 0:
+                self.sb.speed = float(np.clip(24000.0 / self._pace_ema, 100.0, 500.0))
+            if all(ff.accepted):
+                tot = self.off + float(np.mean(ff.c))
+                self.sb.size = float(np.clip((tot + 20.0) / 0.56, 10.0, 100.0))
             if np.isfinite(w):
-                self.explore.known_tol_px = float(np.clip(w, 1.0, 60.0))
+                self.rew.two_T = float(np.clip(w, 1.0, 60.0))
 
     def _lead(self) -> tuple[float, float]:
         """Feed-forward lead (px): snapshot velocity x the identified snapshot lag (config lead.tau_ms)."""
@@ -653,6 +664,7 @@ class Actor:
             "ff_W": self.flagfit.tolerance_px() if self.flagfit is not None else float("nan"),
             "ff_tau_ms": float(self.flagfit.tau_ms) if self.flagfit is not None else float("nan"),
             "pace_px_s": self._pace_ema,
+            "state_speed": float(self.sb.speed), "state_size": float(self.sb.size), "rew_two_T": float(self.rew.two_T),
             "explore_k": self._k_last if self.explore is not None else 1.0,
             "explore_rearms": self.explore.n_rearms if self.explore is not None else 0,
             "tol_est_px": self.explore.tolerance_px() if self.explore is not None else float("nan"),

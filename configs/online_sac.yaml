@@ -190,3 +190,4 @@ flagfit:                      # online system identification from the hit flags 
   apply_offset: false         # accepted extra offset -> the fast offset layer (blind size changes)
   apply_tau: false            # accepted lag -> the lead's tau (clipped 20-120 ms)
   apply_tol: false            # accepted tolerance -> exploration cap and tol-scaled residual
+  feed_state: false           # blind: policy size/speed inputs from offset/pace estimates, reward 2T from the fit
