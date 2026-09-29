@@ -718,3 +718,32 @@ Speed-500 cells:
 **Next:**
 - correct the flag fit's tolerance at speed 500 (1.5× too high: it sets the residual range and exploration cap);
 - report the reachable-packet error for large sizes.
+
+## Evening (29 Sep): blind speed 500, tolerance and lead choice
+
+**Diagnosis:**
+- **The tolerance estimate is inflated by the lead's prediction error.**
+  - The fit sees the hit band in the agent's own coordinates (command − predicted green). Its half-width at speed 500 is ~2× the formula's 2T offline (500/50: 7–9 px vs 4.0; 500/30: 4.5–5 vs 2.4).
+  - Using the displayed blue (from f8/f9) or a fixed lag changes little.
+  - A noise-aware ML fit (box convolved with a Gaussian) does not recover 2T either.
+- **The main cause of the blind speed-500 gap was the lead choice.** At speed 500 the pace EMA swings 41–59 px/s, overlapping speed 400. b500_feed ran the two-point lead in the 500/70 eval (13.0 % vs informed 3.6 %).
+
+**Fix (a54ec66, 79e2805):**
+- The speed-500 lead is picked by a latched tight regime: entered when a fit with misses gives W ≤ 8 px, left when W > 10 px.
+- In the tight regime, the speed fed to the policy comes from inverting the 2T formula.
+- The size is fed from the applied offset (fast layer), because the fit's c freezes in all-hit windows.
+- Optional calibration `tol_calib_factor` (×0.67 for W < 10 px).
+
+**Rerun of the b500 cells (20:23–21:31 IST).** Eval error %, then the mean of train + eval over the three speed-500 cells:
+
+| Cell | Not fed | Fed (13:09) | **Lead by tolerance** | + calibration 0.67 | Informed | Informed repeat |
+|---|---|---|---|---|---|---|
+| 500/30 | 35.4 | 26.2 | 29.4 | 31.2 | 23.7 | 22.7 |
+| 500/50 | 27.4 | 7.3 | 9.3 | 6.4 | 4.7 | 4.1 |
+| 500/70 | 22.4 | 13.0 | **5.7** | 12.3 | 3.6 | 8.4 |
+| train+eval mean | 26.3 | 20.3 | **13.8** | 17.7 | 10.7 | 12.2 |
+
+- The lead choice closes most of the remaining gap.
+- The calibration does not help, so it is dropped (factor 1.0).
+- Single 60 s eval cells vary by ±4 points: the informed repeat at 500/70 gave 3.6 vs 8.4 %.
+- Blind sweep 6 was restarted at 21:35 without the calibration. The first attempt is kept as `sweep_coarse_blind6_aborted`; the first b500_v3 attempt as `b500_v3_aborted`.
