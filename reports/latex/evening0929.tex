@@ -54,6 +54,13 @@ Blind sweep 6 (21:35--23:22) used the lead-by-tolerance rule on the full grid. M
 \end{itemize}
 \input{blind6_table.tex}
 
+\textbf{Correction (30 Sep, from the laptop's event log).} The Windows System log records a power-source change at
+21:52:45 and back at 22:20:29 on 29 Sep: the laptop ran on battery for exactly the backlog window (21:53--22:21).
+On battery the CPU is throttled and the app fell to 28--44 packets/s; it recovered within a minute of the charger
+returning. The tight-regime misfire at 300/70 was real (the fit read $W=5$\,px), but the collapse of the whole
+window, and its sudden end, are explained by the power change. The two fixes below remain useful safeguards; the
+repeat campaign (§\ref{sec:seeds}) shows the same stall with both fixes in place whenever the laptop is on battery.
+
 \textbf{Fixes, in blind sweep 7} (started 23:22 IST, unattended):
 \begin{itemize}
 \item \textbf{Strict entry} to the tight regime: three consecutive qualifying fits, a pace EMA below 62\,px/s (speed

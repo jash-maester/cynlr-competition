@@ -771,3 +771,31 @@ Speed-500 cells:
 | Blind 3 | 11.82 % | 5.23 % |
 
 Full table: `reports/latex/standing_table.tex`.
+
+## Correction and repeat campaign status (30 Sep, 23:00 IST)
+
+**The blind sweep 6 backlog was a power event.** The Windows System log (Kernel-Power, "Power source change") shows the laptop on battery from 21:52:45 to 22:20:29 on 29 Sep. That is exactly the backlog window (21:53–22:21).
+- The tight-regime misfire at 300/70 was real.
+- The throttled CPU on battery explains the whole-window collapse and its sudden end.
+- The strict entry and backlog guard stay in as safeguards.
+
+**Repeat campaign (campaign 8, from 10:06 IST):** 5 of 10 runs done by 23:00 (inf s21–s23, blind s21–s22), all rc=0.
+
+**Two app stalls, both on battery:**
+
+| On battery | Stall | Run | Cells affected |
+|---|---|---|---|
+| 15:33:50–15:46:23 | 15:33–15:47 | rep_inf_s22 | 400/30, 200/100, anchor 200/50 |
+| 17:07:11–17:24:40 | 17:05–17:23 | rep_blind_s22 | 300/50, 400/70, 100/30, 300/10, 400/50 |
+
+- During a stall: applied commands fell to 0–50 %, packets/s dropped, speed clicks did not take (pace stuck near speed 500), and even echo failed.
+- `scripts/seed_summary.py` now flags cells with a metrics row below 50 % applied and reports a "clean" view without them.
+
+**Partial results (clean view: reachable packets, stalled cells out, mean without 500/10):**
+
+| | Mean | Speeds 100–400 | Speed 500, sizes 30–100 |
+|---|---|---|---|
+| Informed (3 seeds) | 1.49 ± 0.29 % | 0.15 ± 0.02 % | 8.0 ± 1.8 % |
+| Blind (2 seeds) | 3.09 ± 0.47 % | 0.66 ± 0.20 % | 13.6 ± 0.5 % |
+
+- Paired blind − informed: +1.76 ± 0.40 points.
