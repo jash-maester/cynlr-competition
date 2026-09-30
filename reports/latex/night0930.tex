@@ -1,0 +1,48 @@
+\section{Blind sweep 7 and where things stand (30 September)}
+\label{sec:night0930}
+\subsection{Blind sweep 7}
+Blind sweep 7 (29 Sep 23:22 -- 30 Sep 01:08 IST) added the two fixes from §\ref{sec:evening0929}: strict entry to
+the tight regime and the backlog guard (Table~\ref{tab:cmpblind7}, Fig.~\ref{fig:cmpblind7}).
+\begin{itemize}
+\item \textbf{The backlog did not recur.} The guard switched the extrapolation off about ten times for 1--10\,s each
+  (the rate touching 38 packets/s). The median rate was 57 packets/s and the lowest 30\,s mean 43.
+\item \textbf{Mean eval error 6.91\,\%}, the best blind mean so far (blind 5: 6.96\,\%). Speeds 100--400 on reachable
+  packets: 0.56\,\% (blind 5: 0.54\,\%).
+\item \textbf{Speed 500}: 500/50 5.7\,\%, 500/70 7.8\,\%, 500/100 0.5\,\% (blind 6 outside the backlog: 14.5--19.2\,\%
+  at 500/50). 500/30 is at 39\,\% (informed $\sim$23\,\%).
+\item \textbf{Cells $\le$1\,\%: 13/25}, against 17 in blind 5. Most of the difference is 1--3\,\% cells:
+  \begin{itemize}
+  \item three are the bottom edge (100/70 4.3 $\to$ 0.9\,\%, 400/70 2.7 $\to$ 0.1\,\%, 100/100 2.7 $\to$ 0.2\,\% on
+    reachable packets);
+  \item the others (300/10--300/50, 400/30, 200/100) sit at 1.0--1.9\,\%, within the $\pm$1--2 point spread of a
+    60\,s eval between runs.
+  \end{itemize}
+\item The tight regime still latched briefly at 400/30 (half the rows) and 400/70 (a sixth). Those cells stayed at
+  1.8 and 0.1\,\% (reachable), since the guard kept the app responsive.
+\end{itemize}
+\input{cmp_blind7_table.tex}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/cmp_blind7.png}
+\caption{Blind sweeps 3--7 and the informed per-speed-lead sweeps, per coarse cell (eval error, log scale).}
+\label{fig:cmpblind7}
+\end{figure}
+
+\subsection{Where things stand}
+\input{standing_table.tex}
+\begin{itemize}
+\item \textbf{Informed} (the agent is told the setting): 0.13\,\% at speeds 100--400 on reachable packets, 21 of 25
+  cells $\le$1\,\%. Speed 500: sizes 50--100 at 0.2--5.5\,\%, size 30 at $\sim$23\,\%.
+\item \textbf{Blind} (settings changed without telling the agent): from 15.9\,\% mean (blind 3) to 6.9\,\% (blind 7).
+  At speeds 100--400 the blind agent is at 0.5--0.7\,\% on reachable packets. Speed 500 trails informed by 3--6
+  points at sizes 50--70.
+\item \textbf{Out of reach}: 500/10 (0.8\,px tolerance, $\sim$90--99\,\% for every variant), and misses near the bottom
+  edge at large sizes (the app clamps the blue at $y\approx804$; commanding beyond it breaks its tracking).
+\item \textbf{Open}:
+  \begin{enumerate}
+  \item Speed 500, size 30: the lead is the limit (informed 23\,\%).
+  \item The tight-regime detection still misfires briefly at speed 400. A misfire costs little now that the backlog
+    guard exists.
+  \item Single 60\,s eval cells scatter by 1--4 points between runs. A longer eval (or repeated cells) would separate
+    small effects.
+  \end{enumerate}
+\end{itemize}

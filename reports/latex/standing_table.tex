@@ -1,0 +1,16 @@
+\begin{table}[H]\centering\small
+\caption{Where things stand: eval error \% of the deterministic policy over the 25 coarse cells (first non-anchor visit). ``Reachable'' excludes the packets within 0.3\,s of a target outside the command box (the bottom edge, \S\ref{sec:boxedge}). 500/10 (0.8\,px tolerance) is out of reach for every variant, so means are also given without it.}
+\label{tab:standing}
+\begin{tabular}{lrrrrrr}\toprule
+run & all 25 & reachable & w/o 500/10 & reachable & speeds 100--400 & cells $\le$1\,\%\\
+ & & & & w/o 500/10 & reachable & reachable\\\midrule
+Blind 3 (28 Sep) & 15.91 & 15.35 & 12.41 & 11.82 & 5.23 & 8/25\\
+Blind 4: flag fit & 8.79 & 8.45 & 5.02 & 4.67 & 0.67 & 17/25\\
+Blind 5: + estimates fed & 6.96 & 6.59 & 3.13 & 2.75 & 0.54 & 18/25\\
+Blind 5, other order & 8.04 & 7.49 & 4.23 & 3.66 & 0.74 & 16/25\\
+Blind 6 (app backlog) & 19.26 & 18.66 & 15.98 & 15.36 & 11.86 & 10/25\\
+Blind 7: + strict entry, guard & 6.91 & 6.49 & 3.06 & 2.62 & 0.56 & 17/25\\
+\midrule
+Informed, per-speed lead (A) & 5.20 & 4.83 & 1.59 & 1.21 & 0.13 & 21/25\\
+Informed, other order & 6.87 & 5.05 & 3.40 & 1.51 & 0.13 & 21/25\\
+\bottomrule\end{tabular}\end{table}

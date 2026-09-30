@@ -755,3 +755,19 @@ Speed-500 cells:
 - **Outside the backlog:** speeds 100–400 averaged 1.2 % (15 cells). 500/50 was 14.5 / 19.2 / 16.7 % (blind 5: 5.2 %), which is open.
 - **Fix (135eda0):** strict tight entry (3 consecutive fits, pace < 62 px/s, not lost; exit above 72 px/s) and a backlog guard (extrapolation off below 38 pk/s, on above 52).
 - **Blind sweep 7** with both fixes started 23:22 IST.
+
+**Blind sweep 7 (29 Sep 23:22 – 30 Sep 01:08 IST): mean eval 6.91 %, the best blind mean.**
+- **Backlog guard:** triggered about 10 times for 1–10 s each. Median 57 pk/s, lowest 30 s mean 43. No collapse.
+- **Speeds 100–400, reachable packets:** 0.56 % (blind 5: 0.54 %).
+- **Speed 500:** 500/50 5.7 %, 500/70 7.8 %, 500/100 0.5 %, 500/30 39 %.
+- **13/25 cells ≤1 % (17 on reachable packets).** The 1–3 % cells are bottom edge (100/70, 400/70, 100/100) or within the 60 s eval scatter.
+
+**Where things stand (reachable packets, 500/10 excluded):**
+
+| | Mean | Speeds 100–400 |
+|---|---|---|
+| Informed | 1.21–1.51 % | 0.13 % |
+| Blind 7 | 2.62 % | 0.56 % |
+| Blind 3 | 11.82 % | 5.23 % |
+
+Full table: `reports/latex/standing_table.tex`.
