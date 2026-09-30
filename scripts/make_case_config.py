@@ -19,6 +19,9 @@ Variants (lead overrides, see chase/online/perturb.py `lead` blocks):
     q110cg    quadratic 110 ms, extrapolation at 24 ms resend
     q90c      quadratic 90 ms, extrapolation at 16 ms resend
     tp90cg    two-point 90 ms, extrapolation at 24 ms resend
+    L85c      learned predictor (chase/online/learned_lead.py), 85 ms ahead, re-queried on every 24 ms resend
+    L100c     learned, 100 ms ahead, re-queried on resends
+    L85       learned, 85 ms ahead, fixed between snapshots
     echo      plain copying (reference)
 """
 from __future__ import annotations
@@ -42,6 +45,9 @@ VARIANTS = {
     "q110cg": {"method": "poly2", "tau_ms": 110.0, "continuous": True, "resend_every": 3},
     "q90c": {"method": "poly2", "tau_ms": 90.0, "continuous": True},
     "tp90cg": {"method": "twopoint", "tau_ms": 90.0, "continuous": True, "resend_every": 3},
+    "L85c": {"method": "learned", "h_ms": 85.0, "tau_ms": 70.0, "continuous": True, "resend_every": 3},
+    "L100c": {"method": "learned", "h_ms": 100.0, "tau_ms": 70.0, "continuous": True, "resend_every": 3},
+    "L85": {"method": "learned", "h_ms": 85.0, "tau_ms": 70.0, "continuous": False},
     "echo": None,
 }
 
@@ -55,6 +61,7 @@ def main() -> None:
     ap.add_argument("--warmup-s", type=float, default=180.0)
     ap.add_argument("--variants", default=",".join(VARIANTS))
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--learned-weights", default="models/learned_lead_500.npz")
     ap.add_argument("--init-from", default="runs/online/sweep_full/ckpt/latest.pt")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -78,7 +85,9 @@ def main() -> None:
         "probe": {"on_connect": False}, "trust": {"hi_init": [1200, 790], "grow_px": 0},
         "schedule": {"echo_at_start": False, "echo_every_min": 0, "eval_every_min": 0},
         "learner": {"init_from": a.init_from},
-        "lead": {"enabled": True, "method": "twopoint", "tau_ms": 45.0},
+        "lead": {"enabled": True, "method": "twopoint", "tau_ms": 45.0,
+                 **({"learned": {"weights": a.learned_weights, "h_ms": 85.0, "online": True}}
+                    if any(VARIANTS[v] and VARIANTS[v]["method"] == "learned" for v in names) else {})},
         "explore": {"enabled": True, "t_decay_s": 10.0},
         "action": {"tol_scale": 1.0},
         "perturb": {"seed": a.seed, "schedule": sched},

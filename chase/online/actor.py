@@ -38,6 +38,7 @@ from chase.online.common import (
 from chase.online.explore import ExploreSchedule
 from chase.online.flagfit import FlagFit
 from chase.online.io import OnlineTcpBackend, RotatingSessionLogger, now_us
+from chase.online.learned_lead import LearnedLead
 from chase.online.limiter import ReachProbe, TrustRegion
 from chase.online.perturb import Active, Perturber
 from chase.online.policy import NumpyActor, load_weights
@@ -141,6 +142,18 @@ class Actor:
         # speed-scheduled lead (informed default, from the 28 Sep case studies): entries {max_speed, method, tau_ms,
         # continuous, resend_every}, the first whose max_speed >= the app speed applies; blind runs key it on the
         # measured green pace instead (entries {min_pace_px_s, ...}, checked in order)
+        # learned green predictor (chase/online/learned_lead.py), used by lead entries with method "learned"
+        llc = lc_.get("learned") or {}
+        self.learned = None
+        if llc.get("weights"):
+            wp = Path(llc["weights"])
+            if not wp.is_absolute():
+                wp = Path(__file__).resolve().parents[2] / wp
+            self.learned = LearnedLead(wp, h_ms=float(llc.get("h_ms", 85.0)), online=bool(llc.get("online", True)),
+                                       lr=float(llc.get("lr", 3e-4)))
+        self._ll_snap = None
+        self._dec_lead = (0.0, 0.0)
+        self._t_now_us = 0
         self.lead_schedule = list(lc_.get("schedule") or [])
         self.lead_schedule_by = str(lc_.get("schedule_by", "setting"))
         self._pace_ema = float("nan")
@@ -322,6 +335,13 @@ class Actor:
     def _on_packet(self, t_us: int, o) -> None:
         self.logger.log_packet(t_us, o)
         self.sb.on_packet(t_us, o)
+        self._t_now_us = t_us
+        if self.learned is not None:
+            if self.sb.snapshot_id != self._ll_snap and self.sb._snaps:
+                self._ll_snap = self.sb.snapshot_id
+                ts_us, sx, sy = self.sb._snaps[-1]
+                self.learned.on_snapshot(ts_us / 1000.0, sx, sy)
+            self.learned.record(t_us / 1000.0)
         self.tracker.on_packet(t_us, o.gx, o.gy, o.bx, o.by)
         if self.probe is not None:
             self.probe.on_packet(t_us / 1000.0, o.gx, o.gy, o.bx, o.by)
@@ -336,7 +356,7 @@ class Actor:
         if self.explore is not None:
             err = None
             if self._last_sent is not None:
-                lx, ly = self._lead()
+                lx, ly = self._lead(t_us)
                 err = (self._last_sent[0] - (o.gx + lx) - self.off, self._last_sent[1] - (o.gy + ly) - self.off)
             self.explore.on_packet(t_us / 1e6, hit, err)
         self._pk_times.append(t_us / 1e6)
@@ -469,11 +489,18 @@ class Actor:
             if self.n_ticks % max(1, every) == 0:
                 cx, cy = self._dec_cmd
                 if self._lead_cfg()[2] and self.mode != "echo":
-                    # intra-snapshot extrapolation: the green keeps moving between snapshots (~50 ms, up to 30 px at
-                    # 600 px/s); advance the resent command along the snapshot velocity by the time since the decision
-                    vx, vy = self.sb.velocity_px_per_ms()
-                    dt_ms = (t_us - self._dec_t_us) / 1000.0
-                    cx, cy = cx + vx * dt_ms, cy + vy * dt_ms
+                    if self._lead_cfg()[0] == "learned" and self.learned is not None:
+                        # re-query the learned predictor at the resend time: the change of its forecast since the
+                        # decision (same snapshot, larger time since it arrived)
+                        lx, ly = self._lead(t_us)
+                        cx, cy = cx + lx - self._dec_lead[0], cy + ly - self._dec_lead[1]
+                    else:
+                        # intra-snapshot extrapolation: the green keeps moving between snapshots (~50 ms, up to 30 px
+                        # at 600 px/s); advance the resent command along the snapshot velocity by the time since the
+                        # decision
+                        vx, vy = self.sb.velocity_px_per_ms()
+                        dt_ms = (t_us - self._dec_t_us) / 1000.0
+                        cx, cy = cx + vx * dt_ms, cy + vy * dt_ms
                 x, y, _, _ = self.trust.clip(cx, cy)
                 self._send(x, y)
             self._emit_ready(t_us)
@@ -510,7 +537,8 @@ class Actor:
                 f = self.fast.c + self.fast.sweep(t_s)
                 fo = (float(f[0]), float(f[1]))
                 self.fast.decide((fo[0] + float(a[0]) * a_eff, fo[1] + float(a[1]) * a_eff))
-        lx, ly = self._lead() if self.mode != "echo" else (0.0, 0.0)  # echo stays plain copying (the control)
+        lx, ly = self._lead(t_us) if self.mode != "echo" else (0.0, 0.0)  # echo stays plain copying (the control)
+        self._dec_lead = (lx, ly)
         tx = gx + self.off + lx + float(a[0]) * a_eff + fo[0] + pa.dx + nx
         ty = gy + self.off + ly + float(a[1]) * a_eff + fo[1] + pa.dy + ny
         x, y, _edge, _clipped = self.trust.clip(tx, ty)
@@ -632,9 +660,18 @@ class Actor:
             w *= self.ff_calib_factor
         return w
 
-    def _lead(self) -> tuple[float, float]:
-        """Feed-forward lead (px): snapshot velocity x the identified snapshot lag (config lead.tau_ms)."""
+    def _lead(self, t_us: int | None = None) -> tuple[float, float]:
+        """Feed-forward lead (px) relative to the newest snapshot: snapshot velocity x tau (twopoint), a quadratic
+        over the kept snapshots tau ahead (poly2), or the learned predictor H ms after t_us (learned; falls back to
+        poly2 with tau while its history is short)."""
         method, tau_ms, _ = self._lead_cfg()
+        if method == "learned" and self.learned is not None:
+            e = self._lead_entry() or {}
+            p = self.learned.predict((self._t_now_us if t_us is None else t_us) / 1000.0,
+                                     float(e.get("h_ms", self.learned.h_ms)))
+            if p is not None:
+                return p
+            method = "poly2"
         if tau_ms <= 0:
             return 0.0, 0.0
         if method == "poly2":
@@ -736,6 +773,7 @@ class Actor:
             "ff_tau_ms": float(self.flagfit.tau_ms) if self.flagfit is not None else float("nan"),
             "pace_px_s": self._pace_ema,
             "ff_tight": int(self._tight),
+            **(self.learned.diagnostics() if self.learned is not None else {}),
             "backlog": int(self._backlog),
             "state_speed": float(self.sb.speed), "state_size": float(self.sb.size), "rew_two_T": float(self.rew.two_T),
             "explore_k": self._k_last if self.explore is not None else 1.0,

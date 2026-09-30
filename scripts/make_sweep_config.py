@@ -69,6 +69,9 @@ def main() -> None:
     ap.add_argument("--tight-strict", action="store_true",
                     help="tight regime needs 3 consecutive fits, pace < 62 px/s, offset layer not lost (blind 6 fix)")
     ap.add_argument("--backlog-guard", type=float, default=0.0, help="lead.backlog_min_pk_s (0 = off)")
+    ap.add_argument("--learned-lead", type=float, default=0.0,
+                    help="> 0: the speed-500 / tight schedule entry uses the learned predictor this many ms ahead")
+    ap.add_argument("--learned-weights", default="models/learned_lead_500.npz")
     ap.add_argument("--tol-calib", type=float, default=1.0, help="flag fit tol_calib_factor for estimates < 10 px")
     ap.add_argument("--feed-state", action="store_true", help="with --flagfit apply: estimates feed the policy state and reward")
     ap.add_argument("--flagfit", choices=("off", "log", "apply"), default="off",
@@ -106,16 +109,23 @@ def main() -> None:
         table.append({"i": i, "speed": int(sp), "size": float(sz), "t0": t0,
                       "anchor": (sp, sz) in anchors and i in (0, 1, half + 2, len(order) - 2, len(order) - 1)})
     sp0, sz0 = order[0]
+    sched_speed, sched_tol = LEAD_SCHEDULE_SPEED, LEAD_SCHEDULE_PACE_TOL
+    if a.learned_lead > 0:
+        ll = {"method": "learned", "h_ms": a.learned_lead, "tau_ms": 70.0, "continuous": True, "resend_every": 3}
+        sched_speed = [*LEAD_SCHEDULE_SPEED[:2], {**LEAD_SCHEDULE_SPEED[2], **ll}]
+        sched_tol = [LEAD_SCHEDULE_PACE_TOL[0], {**LEAD_SCHEDULE_PACE_TOL[1], **ll}, LEAD_SCHEDULE_PACE_TOL[2]]
     cfg = {
         "app": {"speed": int(sp0), "size": float(sz0), "send_config": True, "speed_click_task": "CynLR-ClickSpeed"},
         "probe": {"on_connect": False}, "trust": {"hi_init": [1200, 790], "grow_px": 0},
         "schedule": {"echo_at_start": False, "echo_every_min": 0, "eval_every_min": 0},
         "learner": {"init_from": a.init_from, **({"utd": 0.0} if a.freeze else {})},
         "lead": {"enabled": True, "method": a.lead_method, "tau_ms": a.lead_tau_ms,
-                 **({"schedule": (LEAD_SCHEDULE_PACE_TOL if a.lead_by_tol else LEAD_SCHEDULE_PACE) if a.blind
-                     else LEAD_SCHEDULE_SPEED,
+                 **({"schedule": (sched_tol if a.lead_by_tol else LEAD_SCHEDULE_PACE) if a.blind
+                     else sched_speed,
                      "schedule_by": "pace" if a.blind else "setting"} if a.lead_schedule else {}),
-                 **({"backlog_min_pk_s": a.backlog_guard} if a.backlog_guard > 0 else {})},
+                 **({"backlog_min_pk_s": a.backlog_guard} if a.backlog_guard > 0 else {}),
+                 **({"learned": {"weights": a.learned_weights, "h_ms": a.learned_lead, "online": True}}
+                    if a.learned_lead > 0 else {})},
         **({"flagfit": {"enabled": True, **({"apply_offset": True, "apply_tol": True, "feed_state": a.feed_state,
                                                 "tol_calib_factor": a.tol_calib,
                                                 **({"tight_n": 3, "tight_max_pace_px_s": 62.0,

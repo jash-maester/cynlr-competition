@@ -120,7 +120,8 @@ def main() -> None:
               "tp45cg": "two-point 45 + extrap. 24 ms", "tp45cg4": "two-point 45 + extrap. 32 ms",
               "q70cg": "quadratic 70 + extrap. 24 ms", "q90": "quadratic 90 ms",
               "q90cg": "quadratic 90 + extrap. 24 ms", "q110cg": "quadratic 110 + extrap. 24 ms",
-              "q90c": "quadratic 90 + extrap. 16 ms", "tp90cg": "two-point 90 + extrap. 24 ms"}
+              "q90c": "quadratic 90 + extrap. 16 ms", "tp90cg": "two-point 90 + extrap. 24 ms",
+              "L85c": "learned 85 ms, re-queried", "L100c": "learned 100 ms, re-queried", "L85": "learned 85 ms"}
     print(f"== case {r['setting']}")
     print(f" variant (ref {r['ref']})     | error % | vs ref (mean +- sd, better rounds) | per round | <300 300-450 450-600 >600 | pk/s chg/s age")
     for v, x in r["variants"].items():
