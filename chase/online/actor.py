@@ -42,12 +42,20 @@ from chase.online.learned_lead import LearnedLead
 from chase.online.limiter import ReachProbe, TrustRegion
 from chase.online.perturb import Active, Perturber
 from chase.online.policy import NumpyActor, load_weights
-from chase.online.reward import StepReward, size_offset, tolerance_T
+from chase.online.reward import (
+    StepReward,
+    size_from_offset,
+    size_offset,
+    speed_from_pace,
+    speed_from_tolerance,
+    tolerance_T,
+)
 from chase.online.schedule import mode_from_config
 from chase.online.state import StateBuilder
 from chase.online.transitions import MODE_CODE, NStepAssembler, ShardWriter, Step
 from chase.online.verify import CommandTracker, PacketShare, ResponsivenessMonitor
 from chase.platform_timing import enable_high_res_timer, tune_process
+from chase.protocol import SIZE_MAX, SIZE_MIN, SPEED_MAX, SPEED_MIN
 
 
 @dataclass(slots=True)
@@ -89,7 +97,7 @@ class Actor:
         self.seconds = seconds
         self.tick_s = float(cfg["action"]["tick_ms"]) / 1000.0
         self.a_max = float(cfg["action"]["a_max_px"])
-        self.off = size_offset(app["size"], int(app.get("blue_size", 20)))
+        self.off = size_offset(app["size"], app.get("blue_size"))
         self.two_T = 2.0 * tolerance_T(app["speed"], app["size"])
         self.ev = EventLog(self.run_dir / "events.jsonl")
         self.sb = StateBuilder(app["size"], app["speed"], st["scale_px"], st["k_snapshots"], st["m_commands"],
@@ -157,6 +165,10 @@ class Actor:
         self.lead_schedule = list(lc_.get("schedule") or [])
         self.lead_schedule_by = str(lc_.get("schedule_by", "setting"))
         self._pace_ema = float("nan")
+        self.pace_ema_w = float(lc_.get("pace_ema", 0.998))
+        self.pace_max = float(lc_.get("pace_max_px_s", 3000.0))
+        self.poly_min_snaps = int(lc_.get("poly_min_snaps", 4))
+        self.poly_max_age_ms = float(lc_.get("poly_max_age_ms", 600.0))
         ffc = cfg.get("flagfit") or {}
         self.flagfit = FlagFit(**{k: v for k, v in ffc.items() if k in ("window", "every_s", "min_hits", "min_misses",
                                                                           "ema")}) if ffc.get("enabled") else None
@@ -166,6 +178,9 @@ class Actor:
         self.ff_calib_below_px = float(ffc.get("tol_calib_below_px", 10.0))
         self.ff_calib_factor = float(ffc.get("tol_calib_factor", 1.0))
         self.ff_tight_px = float(ffc.get("tight_tol_px", 8.0))
+        self.ff_tight_exit = float(ffc.get("tight_exit_factor", 1.25))
+        self.ff_tol_clip = tuple(float(v) for v in ffc.get("tol_clip_px", (1.0, 60.0)))
+        self.ff_tau_clip = tuple(float(v) for v in ffc.get("tau_clip_ms", (20.0, 120.0)))
         self._tight = False
         # entry needs tight_n consecutive qualifying fits at a slow pace with the offset layer not lost; a blind size
         # change briefly narrows the hit band (only a sliver overlaps), which read W 5 px at 300/70 and latched the
@@ -260,7 +275,7 @@ class Actor:
         size offset, reward tolerance, state features and the exploration cap follow."""
         app = self.cfg["app"]
         app["speed"], app["size"] = int(speed), float(size)
-        self.off = size_offset(size, int(app.get("blue_size", 20)))
+        self.off = size_offset(size, app.get("blue_size"))
         self.two_T = 2.0 * tolerance_T(speed, size)
         self.rew.two_T = self.two_T
         self.sb.size, self.sb.speed = float(size), float(speed)
@@ -370,8 +385,9 @@ class Actor:
                 self.ev("backlog", on=False, pk_s=round(rate, 1))
         vxy = self.sb.velocity_px_per_ms()
         sp_now = 1000.0 * float(np.hypot(*vxy))
-        if 0 < sp_now < 3000:
-            self._pace_ema = sp_now if np.isnan(self._pace_ema) else 0.998 * self._pace_ema + 0.002 * sp_now
+        if 0 < sp_now < self.pace_max:
+            w = self.pace_ema_w
+            self._pace_ema = sp_now if np.isnan(self._pace_ema) else w * self._pace_ema + (1.0 - w) * sp_now
         if self.flagfit is not None:
             lost = self.fast is not None and any(self.fast.lost)
             if lost and not self._ff_lost:
@@ -599,7 +615,7 @@ class Actor:
             cont = False
         if (self.flagfit is not None and self.ff_apply["apply_tau"] and np.isfinite(self.flagfit.tau_ms)
                 and not (self._pert is not None and self._pert.lead)):
-            tau = float(np.clip(self.flagfit.tau_ms, 20.0, 120.0))
+            tau = float(np.clip(self.flagfit.tau_ms, *self.ff_tau_clip))
         return method, tau, cont
 
     def _apply_flagfit(self) -> None:
@@ -623,33 +639,32 @@ class Actor:
                 self._tight = True
         else:  # consecutive qualifying fits only
             self._tight_count = 0
-        if self._tight and (not np.isfinite(w_raw) or w_raw > 1.25 * self.ff_tight_px or lost
+        if self._tight and (not np.isfinite(w_raw) or w_raw > self.ff_tight_exit * self.ff_tight_px or lost
                             or pace > self.ff_tight_exit_pace):
             self._tight = False
             self._tight_count = 0
         w = self._ff_tol()
         if self.ff_apply["apply_tol"] and self.explore is not None and np.isfinite(w):
-            self.explore.known_tol_px = float(np.clip(w, 1.0, 60.0))
+            self.explore.known_tol_px = float(np.clip(w, *self.ff_tol_clip))
         if self.ff_apply["feed_state"]:
             # blind: the policy's size / speed inputs and the reward's 2T otherwise stay at the last informed
             # setting (at 500/50 the policy was told 200/50). Speed from the green pace (~24000 / speed px/s),
             # size from the total offset (round(0.56 size) - 20), 2T from the flag fit.
             if np.isfinite(self._pace_ema) and self._pace_ema > 0:
-                self.sb.speed = float(np.clip(24000.0 / self._pace_ema, 100.0, 500.0))
+                self.sb.speed = float(np.clip(speed_from_pace(self._pace_ema), SPEED_MIN, SPEED_MAX))
             # size from the offset actually applied: the fast layer's c (set from the fit when it is accepted, and
             # still re-centred on the hits when it is not). The fit's own c freezes in all-hit windows at whatever the
             # last transition left (b500_v3 29 Sep: size fed as 10 at 200/50 after 500/30)
             c_used = self.fast.c if self.fast is not None else (ff.c if all(ff.accepted) else None)
             if c_used is not None:
                 tot = self.off + float(np.mean(c_used))
-                self.sb.size = float(np.clip((tot + 20.0) / 0.56, 10.0, 100.0))
+                self.sb.size = float(np.clip(size_from_offset(tot), SIZE_MIN, SIZE_MAX))
             if all(ff.accepted) and np.isfinite(w) and self._tight:
                 # tight tolerance: invert 2T = 2 (0.1 size + 56 (1 - (speed - 100) / 400)) / 2.5 for the speed,
                 # far sharper there than the pace (d2T/dspeed = 0.11 px per unit)
-                sp = 100.0 + 400.0 * (1.0 - (1.25 * w - 0.1 * self.sb.size) / 56.0)
-                self.sb.speed = float(np.clip(sp, 100.0, 500.0))
+                self.sb.speed = float(np.clip(speed_from_tolerance(w, self.sb.size), SPEED_MIN, SPEED_MAX))
             if np.isfinite(w):
-                self.rew.two_T = float(np.clip(w, 1.0, 60.0))
+                self.rew.two_T = float(np.clip(w, *self.ff_tol_clip))
 
     def _ff_tol(self) -> float:
         """The flag fit's tolerance, calibrated: small estimates are shrunk by tol_calib_factor. The fit sees the hit
@@ -676,9 +691,9 @@ class Actor:
             return 0.0, 0.0
         if method == "poly2":
             snaps = list(self.sb._snaps)
-            if len(snaps) >= 4:  # least-squares quadratic over the kept snapshots (K = 6), evaluated tau ahead
+            if len(snaps) >= self.poly_min_snaps:  # least-squares quadratic over the kept snapshots, tau ahead
                 t = (np.array([s[0] for s in snaps], float) - snaps[-1][0]) / 1000.0  # ms, newest at 0
-                if t[0] > -600.0:  # a gap (pause) in the history: fall back to the two-point velocity
+                if t[0] > -self.poly_max_age_ms:  # a gap in the history: fall back to the two-point velocity
                     g = np.array([[s[1], s[2]] for s in snaps], float)
                     A = np.stack([np.ones_like(t), t, t * t], 1)
                     coef, *_ = np.linalg.lstsq(A, g, rcond=None)

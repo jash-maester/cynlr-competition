@@ -1,0 +1,763 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots,colormaps}
+\pgfplotsset{compat=1.18}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\setlist{nosep,leftmargin=1.3em}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\px}{\,px}
+\newcommand{\ms}{\,ms}
+\definecolor{cA}{HTML}{2563EB}
+\definecolor{cB}{HTML}{DC2626}
+\definecolor{cC}{HTML}{16A34A}
+\definecolor{cD}{HTML}{9333EA}
+\definecolor{cE}{HTML}{6B7280}
+\lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{blue!60!black}\bfseries,commentstyle=\color{gray},
+  stringstyle=\color{green!40!black},frame=single,rulecolor=\color{black!25},breaklines=true,columns=fullflexible,
+  language=Python,xleftmargin=0.6em,xrightmargin=0.6em,aboveskip=0.5em,belowskip=0.3em}
+\pgfplotsset{every axis/.append style={font=\footnotesize,label style={font=\footnotesize},
+  tick label style={font=\scriptsize},legend style={font=\scriptsize,draw=none,fill=white,fill opacity=0.85,text opacity=1}}}
+
+\title{\textbf{Chase the Dot}\\[2pt]\large Online reinforcement learning on the live application:\\ tracking, blind adaptation and the speed-500 problem}
+\author{Jashaswimalya Acharjee\\ \small Member of Technical Staff, Machine Learning (RL), CynLR problem statement}
+\date{October 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+I control the blue dot of the CynLR \emph{Chase the Dot} application only through its TCP interface (20-byte
+status packets in, 13-byte position commands out) and learn online, on the real application running on a Windows
+laptop. The agent is a Soft Actor-Critic (SAC) policy written from scratch in PyTorch. It acts as a bounded
+correction on top of a feed-forward command (the stale green snapshot, the size offset and a velocity lead). Around
+it I built an online adaptation layer: an exploration schedule tied to the tolerance, a fast offset layer, and a
+flag-based system identifier that estimates the unknown offset and tolerance from the app's own hit flags. When the
+agent is told the setting, it reaches $\le 1\%$ error at every speed from 100 to 400 (0.13\% on reachable packets,
+3 seeds) and 0.28\% at the default setting. When the setting is changed \emph{without telling the agent}, the mean
+error over a $5\times5$ grid of speed and size went from 32.2\% to 6.9\% over seven blind sweeps, and speeds 100 to
+400 are now at 0.5 to 0.7\%. The slowest speed (500) is the hard case: its tolerance shrinks to 0.8 to 8\,px while
+the dot keeps moving, so everything depends on predicting the live position of the dot 80 to 130\,ms ahead. I show
+that the scoring model explains 96 to 99.9\% of the app's flags there, that the remaining error is prediction error
+and not the policy, and that a small self-supervised predictor halves that error offline (500/30: 79\% to 97\% of
+forecasts inside the tolerance).
+\end{abstract}
+
+\section{The problem}
+\label{sec:problem}
+The application moves a green dot along random smooth paths. A client sends the position of a blue dot, and the
+application flags, per axis, whether the blue is close enough to the green. The goal is an \emph{Error \%} below
+1\% (the share of time the blue is flagged as a miss). Two settings change the task: \emph{Speed} (100 to 500) and
+\emph{Size} (10 to 100\%).
+
+I had no Windows machine for the first two days, so I started from the binary. Reading the application's own logic
+gave a much more precise picture than the manual, and the important parts were later confirmed on the live app:
+
+\begin{itemize}
+\item \textbf{Packets} (app to client, every $\approx$16\,ms over TCP port 6102): \texttt{i32 gx, gy | i32 b8, b9 |
+  u8 ex, ey | CRLF}. The green position is a \emph{snapshot} that refreshes every 35 to 70\,ms
+  (Fig.~\ref{fig:timing}) and is about 70\,ms old when it arrives. Bytes 8 to 15 are $|g-b|$ per axis, not the blue
+  position. The flags $e_x, e_y$ are fresh.
+\item \textbf{Commands}: \texttt{P} $(x,y)$ moves the blue's top-left corner, \texttt{C} (speed, size) writes the two
+  sliders. A \texttt{C} write changes the tolerance immediately but the dot's pace only after a mouse event on the
+  speed field. I automated that click with an operator task that is separate from the agent.
+\item \textbf{Scoring}, per axis and per UI tick:
+\begin{equation}
+  \text{hit} \iff \bigl|(P_g - P_b) + (S_g - 20)\bigr| < 2T,\quad
+  S_g = \mathrm{round}(0.56\,\text{Size}),\quad
+  T = \frac{0.1\,\text{Size} + 56\,\bigl(1 - \frac{\text{Speed}-100}{400}\bigr)}{2.5}.
+  \label{eq:score}
+\end{equation}
+  So the ideal command is $P_b^\star = P_g + S_g - 20$, and the tolerance $2T$ ranges from 53\px{} down to 0.8\px{}
+  (Fig.~\ref{fig:tol}).
+\item \textbf{Speed is samples per path segment.} Each path is three segments of $N=$ Speed samples, fitted with a
+  cubic B-spline, and the green advances one sample per UI tick ($\approx$5.5\,ms). A higher number is therefore
+  \emph{slower}: about 205\,px/s at speed 100 and 51\,px/s at speed 500.
+\item \textbf{Quirks I had to engineer around}: the app clips commands to its drawing pane (the default window made
+  98\% of the path unreachable until I launched it maximised), it parks the blue at (0,0) if no command arrives for
+  30\,ms, and it backs up badly if the command changes more often than it can apply (Sec.~\ref{sec:arch}).
+\end{itemize}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.47\linewidth,height=5.2cm,xlabel={Size (\%)},ylabel={tolerance $2T$ (px)},ymode=log,
+  xmin=10,xmax=100,ymin=0.5,ymax=70,legend pos=south east,legend columns=2,grid=major,grid style={black!8}]
+\addplot[cA,thick] table[x=size,y=s100]{data/tol.dat};\addlegendentry{100}
+\addplot[cC,thick] table[x=size,y=s200]{data/tol.dat};\addlegendentry{200}
+\addplot[cD,thick] table[x=size,y=s300]{data/tol.dat};\addlegendentry{300}
+\addplot[cE,thick] table[x=size,y=s400]{data/tol.dat};\addlegendentry{400}
+\addplot[cB,very thick] table[x=size,y=s500]{data/tol.dat};\addlegendentry{500}
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[width=0.47\linewidth,height=5.2cm,xlabel={Speed setting},ylabel={motion in 100\,ms / tolerance},
+  ymode=log,xtick={100,200,300,400,500},ymin=0.15,ymax=10,legend pos=north west,grid=major,grid style={black!8}]
+\addplot[cB,thick,mark=*] table[x=speed,y=r10]{data/ratio.dat};\addlegendentry{size 10}
+\addplot[cA,thick,mark=square*] table[x=speed,y=r50]{data/ratio.dat};\addlegendentry{size 50}
+\addplot[cC,thick,mark=triangle*] table[x=speed,y=r100]{data/ratio.dat};\addlegendentry{size 100}
+\addplot[black,dashed,domain=100:500] {1};
+\end{axis}
+\end{tikzpicture}
+\caption{Left: the tolerance from Eq.~\ref{eq:score}. At speed 500 the speed term vanishes and $2T = 0.08\,
+\text{Size}$. Right: how far the dot moves during a 100\,ms prediction horizon, divided by the tolerance (measured
+pace). Above the dashed line a small relative prediction error already costs hits. This is why the slowest
+setting is the hardest one.}
+\label{fig:tol}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\scriptsize,x=2.25cm]
+\draw[thick,black!50] (0,0) -- (6.4,0);
+\foreach \x/\d/\t in {0/24 Sep/{binary read,\\scoring and\\path model},1/25 Sep/{twin, stub server,\\classical ladder,\\SAC from scratch},2/26 Sep/{Windows bring-up,\\first live runs},3/27 Sep/{backlog, echo prior,\\0.28\% at 200/50,\\full grid overnight},4/28 Sep/{blind sweeps 1--3,\\worst-case\\case studies},5/29 Sep/{per-speed lead,\\flag fit,\\blind 4--7},6/30 Sep/{5-seed repeat,\\speed-500 audit,\\learned predictor}}{
+  \fill[cA] (\x,0) circle (2pt);
+  \node[above=2pt,font=\scriptsize\bfseries] at (\x,0) {\d};
+  \node[below=3pt,align=center,text width=2.1cm] at (\x,0) {\t};}
+\end{tikzpicture}
+\caption{How the project went. Every live finding below came from the logs of one of these days.}
+\label{fig:timeline}
+\end{figure}
+
+\section{What I learned in simulation first}
+\label{sec:sim}
+Before the laptop arrived I wrote a continuous-time twin of the app's three unsynchronised loops (UI, receive,
+transmit), a TCP stub server that speaks the exact protocol, a ladder of classical predictors (echo, finite-difference
+lead, polynomial, Kalman, IMM, a spline fit of the path generator, and a junction particle filter) and SAC.
+The main lessons carried over to the real app:
+\begin{itemize}
+\item The task is mostly \textbf{forecasting under delay}. On the twin, plain copying of the snapshot scores
+  39\% error at the default setting while a 45\,ms velocity lead scores 1.7\%; my junction particle filter reached
+  0.85 to 1.05\%.
+\item Most misses happen right after a \textbf{junction} (a new path starts with a new velocity and the client sees it
+  36 to 72\,ms late). Residual SAC on top of the best classical base improved it by 0.2 to 3 points in normal timing,
+  but not under harsh timing noise.
+\item So I decided to keep SAC central but give it the right structure: SAC learns a \emph{bounded correction}, and
+  everything that can be identified (offset, lead, tolerance) is identified explicitly.
+\end{itemize}
+
+\section{The live system}
+\label{sec:arch}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=4mm and 6mm,
+  box/.style={draw=black!60,rounded corners=2pt,fill=#1,align=center,minimum height=8mm,inner sep=3pt},
+  box/.default=white,arr/.style={-{Stealth[length=2mm]},thick,black!70}]
+\node[box=gray!10,minimum width=27mm,minimum height=26mm] (app) {\textbf{Chase the Dot}\\(Windows, LabVIEW)\\[2pt]UI tick 5.5\,ms\\snapshot 35--70\,ms\\packets 16\,ms};
+\node[box=blue!6,right=18mm of app,yshift=10mm,minimum width=30mm] (fb) {feed-forward\\snapshot + offset + lead};
+\node[box=blue!6,below=of fb,minimum width=30mm] (sac) {SAC residual\\$a\in[-1,1]^2 \times a_{\mathrm{eff}}$};
+\node[box=green!8,right=6mm of fb,minimum width=30mm] (id) {online identification\\flag fit, fast offset,\\tolerance, lead regime};
+\node[box=green!8,below=of id,minimum width=30mm] (safe) {safeguards\\trust box, decision gate,\\backlog guard, monitor};
+\node[box=orange!10,right=20mm of id,yshift=-6mm,minimum width=24mm,minimum height=20mm] (learn) {\textbf{learner}\\(separate process)\\SAC updates,\\weights every 10\,s};
+\node[draw=black!40,dashed,rounded corners,fit=(fb)(sac)(id)(safe),inner sep=5pt,label={[font=\scriptsize]above:\textbf{actor} (one process, 8\,ms tick)}] (actor) {};
+\draw[arr] (app.east) ++(0,6mm) -- node[above,font=\tiny]{packets} ($(actor.west)+(0,6mm)$);
+\draw[arr] ($(actor.west)+(0,-6mm)$) -- node[below,font=\tiny]{\texttt{P} commands} ($(app.east)+(0,-6mm)$);
+\draw[arr] (actor.east) ++(0,3mm) -- node[above,font=\tiny,align=center]{verified\\transitions} ($(learn.west)+(0,3mm)$);
+\draw[arr] ($(learn.west)+(0,-4mm)$) -- node[below,font=\tiny]{weights} ($(actor.east)+(0,-4mm)$);
+\draw[arr] (id) -- (fb);\draw[arr] (id) -- (sac);
+\end{tikzpicture}
+\caption{The live agent. The actor reads every packet, decides a new command on each new green snapshot and
+resends it in between; the learner trains SAC from transitions the app visibly applied.}
+\label{fig:arch}
+\end{figure}
+
+\noindent The command for each new snapshot is
+\begin{equation}
+  P_b = \underbrace{g_{\text{snap}} + o + \ell}_{\text{feed-forward}} + a\, a_{\mathrm{eff}} + f,\qquad
+  a_{\mathrm{eff}} = \min(40\px,\ 2\hat T),
+  \label{eq:cmd}
+\end{equation}
+where $o = S_g - 20$ is the size offset, $\ell$ the lead, $a$ the SAC action, $f$ the fast offset (blind mode only)
+and $2\hat T$ the known or estimated tolerance. The listing shows the core of it as it runs in the actor.
+
+\begin{lstlisting}
+lx, ly = self._lead(t_us) if self.mode != "echo" else (0.0, 0.0)
+a_eff = self._a_eff()                                   # min(a_max, tol_scale * tolerance)
+tx = gx + self.off + lx + a[0] * a_eff + fo[0] + noise[0]
+ty = gy + self.off + ly + a[1] * a_eff + fo[1] + noise[1]
+x, y, _, _ = self.trust.clip(tx, ty)                   # never outside the measured box
+self._send(x, y)
+\end{lstlisting}
+
+\paragraph{SAC formulation.} The state (60 values, all from packets) holds the last 6 snapshots relative to the
+newest with their ages, the snapshot velocity, an 8-packet flag history, the newest $|g-b|$, the last 4 own offsets,
+the share of recent commands the app applied, the distance to the box edges, and the believed size and speed. The
+reward per packet is $r = -\frac12(e_x+e_y) - 0.1\min\bigl(\frac{|b_8|+|b_9|}{2\cdot 2T}, 3\bigr)$, averaged per
+decision, with 5-step returns and $\gamma = 0.9$. Twin critics, automatic temperature (target entropy $-2$), two
+hidden layers of 128 units, layer-normalised critics, and an \emph{echo prior}: the actor loss gets
+$+\,w\,\mathbb{E}|a|^2$ with $w=1$. Table~\ref{tab:hp} lists the settings; all of them live in
+\texttt{configs/online\_sac.yaml}.
+
+\begin{table}[H]\centering\small
+\caption{Agent settings used in every live run reported here.}
+\label{tab:hp}
+\begin{tabular}{llll}\toprule
+actor tick & 8\,ms, decide on new snapshot & hidden layers & 128, 128 (ReLU)\\
+resend & every 2 ticks (3 with extrapolation) & learning rates & actor $10^{-4}$, critic $3\cdot10^{-4}$\\
+action range $a_{\max}$ & 40\px, scaled by $\min(1, 2\hat T/40)$ & batch, buffer & 256, $10^6$\\
+returns & 5-step, $\gamma = 0.9$ & target entropy & $-2$, automatic temperature\\
+echo prior $w$ & 1.0 & initial policy std & 0.09 ($\approx\pm3.5\px$)\\
+exploration decay & $T = 10$\,s after a change & weights published & every 10\,s\\
+stored transitions & only those the app visibly applied & learner threads & 1 (fastest on the laptop)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What the live app forced.} Each of these was found in the logs, not guessed:
+\begin{itemize}
+\item \textbf{Command backlog.} In training the displayed command was a median 461\,ms old against 9\,ms in
+  evaluation: exploration changed the command on every 8\,ms tick and the app could not keep up. I now decide only
+  on a new snapshot and resend the same command in between (packets 62 to 102 per second, applied $\approx$100\%).
+\item \textbf{Echo prior.} Early in learning the critic is flat and the entropy bonus widened the policy until the
+  blue circled the green (hits fell to 61\%). The prior keeps the policy near plain copying unless the critic shows a
+  real gain (Fig.~\ref{fig:prior}).
+\item \textbf{Tolerance-scaled residual and exploration.} A $\pm$2 to 3\px{} state-to-state variation of the policy is
+  harmless at a 40\px{} tolerance and fatal at 4\px. The residual range is $\min(40, 2\hat T)$ and the exploration
+  noise is capped at $2\hat T/10$, decays with $T=10$\,s after a change and re-arms when the hit rate drops.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.6cm},width=0.47\linewidth,height=4.2cm,
+  xlabel={minutes},xmin=0,xmax=15,unbounded coords=jump,grid=major,grid style={black!8}]
+\nextgroupplot[ylabel={hit rate (\%)},ymin=40,ymax=102,legend pos=south east]
+\addplot[cB,thick] table[x=min,y=hit]{data/exp6.dat};\addlegendentry{no prior}
+\addplot[cA,thick] table[x=min,y=hit]{data/exp7.dat};\addlegendentry{echo prior}
+\nextgroupplot[ylabel={action spread ($\sigma/a_{\max}$)},ymin=0,legend pos=north east]
+\addplot[cB,thick] table[x=min,y=astd]{data/exp6.dat};\addlegendentry{no prior}
+\addplot[cA,thick] table[x=min,y=astd]{data/exp7.dat};\addlegendentry{echo prior}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Speed 200, size 50, the first 15 minutes of two live runs. Without the prior the first published weights
+widen the policy and the hit rate collapses; with it the policy stays at the level of copying while it learns.}
+\label{fig:prior}
+\end{figure}
+
+\noindent With these fixes a 78-minute run at the default setting settled at \textbf{0.28\%} error (1.01\% over the
+whole run including three start-up probes of the command box). At that setting the agent's job is to stay at the
+level of plain copying, which it does.
+
+\paragraph{Recovery and exploration after a change.} I kicked the blue off target 23 times during a run: hits
+resumed 30\,ms (one decision) after each kick ended. For persistent changes I tuned the exploration decay on four
+size changes (100, 50, 10, 50) at speed 200 (Table~\ref{tab:decay}). A short decay gave the lowest error overall.
+
+\begin{table}[H]\centering\small
+\caption{Exploration decay after a size change (hit rate in the first 10\,s and in the last 60\,s of each 3-minute
+block, and the error over the whole run).}
+\label{tab:decay}
+\begin{tabular}{lrrrrr}\toprule
+decay & size 100: first 10\,s & size 100: last 60\,s & size 10: first 10\,s & size 10: last 60\,s & run error\\\midrule
+none & 99.0 & 83.9 & 90.2 & 90.7 & 4.30\\
+\textbf{$T = 10$\,s} & 83.8 & \textbf{92.1} & 88.3 & \textbf{94.1} & \textbf{3.60}\\
+$T = 30$\,s & 88.9 & 87.8 & 91.4 & 94.3 & 4.08\\
+$T = 90$\,s & 97.8 & 91.4 & 96.2 & 92.9 & 4.20\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Adapting without being told}
+\label{sec:adapt}
+The harder question is \emph{online adaptability}: the speed or size changes and nobody tells the agent. Then its
+size offset, its tolerance and its lead are all wrong. I attacked this in layers and measured every layer with a
+full blind sweep.
+
+\paragraph{Fast offset layer.} A per-axis offset $c$ that the actor moves towards the hit-weighted mean of its recent
+decisions. When an axis loses all hits it searches in a widening circle and locks on to the first hits it finds.
+
+\paragraph{Online system identification from the flags.} Per axis the scoring model says
+$\text{hit} \iff |c_{\text{cmd}} - (g + v\tau) - o - c| < W$. For a candidate lag $\tau$ the residual
+$r = c_{\text{cmd}} - g - v\tau - o$ is known for every packet, so the best interval $[c-W, c+W]$ is the one that
+contains the most hits and the fewest misses. Sorting $r$ and giving hits $+1$ and misses $-1$ turns this into a
+maximum-sum run (Kadane), which costs a few milliseconds per second of data:
+
+\begin{lstlisting}
+def best_interval(r, hit):
+    order = np.argsort(r)
+    rs, w = r[order], np.where(hit[order], 1, -1)
+    best, cur, s0, bs, be = -10**9, 0, 0, 0, 0
+    for i, x in enumerate(w):
+        cur, s0 = (int(x), i) if cur <= 0 else (cur + int(x), s0)
+        if cur > best:
+            best, bs, be = cur, s0, i
+    return 0.5 * (rs[bs] + rs[be]), 0.5 * (rs[be] - rs[bs]), best
+\end{lstlisting}
+
+\noindent An estimate is only accepted when the last $\approx$15\,s hold enough hits \emph{and} misses on that axis.
+With nearly all hits the band's edges are not observable, but every hit is inside it, so their spread is a lower
+bound on $W$. The estimates feed the fast offset layer, the tolerance-scaled residual, and the policy's own size and
+speed inputs and reward tolerance (otherwise the policy is still told it is at the old setting).
+
+\paragraph{Lead per regime.} Case studies (Sec.~\ref{sec:cases}) showed that speeds 100 to 150 want a two-point lead
+with extrapolation between snapshots, speeds 200 to 450 the plain two-point lead, and speed 500 a quadratic lead
+with extrapolation. Blind, the pace cannot separate speed 400 from 500 (41 to 59 against $\approx$57\,px/s), but the
+fitted tolerance can: a fit with misses below 8\px{} for three consecutive seconds at a slow pace switches to the
+speed-500 lead, and the agent leaves that regime above 10\px.
+
+\paragraph{Backlog guard.} If the app falls below 38 packets per second, the extrapolated resend is switched off until
+the rate recovers above 52.
+
+\section{How I measured}
+\label{sec:method}
+\begin{itemize}
+\item \textbf{Sweeps.} A $5\times5$ grid (speeds 100 to 500, sizes 10 to 100) plus anchor cells, in a shuffled
+  order, one continuous run. Each cell: 30\,s settle, 90\,s training, 60 or 120\,s \emph{deterministic evaluation},
+  30\,s of plain copying (echo) as the control. Settings are sent with \texttt{C} plus the speed click. In
+  \emph{informed} sweeps the agent is told the setting; in \emph{blind} sweeps it is not.
+\item \textbf{Case studies.} One setting, several lead variants interleaved in 60\,s evaluation blocks in a random
+  order per round, 5 rounds, so variants share the same app session and path mix.
+\item \textbf{Repeated seeds.} The final informed and blind agents, 5 seeds each (seed = cell order and disturbance
+  draw; the same seed gives both agents the same order), 120\,s evaluation windows.
+\item \textbf{Metric.} Error \% = share of packets with either flag set, during the evaluation phase. I also report it
+  on \emph{reachable} packets: at large sizes the target sometimes lies below the lowest point the app lets the blue
+  reach (Sec.~\ref{sec:fail}), and no policy can hit it there.
+\end{itemize}
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Informed: the whole setting space}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.55\linewidth,height=5.6cm,colormap/viridis,colorbar,
+  colorbar style={ytick={-2,-1,0,1,2},yticklabels={0.01,0.1,1,10,100},ylabel={error \%},width=2.5mm},
+  point meta min=-2,point meta max=2,xtick={0,...,9},xticklabels={10,20,30,40,50,60,70,80,90,100},
+  ytick={0,...,8},yticklabels={100,150,200,250,300,350,400,450,500},xlabel={Size},ylabel={Speed},
+  enlargelimits=false,axis on top,title={full grid, informed (92 cells)}]
+\addplot[matrix plot*,mesh/cols=10,point meta=explicit] table[meta=z]{data/heat_full.dat};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[width=0.42\linewidth,height=5.6cm,colormap/viridis,point meta min=-2,point meta max=2,
+  xtick={0,...,4},xticklabels={10,30,50,70,100},ytick={0,...,4},yticklabels={100,200,300,400,500},
+  xlabel={Size},enlargelimits=false,axis on top,title={per-speed lead, informed}]
+\addplot[matrix plot*,mesh/cols=5,point meta=explicit] table[meta=z]{data/heat_sched.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Deterministic-policy error per cell (log colour). Left: the full $9\times10$ grid swept overnight,
+$\le1\%$ in 66 of 92 cells, median 0.24\% against 1.33\% for plain copying. Right: the coarse grid with the
+per-speed lead; the only cells above 1\% are at speed 500 or limited by the bottom edge.}
+\label{fig:heat}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Informed coarse grid, eval error over the same 25 cells.}
+\label{tab:informed}
+\begin{tabular}{lrrrrrr}\toprule
+ & mean & median & cells $\le 1\%$ & 500/30 & 500/50 & 500/70\\\midrule
+first coarse sweep (two-point lead) & 12.25 & 0.33 & 17/25 & 73.8 & 57.2 & 46.6\\
+full grid, tolerance-scaled residual & 7.72 & 0.34 & 17/25 & 48.1 & 21.1 & 15.8\\
+\textbf{per-speed lead} & \textbf{5.20} & \textbf{0.25} & \textbf{19/25} & \textbf{23.1} & \textbf{2.4} & \textbf{1.5}\\
+per-speed lead, other cell order & 6.87 & 0.19 & 17/25 & 23.6 & 4.5 & 27.8$^{*}$\\\bottomrule
+\multicolumn{7}{l}{\scriptsize $^{*}$ 26.6\% of that window had the target below the reachable area; on reachable packets 5.5\%.}
+\end{tabular}
+\end{table}
+
+\paragraph{What the learned policy adds over copying.} Each cell of the full grid ends with 30\,s of plain copying of
+the snapshot plus the offset (echo). Fig.~\ref{fig:pve} compares it with the deterministic policy in the same cell.
+The policy is better in 57 of 90 cells and the median error drops from 1.34\% to 0.22\%. The gains are largest
+where copying sits between 1 and 10\%, at the fastest pace and the middle speeds, where the learned lead and offset
+correction bring cells under the goal. At speed 500 both stay far from it, which is the subject of
+Sec.~\ref{sec:s500}.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.48\linewidth,height=5.6cm,xmode=log,ymode=log,xmin=0.01,xmax=150,ymin=0.01,ymax=150,
+  xlabel={plain copy (echo) error \%},ylabel={policy error \%},legend pos=north west,grid=major,grid style={black!8}]
+\addplot[only marks,mark=*,mark size=1.6pt,cA,fill opacity=0.6] table[x=echo,y=policy,
+  restrict expr to domain={\thisrow{s500}}{0:0}]{data/pve.dat};\addlegendentry{speeds 100--450}
+\addplot[only marks,mark=square*,mark size=1.8pt,cB,fill opacity=0.7] table[x=echo,y=policy,
+  restrict expr to domain={\thisrow{s500}}{1:1}]{data/pve.dat};\addlegendentry{speed 500}
+\addplot[black,dashed,domain=0.01:150,samples=2] {x};
+\addplot[black!40,dotted,domain=0.01:150,samples=2] {1};
+\end{axis}
+\end{tikzpicture}
+\caption{Full informed grid, one point per cell. Below the diagonal the policy beats copying; the dotted line is the
+1\% goal.}
+\label{fig:pve}
+\end{figure}
+
+\subsection{The worst cases}
+\label{sec:cases}
+I picked the two corners the challenge is really about: the fastest pace with the smallest dot, and the slowest
+speed with a small dot. Table~\ref{tab:cases} and Fig.~\ref{fig:cases} summarise the case studies.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,bar width=7pt,width=0.62\linewidth,height=4.6cm,ymode=log,log origin=infty,ymin=0.05,ymax=150,
+  xtick=data,xticklabels from table={data/cases.dat}{label},ylabel={eval error (\%)},
+  legend style={at={(0.5,1.03)},anchor=south},legend columns=3,enlarge x limits=0.18,grid=major,grid style={black!8}]
+\addplot[fill=cE!50,draw=cE] table[x=i,y=echo]{data/cases.dat};\addlegendentry{plain copy}
+\addplot[fill=cA!40,draw=cA] table[x=i,y=base]{data/cases.dat};\addlegendentry{baseline lead}
+\addplot[fill=cC!50,draw=cC] table[x=i,y=best]{data/cases.dat};\addlegendentry{best lead}
+\addplot[black,dashed,sharp plot,update limits=false] coordinates {(-1,1) (4,1)};
+\end{axis}
+\end{tikzpicture}
+\caption{Case studies, 5 rounds of interleaved 60\,s blocks per variant. The dashed line is the 1\% goal.}
+\label{fig:cases}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Case studies (eval error \%). Better rounds count the 5 paired rounds against the baseline.}
+\label{tab:cases}
+\begin{tabularx}{\linewidth}{lrrrX}\toprule
+case ($2T$) & copy & baseline & best & best variant and comment\\\midrule
+100/10 (45.6\px) & 7.75 & 0.64 & 0.40 & extrapolation between snapshots; within noise, and it backs the app up\\
+150/10 (40.0\px) & 2.04 & 0.13 & 0.09 & every variant $\le 0.3\%$\\
+100/20 (46.4\px) & 5.91 & 0.97 & 0.47 & gentle 24\,ms extrapolation; a 70\,ms lead gives 0.56\% with no backlog\\
+500/30 (2.4\px) & 78.8 & 49.7 & 19.8 & quadratic 70\,ms lead + 24\,ms extrapolation, better in 5/5 rounds\\
+500/30, round 2 & -- & 22.0 & 22.0 & quadratic 90\,ms ties; 110\,ms and faster resends are worse\\
+500/10 (0.8\px) & -- & 90.9 & 90.1 & every variant 90 to 94\%: out of reach with this predictor\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent The fastest-pace corner is solved by the feed-forward structure. At speed 500 the lead decides
+everything, which led me to the analysis in Sec.~\ref{sec:s500}.
+
+\subsection{Blind adaptation}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,bar width=6pt,width=0.56\linewidth,height=5cm,ymin=0,ymax=36,ylabel={eval error (\%)},
+  xtick=data,xticklabels={B1,B2,B3,B4,B5,B5$'$,B7,Inf,Inf$'$},legend style={at={(0.5,1.03)},anchor=south},
+  legend columns=2,enlarge x limits=0.07,grid=major,grid style={black!8}]
+\addplot[fill=cA!40,draw=cA] table[x=i,y=mean25]{data/blindprog.dat};\addlegendentry{mean, 25 cells}
+\addplot[fill=cC!50,draw=cC] table[x=i,y=low]{data/blindprog.dat};\addlegendentry{speeds 100--400}
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[width=0.42\linewidth,height=5cm,xlabel={seconds after the unannounced change},ylabel={hit rate (\%)},
+  ymin=0,ymax=105,xmin=0,xmax=120,legend pos=south east,unbounded coords=jump,grid=major,grid style={black!8}]
+\addplot[cB,thick] table[x=t,y=b3]{data/adapt_100_10.dat};\addlegendentry{blind 3}
+\addplot[cA,thick] table[x=t,y=b7]{data/adapt_100_10.dat};\addlegendentry{blind 7}
+\addplot[cE,thick,dashed] table[x=t,y=inf]{data/adapt_100_10.dat};\addlegendentry{informed}
+\end{axis}
+\end{tikzpicture}
+\caption{Left: seven blind sweeps (B1 to B7; B5$'$ is B5 in a different cell order) against the two informed
+per-speed-lead sweeps. B6 is left out: the laptop ran on battery during it (Sec.~\ref{sec:fail}). Right: hit rate in
+2\,s bins after the app switches to 100/10 without telling the agent. Blind 3 still oscillates after two minutes
+(12\% eval error); blind 7 locks on within 4\,s.}
+\label{fig:blind}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{What each blind sweep added and what it bought (mean eval error over the 25 cells).}
+\label{tab:blind}
+\begin{tabularx}{\linewidth}{lXrr}\toprule
+sweep & change & mean & $\le1\%$\\\midrule
+B1 & tolerance estimated from the spread of hits, offset left to SAC & 32.2 & 6/25\\
+B2 & fast offset layer, tolerance-scaled residual, tolerance relaxes when hits vanish & 16.6 & 7/25\\
+B3 & wide search between 0 and the carried offset, lock-on to first hits & 15.9 & 8/25\\
+B4 & flag-based identification of offset and tolerance, per-pace lead & 8.8 & 15/25\\
+B5 & estimates fed to the policy inputs and reward, tolerance lower bound from all-hit windows & \textbf{7.0} & \textbf{17/25}\\
+B7 & speed-500 lead chosen by the fitted tolerance (latched), backlog guard & \textbf{6.9} & 13/25\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent Blind 7 has fewer cells under 1\% than blind 5 although its mean is the same. Three of those cells are the
+bottom-edge effect (100/70: 4.3\% to 0.9\% on reachable packets, 400/70: 2.7\% to 0.1\%, 100/100: 2.7\% to 0.2\%),
+and the rest sit at 1.0 to 1.9\%, inside the spread of a single 60\,s window.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=0.9cm},width=0.4\linewidth,height=5cm,
+  colormap/viridis,point meta min=-2,point meta max=2,xtick={0,...,4},xticklabels={10,30,50,70,100},
+  ytick={0,...,4},yticklabels={100,200,300,400,500},xlabel={Size},enlargelimits=false,axis on top]
+\nextgroupplot[ylabel={Speed},title={blind 3 (28 Sep)}]
+\addplot[matrix plot*,mesh/cols=5,point meta=explicit] table[meta=z]{data/heat_b3.dat};
+\nextgroupplot[title={blind 7 (29 Sep)},yticklabels={},colorbar,
+  colorbar style={ytick={-2,-1,0,1,2},yticklabels={0.01,0.1,1,10,100},ylabel={error \%},width=2.5mm}]
+\addplot[matrix plot*,mesh/cols=5,point meta=explicit] table[meta=z]{data/heat_b7.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Blind sweeps, deterministic-policy error per cell. The offset search, the flag fit and the per-regime lead
+removed the failures at speeds 100 to 400 (100/100: 25.8\% to 2.7\%, 200/10: 21.3\% to 0.1\%, 400/10: 15.7\% to
+0.8\%). Speed 500 remains.}
+\label{fig:heatblind}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=5 by 1,horizontal sep=0.35cm,yticklabels at=edge left},
+  width=0.255\linewidth,height=4.2cm,ymode=log,ymin=0.01,ymax=150,xtick={10,50,100},xlabel={Size},
+  grid=major,grid style={black!8}]
+\nextgroupplot[title={speed 100},ylabel={eval error (\%)}]
+\addplot[cB,mark=*,mark size=1.2pt] table[x=size,y=b3]{data/lines_s100.dat};
+\addplot[cD,mark=square*,mark size=1.2pt] table[x=size,y=b5]{data/lines_s100.dat};
+\addplot[cA,mark=triangle*,mark size=1.5pt,thick] table[x=size,y=b7]{data/lines_s100.dat};
+\addplot[black,dashed] table[x=size,y=inf]{data/lines_s100.dat};
+\nextgroupplot[title={speed 200}]
+\addplot[cB,mark=*,mark size=1.2pt] table[x=size,y=b3]{data/lines_s200.dat};
+\addplot[cD,mark=square*,mark size=1.2pt] table[x=size,y=b5]{data/lines_s200.dat};
+\addplot[cA,mark=triangle*,mark size=1.5pt,thick] table[x=size,y=b7]{data/lines_s200.dat};
+\addplot[black,dashed] table[x=size,y=inf]{data/lines_s200.dat};
+\nextgroupplot[title={speed 300}]
+\addplot[cB,mark=*,mark size=1.2pt] table[x=size,y=b3]{data/lines_s300.dat};
+\addplot[cD,mark=square*,mark size=1.2pt] table[x=size,y=b5]{data/lines_s300.dat};
+\addplot[cA,mark=triangle*,mark size=1.5pt,thick] table[x=size,y=b7]{data/lines_s300.dat};
+\addplot[black,dashed] table[x=size,y=inf]{data/lines_s300.dat};
+\nextgroupplot[title={speed 400}]
+\addplot[cB,mark=*,mark size=1.2pt] table[x=size,y=b3]{data/lines_s400.dat};
+\addplot[cD,mark=square*,mark size=1.2pt] table[x=size,y=b5]{data/lines_s400.dat};
+\addplot[cA,mark=triangle*,mark size=1.5pt,thick] table[x=size,y=b7]{data/lines_s400.dat};
+\addplot[black,dashed] table[x=size,y=inf]{data/lines_s400.dat};
+\nextgroupplot[title={speed 500},legend to name=linesleg,legend columns=4]
+\addplot[cB,mark=*,mark size=1.2pt] table[x=size,y=b3]{data/lines_s500.dat};\addlegendentry{blind 3}
+\addplot[cD,mark=square*,mark size=1.2pt] table[x=size,y=b5]{data/lines_s500.dat};\addlegendentry{blind 5}
+\addplot[cA,mark=triangle*,mark size=1.5pt,thick] table[x=size,y=b7]{data/lines_s500.dat};\addlegendentry{blind 7}
+\addplot[black,dashed] table[x=size,y=inf]{data/lines_s500.dat};\addlegendentry{informed, per-speed lead}
+\end{groupplot}
+\end{tikzpicture}\\[1mm]
+\ref{linesleg}
+\caption{The same comparison per speed (log scale, values below 0.02\% drawn at 0.02\%).}
+\label{fig:lines}
+\end{figure}
+
+\subsection{How good is the identification?}
+In the informed sweeps I ran the flag fit in logging mode, so I can compare its estimates with the known setting.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.5\linewidth,height=4.4cm,xlabel={Speed},ylabel={$\hat W / 2T$},xtick={100,200,300,400,500},
+  ymin=0,ymax=2.2,grid=major,grid style={black!8}]
+\addplot[cA,thick,mark=*,error bars/.cd,y dir=both,y explicit] table[x=speed,y=ratio,y error plus=hi,y error minus=lo]{data/flagfit.dat};
+\addplot[black,dashed,domain=100:500] {1};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{minipage}[b]{0.46\linewidth}\small
+\begin{tabular}{lrr}\toprule
+speed & median $|\hat c|$ (px) & median $\hat W/2T$\\\midrule
+100 & 2.3 & 0.46\\
+200 & 4.8 & 0.65\\
+300 & 2.4 & 0.52\\
+400 & 2.2 & 0.79\\
+500 & 0.7 & 1.46\\\bottomrule
+\end{tabular}\vspace{8mm}
+\end{minipage}
+\caption{Flag-fit estimates against the truth (informed runs, eval phase, median with p10 to p90). The offset is
+right to a few pixels everywhere. The tolerance is a lower bound at wide settings, where the agent sits in the
+middle of the band and rarely misses, and 1.5 times too large at speed 500 (Sec.~\ref{sec:s500}).}
+\label{fig:ff}
+\end{figure}
+
+\subsection{Repeated seeds}
+I ran the final informed and blind agents with 5 seeds each and 120\,s evaluation windows. At the time of writing I
+have the data of 3 informed and 2 blind seeds on this machine (the remaining runs completed on the laptop but I could
+not copy them yet). Two afternoon windows of one seed were hit by the laptop switching to battery
+(Sec.~\ref{sec:fail}); the clean view leaves those cells out.
+
+\begin{table}[H]\centering\small
+\caption{Repeated seeds, mean $\pm$ standard deviation over seeds (clean view: reachable packets, stalled cells
+removed, 500/10 excluded from the means).}
+\label{tab:seeds}
+\begin{tabular}{lrrrr}\toprule
+ & mean (24 cells) & speeds 100--400 & speed 500, sizes 30--100 & cells $\le1\%$\\\midrule
+informed ($n=3$) & 1.49 $\pm$ 0.29 & \textbf{0.15 $\pm$ 0.02} & 8.0 $\pm$ 1.8 & 20.3 of 25\\
+blind ($n=2$) & 3.09 $\pm$ 0.47 & \textbf{0.66 $\pm$ 0.20} & 13.6 $\pm$ 0.5 & 14.5 of 25\\
+blind $-$ informed, paired by seed & $+1.76 \pm 0.40$ & & &\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=1.3cm},width=0.31\linewidth,height=4.2cm,
+  xtick={0,1},xticklabels={informed,blind},xmin=-0.6,xmax=1.6,grid=major,grid style={black!8},
+  every axis plot/.append style={only marks,mark size=2pt}]
+\nextgroupplot[title={mean, 24 cells},ylabel={eval error (\%)},ymin=0,ymax=4]
+\addplot[cA] table[x=x,y=mean]{data/seeds.dat};
+\nextgroupplot[title={speeds 100--400},ymin=0,ymax=1.2]
+\addplot[cC] table[x=x,y=low]{data/seeds.dat};
+\addplot[black,dashed,sharp plot,no marks,domain=-0.6:1.6] {1};
+\nextgroupplot[title={speed 500, sizes 30--100},ymin=0,ymax=16]
+\addplot[cB] table[x=x,y=s500]{data/seeds.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Each dot is one seed (clean view). The dashed line is the 1\% goal.}
+\label{fig:seeds}
+\end{figure}
+
+\noindent So the goal of $<1\%$ is met at every speed from 100 to 400, informed and blind, and reproducibly across
+seeds. Seeds 21 and 23 reproduce the earlier single runs almost exactly (0.13\% informed, 0.51\% blind at speeds
+100 to 400). The remaining gap is speed 500.
+
+\section{Why speed 500 is the hardest setting}
+\label{sec:s500}
+Speed 500 is the slowest dot, so it looked like the easy end. It is not. Fig.~\ref{fig:tol} shows why: at speed 500
+the tolerance collapses to $0.08\times$Size while the dot still moves 5\px{} in 100\,ms. The agent sees a snapshot
+that is about 70\,ms old and must hit the \emph{live} dot, so it has to predict 80 to 130\,ms ahead with pixel
+accuracy.
+
+\paragraph{Audit.} Later snapshots reveal where the dot really was, so I reconstructed the live position offline and
+split the error. With the reconstructed live position, Eq.~\ref{eq:score} explains 96 to 99.9\% of the app's flags at
+sizes 50 to 100. The app shows a command that is only 12\,ms old (fixing that would gain 0 to 2 points), and rounding
+to whole pixels costs at most 0.4\px. The agent performs about as well as its quadratic predictor alone, so SAC is
+not the bottleneck either. What is left is \textbf{prediction error}: snapshot positions are whole pixels, and I only
+know when a packet arrived, not when the snapshot was taken (Fig.~\ref{fig:timing}). Both errors are multiplied by
+the 100\,ms horizon.
+
+\begin{table}[H]\centering\small
+\caption{Speed-500 audit on two informed seeds (eval phase). ``Model agrees'': Eq.~\ref{eq:score} with the
+reconstructed live dot reproduces the app's flag. ``Newest command'': hit rate if the app had shown my newest command
+instead of a 12\,ms old one. ``Perfect aim'': hit rate with a perfect prediction given the reconstruction noise.}
+\label{tab:audit}
+\begin{tabular}{lrrrrr}\toprule
+cell ($2T$) & model agrees & hit rate & newest command & error p90 (px) & perfect aim\\\midrule
+500/100 (8.0\px) & 99.8--99.9\% & 92.1--98.6\% & 92.1--98.3\% & 2.5--4.3 & 100\%\\
+500/70 (5.6\px) & 99.0--99.2\% & 93.3--94.5\% & 93.8--95.3\% & 2.5--4.0 & 100\%\\
+500/50 (4.0\px) & 96.3--98.0\% & 90.3--95.8\% & 91.0--94.9\% & 2.6--3.6 & 99.8--100\%\\
+500/30 (2.4\px) & 89.7--91.8\% & 73.0--79.1\% & 77.1--80.4\% & 2.4--3.2 & 96.7--98.5\%\\
+500/10 (0.8\px) & 77.6--78.6\% & 7.3--9.1\% & 15.7--18.5\% & 2.5--3.6 & 42.7--51.0\%\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[ybar,bar width=4mm,width=0.47\linewidth,height=4.4cm,xlabel={interval between new snapshots (ms)},
+  ylabel={share (\%)},ymin=0,xmin=18,xmax=90,grid=major,grid style={black!8}]
+\addplot[fill=cA!40,draw=cA] table[x=ms,y=share]{data/snapint.dat};
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[ybar,bar width=5pt,width=0.5\linewidth,height=4.4cm,ylabel={forecasts inside $2T$ (\%)},
+  symbolic x coords={10,30,50,70},xtick=data,xlabel={size at speed 500},ymin=0,ymax=105,
+  legend style={at={(0.5,1.03)},anchor=south},legend columns=2,enlarge x limits=0.2,grid=major,grid style={black!8}]
+\addplot[fill=cE!50,draw=cE] table[x=size,y=echo]{data/pred500.dat};\addlegendentry{no lead}
+\addplot[fill=cD!40,draw=cD] table[x=size,y=two]{data/pred500.dat};\addlegendentry{two-point}
+\addplot[fill=cA!40,draw=cA] table[x=size,y=quad]{data/pred500.dat};\addlegendentry{quadratic (live)}
+\addplot[fill=cC!60,draw=cC] table[x=size,y=learned]{data/pred500.dat};\addlegendentry{learned}
+\end{axis}
+\end{tikzpicture}
+\caption{Left: new snapshots arrive 35 to 70\,ms apart (one seed, all speeds), so arrival time is a noisy clock.
+Right: share of 80\,ms forecasts inside the tolerance on a held-out seed at speed 500, against the reconstructed
+live position. Worst-10\% error: 3.2 to 3.4\px{} for the quadratic, 1.7 to 1.8\px{} for the learned predictor.}
+\label{fig:timing}
+\end{figure}
+
+\paragraph{The path model, a negative result.} The path is deterministic once its three seed points are known, so in
+principle it can be predicted almost exactly. My spline controller from the simulation phase inverts the generator.
+On the real app it did \emph{worse} than the quadratic (worst-10\% error 5 to 8\px{} against 2.3 to 2.9). Its tick
+clock never learned: it only learns from snapshots where the dot moves at least 4\px{} per tick, and at speed 500 the
+dot moves 0.3\px{} per tick. Fixing that is possible but the payoff was uncertain, so I went for something simpler.
+
+\paragraph{A self-supervised predictor.} Every snapshot, once it arrives, is the correct answer for a forecast made
+80\,ms earlier, so a predictor can be trained without any flags. I use a small network (two layers of 128 units) that
+corrects the quadratic forecast, with the last 10 snapshots and their arrival times as input. Trained on 13 logged
+runs and tested on a seed it never saw, it raises the share of forecasts inside the tolerance from 79\% to 97\% at
+500/30, from 94\% to 99\% at 500/50 and from 22\% to 53\% at 500/10 (Fig.~\ref{fig:timing}). The gain holds with the
+train and test seeds swapped and at a 100\,ms horizon. It runs in 0.06\,ms per packet and keeps learning online.
+
+\begin{lstlisting}
+def predict(self, t_now_ms, h=None):
+    f = self._feat(t_now_ms, h)            # last K snapshots, arrival times, horizon, quadratic forecast
+    if f is None:
+        return None                         # short history: the caller falls back to the quadratic
+    return tuple(f[-2:] + self._mlp(f))     # quadratic forecast + learned correction
+\end{lstlisting}
+
+\noindent These numbers are measured against my reconstruction of the live dot, which has about 1\px{} of noise
+itself, so the gain on the app will be smaller. The live A/B test (case studies at 500/10, 500/30 and 500/50, and a
+blind comparison) was queued on the laptop; I report it once I can copy the data back.
+
+\paragraph{Why blind is worse at speed 500.} Blind adds three estimates on top of the same predictor, and a 1\px{}
+error matters when the band is 2 to 4\px{} wide. Two concrete problems I found and fixed: the lead was chosen from
+the pace, which cannot separate speed 400 from 500, so the blind agent often ran the wrong lead (500/70: 13.0\% blind
+against 3.6\% informed; choosing the lead by the fitted tolerance brought it to 5.7\%), and the policy was still told
+the old size and speed. Feeding the estimates into the policy took 500/50 from 27.4\% to 7.3\% (informed 4.7\%).
+Calibrating the tolerance estimate by the measured factor 1.5 did not help, so I dropped it (Table~\ref{tab:b500}).
+
+\begin{table}[H]\centering\small
+\caption{Blind speed 500 on six cells, each reached by an unannounced jump from 200/50 (eval error \%, and the mean of
+training and evaluation over the three speed-500 cells).}
+\label{tab:b500}
+\begin{tabular}{lrrrrr}\toprule
+cell & stale inputs & estimates fed & lead by tolerance & + calibration & informed (2 runs)\\\midrule
+500/30 & 35.4 & 26.2 & 29.4 & 31.2 & 23.7 / 22.7\\
+500/50 & 27.4 & 7.3 & 9.3 & 6.4 & 4.7 / 4.1\\
+500/70 & 22.4 & 13.0 & \textbf{5.7} & 12.3 & 3.6 / 8.4\\\midrule
+train + eval mean & 26.3 & 20.3 & \textbf{13.8} & 17.7 & 10.7 / 12.2\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Failures and what they taught me}
+\label{sec:fail}
+\paragraph{The bottom edge.} The app clamps the blue at $y\approx804$. At size 100 the blue must sit 36\px{} below the
+green, so when the green runs low the target is out of reach. I tested raising my command limit from 790 to 1000:
+every time a command went past the clamp the app stopped applying commands altogether, and once it did not recover
+until a reconnect. So the limit is a guard, not a guess, and these misses are unavoidable. Excluding them,
+300/100 goes from 11.2\% to 0\% and 400/100 from 10.9\% to 0.46\%.
+
+\paragraph{Power.} One blind sweep (B6) collapsed for 28 minutes, and two cells of one repeated seed failed in both
+agents. In each case the app stopped applying commands and packets dropped from 60 to 28 to 45 per second. I first
+blamed a misfire of my own speed-500 detection, which was real, but the Windows event log showed the laptop
+switching to battery at exactly those times (21:52:45 to 22:20:29, 15:33:50 to 15:46:23, 17:07:11 to 17:24:40).
+On battery the CPU is throttled and the app cannot keep up (Fig.~\ref{fig:stall}). I kept the stricter regime
+detection and the backlog guard as safeguards, and I now check the power log before blaming the agent.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth,height=4.2cm,xlabel={minutes after 16:56},ylabel={\%  /  packets per s},
+  ymin=0,ymax=105,xmin=0,xmax=40,legend pos=south east,legend columns=3,grid=major,grid style={black!8}]
+\fill[orange!15] (axis cs:11.18,0) rectangle (axis cs:28.67,105);
+\addplot[cA,thick] table[x=min,y=applied]{data/stall.dat};\addlegendentry{commands applied (\%)}
+\addplot[cC,thick] table[x=min,y=hit]{data/stall.dat};\addlegendentry{hit rate (\%)}
+\addplot[cE,thick,dashed] table[x=min,y=pks]{data/stall.dat};\addlegendentry{packets per second}
+\end{axis}
+\end{tikzpicture}
+\caption{One repeated-seed run. The shaded window is the laptop on battery (Windows power log); the app stops
+taking commands within a minute and recovers within a minute of the charger returning.}
+\label{fig:stall}
+\end{figure}
+
+\paragraph{Things that did not work.} A command clock faster than the app's receive loop (backlog), SAC with a wide
+action range (it circles the green), letting a single noisy fit move the regime (latched it at the wrong speed), the
+exact path model without a working tick clock, and the tolerance calibration. Each of these is in the logs with the
+run that showed it.
+
+\section{Discussion}
+\label{sec:discussion}
+Looking back, the main thing I learned is where reinforcement learning helps in this task and where structure has to
+come first. At wide tolerances the feed-forward command is already nearly right, and SAC's job is to stay out of the
+way, which the echo prior makes it do, and to clean up the remaining misses. In blind mode the learning that matters
+is \emph{online identification}: estimating the offset, the tolerance and the regime from the app's own flags. At
+the slowest speed the problem turns into prediction, and the right tool is a self-supervised predictor rather than
+more reward-driven learning.
+
+What I would do next, in order:
+\begin{enumerate}
+\item Finish the live A/B of the learned predictor and, if it holds, use it at every speed and repeat the 5-seed
+  campaign.
+\item Give the policy the predictor's forecast and its uncertainty as inputs, so SAC can hedge at junctions instead
+  of only correcting the mean.
+\item Revisit the exact path model with a tick clock that learns at slow speeds. With it, 500/10 may come within
+  reach.
+\end{enumerate}
+
+\section{Conclusion}
+I built an agent that tracks the dot on the real application through TCP alone and learns online. It meets the
+$<1\%$ goal at every speed from 100 to 400, informed and blind, reproducibly across seeds (0.15\% and 0.66\% on
+reachable packets). It adapts to unannounced changes within seconds where the old agent took minutes or never got
+there. At speed 500 I traced the remaining error to the prediction of the live dot, ruled out the policy, the app's
+command delay and rounding, and showed a learned predictor that halves the prediction error offline.
+
+\appendix
+\section{Reproduction}
+\begin{lstlisting}[language=bash]
+uv sync && uv run pytest -q                                   # unit, stub-server and end-to-end tests
+uv run python scripts/online_run.py --hours 2 --run demo --config configs/online_sac.yaml   # live, on Windows
+uv run python scripts/make_sweep_config.py --grid coarse --blind --fast --fast-v2 --lead-schedule \
+    --lead-by-tol --flagfit apply --feed-state --tight-strict --backlog-guard 38 --out configs/my_blind.yaml
+uv run python scripts/online_sweep_report.py data/online/<run> --json reports/<run>.json
+uv run python scripts/seed_summary.py --group informed=rep_inf_s21,... --group blind=rep_blind_s21,...
+uv run python scripts/train_learned_lead.py --train <runs> --test <run> --out models/learned_lead_500.npz
+\end{lstlisting}
+The code is organised as \texttt{chase/online} (live actor, learner, identification, predictor),
+\texttt{chase/rl} (SAC), \texttt{chase/sim} (twin and stub server), \texttt{chase/classical} (predictors from the
+simulation phase), \texttt{scripts} (runners, sweep generators, reports) and \texttt{tests}. Every number in this
+report comes from a run log that the scripts above turn into the tables.
+\end{document}

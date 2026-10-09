@@ -9,21 +9,58 @@ ex / ey are the app's live per-axis miss flags (bytes 16-17, True = miss), b8 / 
 """
 from __future__ import annotations
 
+from functools import lru_cache
+from pathlib import Path
+
 import numpy as np
+import yaml
+
+SPEC_PATH = Path(__file__).resolve().parents[2] / "configs" / "spec.yaml"
+
+
+@lru_cache(maxsize=1)
+def spec() -> dict:
+    """Scoring and geometry constants of the app (configs/spec.yaml), flattened to name -> value."""
+    raw = yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))
+    out = {}
+    for section in ("geometry", "scoring", "path"):
+        for k, v in (raw.get(section) or {}).items():
+            out[k] = v["value"] if isinstance(v, dict) and "value" in v else v
+    return out
 
 
 def green_size(size_pct: float) -> int:
-    """Sg = round-half-even(0.56 * Size%)."""
-    return int(np.rint(0.56 * float(size_pct)))
+    """Sg = round-half-even(green_size_per_pct * Size%)."""
+    return int(np.rint(spec()["green_size_per_pct"] * float(size_pct)))
 
 
 def tolerance_T(speed: float, size_pct: float) -> float:
-    return (0.1 * float(size_pct) + 56.0 * (1.0 - (float(speed) - 100.0) / 400.0)) / 2.5
+    c = spec()
+    speed_term = 1.0 - (float(speed) - c["speed_offset"]) / c["speed_span"]
+    return (c["size_coeff"] * float(size_pct) + c["speed_coeff"] * speed_term) / c["divisor"]
 
 
-def size_offset(size_pct: float, blue_size: int = 20) -> int:
+def size_offset(size_pct: float, blue_size: int | None = None) -> int:
     """Ideal blue = green + (Sg - Sb) per axis."""
-    return green_size(size_pct) - int(blue_size)
+    return green_size(size_pct) - int(spec()["blue_size"] if blue_size is None else blue_size)
+
+
+def size_from_offset(offset_px: float, blue_size: int | None = None) -> float:
+    """Inverse of size_offset (continuous)."""
+    sb = spec()["blue_size"] if blue_size is None else blue_size
+    return (float(offset_px) + sb) / spec()["green_size_per_pct"]
+
+
+def speed_from_tolerance(two_T: float, size_pct: float) -> float:
+    """Inverse of tolerance_T in the speed, for a known size."""
+    c = spec()
+    speed_term = (c["divisor"] * float(two_T) / 2.0 - c["size_coeff"] * float(size_pct)) / c["speed_coeff"]
+    return c["speed_offset"] + c["speed_span"] * (1.0 - speed_term)
+
+
+def speed_from_pace(pace_px_s: float) -> float:
+    """Speed setting implied by the green's measured pace."""
+    return spec()["pace_speed_product"] / float(pace_px_s)
 
 
 def packet_reward(ex: bool, ey: bool, b8: float, b9: float, two_T: float, lam: float = 0.1,

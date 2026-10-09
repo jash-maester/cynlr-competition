@@ -86,7 +86,8 @@ def test_tight_regime_picks_the_slow_lead_and_latches():
              {"method": "twopoint", "tau_ms": 45.0, "continuous": False}]
     ff = FlagFit()
     a = SimpleNamespace(_pert=None, lead_schedule=sched, lead_schedule_by="pace", _pace_ema=55.0, _tight=False,
-                        _tight_count=0, ff_tight_n=1, ff_tight_max_pace=1e9, ff_tight_exit_pace=1e9,
+                        _tight_count=0, ff_tight_n=1, ff_tight_max_pace=1e9, ff_tight_exit_pace=1e9, ff_tight_exit=1.25,
+                        ff_tol_clip=(1.0, 60.0),
                         flagfit=ff, ff_tight_px=8.0, ff_calib_below_px=10.0, ff_calib_factor=0.67,
                         ff_apply={"apply_offset": False, "apply_tol": False, "feed_state": False}, fast=None,
                         explore=None)
@@ -120,7 +121,8 @@ def test_strict_tight_entry_needs_consecutive_slow_fits():
     ff = FlagFit()
     fast = SimpleNamespace(lost=[False, False], c=np.zeros(2), max_px=45.0)
     a = SimpleNamespace(_pert=None, _pace_ema=70.0, _tight=False, _tight_count=0, ff_tight_n=3,
-                        ff_tight_max_pace=62.0, ff_tight_exit_pace=72.0, flagfit=ff, ff_tight_px=8.0,
+                        ff_tight_max_pace=62.0, ff_tight_exit_pace=72.0, ff_tight_exit=1.25, ff_tol_clip=(1.0, 60.0),
+                        flagfit=ff, ff_tight_px=8.0,
                         ff_calib_below_px=10.0, ff_calib_factor=1.0,
                         ff_apply={"apply_offset": False, "apply_tol": False, "feed_state": False}, fast=fast,
                         explore=None)

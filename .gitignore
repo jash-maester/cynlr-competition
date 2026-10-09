@@ -34,3 +34,9 @@ reports/latex/*.fls
 reports/latex/*.fdb_latexmk
 reports/latex/*.out
 reports/latex/build.log
+reports/final/*.aux
+reports/final/*.log
+reports/final/*.fls
+reports/final/*.fdb_latexmk
+reports/final/*.out
+submission/

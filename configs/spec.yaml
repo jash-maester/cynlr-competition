@@ -55,4 +55,5 @@ path:   # re/traces/L2.md
   speed_range: {value: [100, 500], tag: confirmed}
   size_range: {value: [10, 100], tag: confirmed}
   speed_default: {value: 200, tag: confirmed}
+  pace_speed_product: {value: 24000, tag: measured}   # green pace ~ this / speed (px/s), live sweeps
   size_default: {value: 50.2556, tag: confirmed}

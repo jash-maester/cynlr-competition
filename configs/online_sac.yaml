@@ -170,6 +170,10 @@ lead:                         # feed-forward lead: command += snapshot velocity 
   continuous: false           # advance each 16 ms resend along the snapshot velocity (intra-snapshot extrapolation)
   backlog_min_pk_s: 0.0       # > 0: extrapolated resend off while packets/s < this (app backlog guard)
   backlog_resume_pk_s: 52.0   # back on above this
+  pace_ema: 0.998             # per-packet smoothing of the measured green pace
+  pace_max_px_s: 3000.0       # pace samples above this are junction jumps, ignored
+  poly_min_snaps: 4           # quadratic lead needs at least this many snapshots
+  poly_max_age_ms: 600.0      # and none older than this (else two-point)
 
 explore:                      # exploration schedule (chase/online/explore.py); off = SAC's own noise, always on
   enabled: false
@@ -199,3 +203,6 @@ flagfit:                      # online system identification from the hit flags 
   tight_n: 1                  # consecutive qualifying fits (misses, W <= tight_tol_px, not lost, slow pace) to enter
   tight_max_pace_px_s: 1.0e9  # pace EMA must be below this to enter (speed 500 ~41-59 px/s, 300 ~70)
   tight_exit_pace_px_s: 1.0e9 # leave above this pace
+  tight_exit_factor: 1.25     # leave when the estimate exceeds this x tight_tol_px
+  tol_clip_px: [1.0, 60.0]    # clip applied to tolerance estimates
+  tau_clip_ms: [20.0, 120.0]  # clip applied to the lag estimate (apply_tau)
