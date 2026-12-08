@@ -1,8 +1,7 @@
 9 controllers x 3 profiles x 5 cells x 2 schedules, 32 paths/cell, tuned=/Users/jash/Work/CynLR/configs/classical_tuned.yaml
-| profile | speed | size | echo mean % | best (packet) | best (5.5 ms) |
-|---|---|---|---|---|---|
-| ideal | 100 | 10 | 68.76 | **poly** 7.48 % (pass 0 %, p95 13.91) | **poly** 7.23 % (pass 0 %, p95 14.24) |
-| ideal | 200 | 50 | 32.14 | **lead** 1.58 % (pass 31 %, p95 3.25) | **lead** 1.64 % (pass 28 %, p95 3.33) |
+/Users/jash/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+1.64 % (pass 28 %, p95 3.33) |
 | ideal | 300 | 25 | 37.06 | **lead** 1.15 % (pass 38 %, p95 2.05) | **lead** 1.16 % (pass 38 %, p95 1.94) |
 | ideal | 500 | 10 | 99.35 | **abg** 81.92 % (pass 0 %, p95 87.80) | **abg** 80.48 % (pass 0 %, p95 87.52) |
 | ideal | 500 | 100 | 69.49 | **abg** 1.63 % (pass 25 %, p95 4.48) | **abg** 1.64 % (pass 22 %, p95 4.50) |

@@ -1,0 +1,5 @@
+traced env:lead: 1794 ticks, 1823 commands, mean Error % 2.62
+traced sac:sanity4/seed0: 1794 ticks, 1823 commands, mean Error % 2.73
+wrote /Users/jash/Work/CynLR/reports/figures/smoke_overlay_env_lead_p1.png
+wrote /Users/jash/Work/CynLR/reports/figures/smoke_error_vs_time_p1.png
+wrote /Users/jash/Work/CynLR/reports/figures/smoke_delay_env_lead.png
